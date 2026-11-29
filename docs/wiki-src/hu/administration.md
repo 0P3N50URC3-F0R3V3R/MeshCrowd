@@ -16,7 +16,7 @@ Az adminpanel csak az **oldalszemélyzeti ranggal** rendelkező fiókoknak láts
 | Oldalrangok kezelése | Személyzeti rangok létrehozása és kiosztása |
 | Bármely üzenet törlése | Tartalom eltávolítása bárhol |
 | Bármely üzenet szerkesztése | A példány bármely csatorna- vagy fórumüzenetének szerkesztése (privát üzeneteké soha) |
-| Bármely szerver kezelése | Bármely szerver törlése vagy átruházása, Oldalak létrehozása |
+| Bármely szerver kezelése | Bármely szerver törlése vagy átruházása, Oldalak létrehozása és szerkesztése, [automatikus csatlakozás](#automatikus-csatlakoz-s-szerverek) bekapcsolása |
 | Bejelentések kezelése | A felhasználói bejelentési sor feldolgozása |
 | Adatok ritkítása | Előzmények tömeges törlése dátum szerint |
 | MI kezelése | MI-szolgáltatók és botok beállítása bármely szerveren |
@@ -32,6 +32,16 @@ Az **Admin, Szerverek** lista minden szervert mutat tulajdonossal, tagszámmal �
 - A **Törlés ütemezése** időzített törlést állít be órákban vagy napokban. A szerver addig használható marad, a lista mutatja a dátumot, a **Törlés visszavonása** pedig a lefutás előtt bármikor leállítja.
 
 Mindkettőhöz a **Bármely szerver kezelése** jogosultság kell.
+
+### Automatikus csatlakozású szerverek
+
+Az **automatikus csatlakozással** rendelkező nyilvános szerver minden újonnan regisztrált fiókot felvesz tagnak. A tagok utána ugyanúgy kiléphetnek belőle, mint bármely más szerverből. Mivel minden új felhasználót elér, csak az oldalszemélyzet kapcsolhatja be: a **Tulajdonos**, és minden olyan személyzeti rang, amelynek van **Bármely szerver kezelése** vagy **Oldal-adminisztrátor** jogosultsága. Ehhez a szerveren belüli jogosultságok, még az **Adminisztrátor** és a **Szerver kezelése** sem elegendők.
+
+- **A jogosultság kiadása:** nyisd meg az **Adminpanel, Stáb szerepkörök** oldalt, válassz egy szerepkört, kapcsold be a **Bármely szerver kezelése** jogosultságot, és mentsd el. Ezután a **Felhasználók** alatt rendeld a szerepkört az adott személyhez. Az **Adminpanel megtekintése** csak akkor kell valamelyik rangjára, ha a panelt is meg kell tudnia nyitni. Ha a jelölőnégyzet még nem látszik, töltsd újra az alkalmazást. A **Bármely szerver kezelése** a fenti táblázatban felsorolt minden mást is engedélyez, ezért csak olyannak add, akire ezeket is rábízod.
+- **Bekapcsolás:** nyilvános szerver létrehozásakor, vagy később a **Szerverbeállítások, Áttekintés** alatt jelöld be az automatikus hozzáadás jelölőnégyzetét (ehhez az adott szerveren a **Szerver kezelése** jogosultság is kell). Csak az új regisztrációkra hat; a meglévő fiókokat nem veszi fel.
+- **Kikapcsolás:** aki az adott szerveren rendelkezik a **Szerver kezelése** jogosultsággal, kiveheti a pipát, de az oldaljogosultság nélkül nem teheti vissza. A szerver priváttá tétele is kikapcsolja.
+- Mindenki más nem látja a jelölőnégyzetet, és a szerver elutasítja a kérést.
+- Azok a szerverek, amelyeken már a szabály előtt be volt kapcsolva, megtartják. Nézd át őket, és ahol nem kellene, vedd ki a pipát.
 
 ## Példányprofil és MeshSwarm
 

@@ -7,7 +7,7 @@ order: 2
 
 ## Servers
 
-A **server** is a community: members, channels, roles and settings. People join by invite code, by a direct invite from someone's profile card, or from the public server directory. A server can be **private** (invite only) or **public** (listed in discovery, optionally auto-join).
+A **server** is a community: members, channels, roles and settings. People join by invite code, by a direct invite from someone's profile card, or from the public server directory. A server can be **private** (invite only) or **public** (listed in discovery, optionally auto-join). Auto-join adds every newly registered account to the server, so only [site staff with the permission](administration.html#auto-join-servers) can turn it on.
 
 Open **Server Settings** from the server name at the top of the channel list.
 

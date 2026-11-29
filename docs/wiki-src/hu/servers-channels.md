@@ -7,7 +7,7 @@ order: 2
 
 ## Szerverek
 
-A **szerver** egy közösség: tagok, csatornák, szerepkörök és beállítások. Az emberek meghívókóddal, valaki profilkártyájáról küldött közvetlen meghívóval vagy a nyilvános szerverek könyvtárából csatlakozhatnak. A szerver lehet **privát** (csak meghívóval) vagy **nyilvános** (a felfedezésben listázva, opcionálisan automatikus csatlakozással).
+A **szerver** egy közösség: tagok, csatornák, szerepkörök és beállítások. Az emberek meghívókóddal, valaki profilkártyájáról küldött közvetlen meghívóval vagy a nyilvános szerverek könyvtárából csatlakozhatnak. A szerver lehet **privát** (csak meghívóval) vagy **nyilvános** (a felfedezésben listázva, opcionálisan automatikus csatlakozással). Az automatikus csatlakozás minden újonnan regisztrált fiókot felvesz a szerverre, ezért csak a [megfelelő jogosultságú oldalszemélyzet](administration.html#automatikus-csatlakoz-s-szerverek) kapcsolhatja be.
 
 A **Szerverbeállításokat** a csatornalista tetején lévő szervernévből nyithatod meg.
 

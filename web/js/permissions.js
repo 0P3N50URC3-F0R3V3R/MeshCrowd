@@ -67,7 +67,7 @@ export const SITE_PERMISSION_INFO = [
   { flag: SITE_PERMISSIONS.MANAGE_SITE_ROLES, key: 'manageSiteRoles', name: 'Manage Site Roles', desc: 'Create, edit and assign staff ranks.' },
   { flag: SITE_PERMISSIONS.DELETE_ANY_MESSAGE, key: 'deleteAnyMessage', name: 'Delete Any Message', desc: 'Delete any message on the instance.' },
   { flag: SITE_PERMISSIONS.EDIT_ANY_MESSAGE, key: 'editAnyMessage', name: 'Edit Any Message', desc: 'Edit any channel or forum message on the instance. Never direct messages.' },
-  { flag: SITE_PERMISSIONS.MANAGE_ANY_SERVER, key: 'manageAnyServer', name: 'Manage Any Server', desc: 'Delete or transfer any server on the instance.' },
+  { flag: SITE_PERMISSIONS.MANAGE_ANY_SERVER, key: 'manageAnyServer', name: 'Manage Any Server', desc: 'Delete or transfer any server, create and edit Sites, and let servers add every new account automatically (auto-join).' },
   { flag: SITE_PERMISSIONS.SITE_ADMINISTRATOR, key: 'siteAdministrator', name: 'Site Administrator', desc: 'Bypasses every site permission check.' },
   { flag: SITE_PERMISSIONS.MANAGE_REPORTS, key: 'manageReports', name: 'Manage Reports', desc: 'View and resolve the user-report moderation queue.' },
   { flag: SITE_PERMISSIONS.PRUNE_DATA, key: 'pruneData', name: 'Prune Data', desc: 'Bulk-delete any server’s channel history, or any DM/group by date, to free up space. Never exposes DM/group content.' },

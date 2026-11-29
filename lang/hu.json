@@ -3066,7 +3066,7 @@
       },
       "manageAnyServer": {
         "name": "Bármely szerver kezelése",
-        "desc": "A példány bármely szerverének törlése vagy átruházása."
+        "desc": "Bármely szerver törlése vagy átruházása, Oldalak létrehozása és szerkesztése, valamint annak engedélyezése, hogy egy szerver minden új fiókot automatikusan felvegyen (automatikus csatlakozás)."
       },
       "siteAdministrator": {
         "name": "Oldal adminisztrátora",

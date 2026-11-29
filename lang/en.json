@@ -3066,7 +3066,7 @@
       },
       "manageAnyServer": {
         "name": "Manage Any Server",
-        "desc": "Delete or transfer any server on the instance."
+        "desc": "Delete or transfer any server, create and edit Sites, and let servers add every new account automatically (auto-join)."
       },
       "siteAdministrator": {
         "name": "Site Administrator",

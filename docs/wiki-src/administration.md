@@ -16,7 +16,7 @@ The admin panel is shown only to accounts with a **site staff rank**. The **Owne
 | Manage Site Roles | Create and assign staff ranks |
 | Delete Any Message | Remove content anywhere |
 | Edit Any Message | Edit any channel or forum message on the instance (never direct messages) |
-| Manage Any Server | Delete or transfer any server, create Sites |
+| Manage Any Server | Delete or transfer any server, create and edit Sites, turn on [auto-join](#auto-join-servers) |
 | Manage Reports | Work the user report queue |
 | Prune Data | Bulk-delete history by date |
 | Manage AI | Configure AI providers and bots on any server |
@@ -32,6 +32,16 @@ The panel also shows instance statistics and lets you manage users and servers.
 - **Schedule deletion** sets a timed deletion in hours or days. The server stays usable until then, the list shows the date, and **Cancel deletion** stops it at any time before it runs.
 
 Both need the **Manage Any Server** permission.
+
+### Auto-join servers
+
+A public server with **auto-join** on adds every newly registered account as a member. Members can leave it afterwards like any other server. Because it reaches every new user, only site staff can turn it on: the **Owner**, and any staff rank with **Manage Any Server** or **Site Administrator**. Server roles, including **Administrator** and **Manage Server**, are not enough.
+
+- **Give the permission:** open **Admin Panel, Staff Roles**, pick a role, switch on **Manage Any Server** and save. Then assign the role to the person under **Users**. **View Admin Panel** is needed only if they should also open the panel. Reload the app if the checkbox does not show up yet. **Manage Any Server** also allows everything else in the table above, so give it only to people you trust with that.
+- **Turn auto-join on:** tick **Automatically add every new user who registers on this instance** when creating a public server, or later under **Server Settings, Overview** (this also needs **Manage Server** on that server). It affects new registrations only; existing accounts are not added.
+- **Turn it off:** anyone with **Manage Server** on that server can untick it, but cannot tick it again without the site permission. Making the server private also turns it off.
+- Everyone else does not see the checkbox, and the server rejects the request.
+- Servers that already had auto-join on before this rule keep it. Check them and untick it where it should not be.
 
 [Channel protection](servers-channels.html#channel-protection) belongs to each server's owner. No admin panel permission changes it.
 
