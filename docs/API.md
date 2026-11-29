@@ -107,7 +107,7 @@ do not extend the lock; a success clears the counter. Password login (`/api/auth
 
 | Method & path | Body | Notes |
 |---|---|---|
-| `POST /` | `{name, description?, visibility?('private'\|'public'), autoJoin?}` | `{server}` — creates an `@everyone` role and a `#general` channel automatically. `autoJoin` (public servers only): every new site account joins automatically. |
+| `POST /` | `{name, description?, visibility?('private'\|'public'), autoJoin?}` | `{server}` — creates an `@everyone` role and a `#general` channel automatically. `autoJoin` (public servers only): every new site account joins automatically. `autoJoin: true` needs the `MANAGE_ANY_SERVER` site permission, else `403`. |
 | `GET /` | — | `{servers}` — servers you're a member of. |
 | `POST /join` | `{inviteCode}` | `{server}` |
 | `GET /discover?q=` | — | `{servers}` — publicly-visible servers, searchable. |
@@ -117,7 +117,7 @@ do not extend the lock; a success clears the counter. Password login (`/api/auth
 | `GET /:id` | — | `{server, channels, categories, roles, members, welcomeChannels, customEmoji, stickers, sounds}` — `channels` pre-filtered to ones you can `VIEW_CHANNEL`, each with `overrides: [{role_id, allow, deny}]` and `icon_path`. `members[i] = {nickname, roleIds, timeout_until, user}`. `server.invite_code` is `null` unless you hold `CREATE_INVITE`. |
 | `GET /:id/search?q=&channelId=&limit=&fields=` | — | Search scoped to channels (and their threads) you can view; omit `channelId` to search the whole server. `fields` — see [Search](#search). |
 | `GET /:id/voice-activity` | — | Who's currently in which voice channel on this server. |
-| `PATCH /:id` | `{name?, description?, visibility?, autoJoin?}` | Needs `MANAGE_SERVER`. |
+| `PATCH /:id` | `{name?, description?, visibility?, autoJoin?}` | Needs `MANAGE_SERVER`. Turning `autoJoin` on also needs the `MANAGE_ANY_SERVER` site permission (`403`, nothing saved); turning it off does not. |
 | `POST` / `PATCH` / `DELETE /:id/welcome-channels[/:wcId]` | `{channelId, description?}` | Needs `MANAGE_SERVER`. Configures the server's welcome screen. |
 | `POST /:id/icon` | multipart `icon` | Needs `MANAGE_SERVER`. |
 | `POST` / `DELETE /:id/emoji[/:emojiId]` | `{name}` + multipart `image` on POST | Needs `MANAGE_SERVER`. Custom server emoji. |

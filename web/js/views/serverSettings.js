@@ -383,7 +383,7 @@ function buildServerSettings(serverId, opts) {
           <button type="button" class="tab-btn ${previewServer.visibility === 'public' ? 'active' : ''}" id="vis-public">${t('serverSettings.publicVisibilityOption')}</button>
         </div>
       </div>
-      ${previewServer.visibility === 'public' ? `
+      ${previewServer.visibility === 'public' && (state.me?.canManageSites || d.server.auto_join) ? `
         <label class="checkbox-row">
           <input type="checkbox" id="f-autojoin" ${d.server.auto_join ? 'checked' : ''}>
           ${t('serverSettings.autoJoinCheckbox')}
@@ -447,7 +447,7 @@ function buildServerSettings(serverId, opts) {
       const name = inner.querySelector('#f-name').value.trim();
       if (!name) return;
       const description = inner.querySelector('#f-desc').value.trim();
-      const autoJoin = pendingVisibility === 'public' && !!inner.querySelector('#f-autojoin')?.checked;
+      const autoJoin = inner.querySelector('#f-autojoin')?.checked;
       const rawHtmlEnabled = inner.querySelector('#f-raw-html').checked;
       try {
         const verificationLevel = Number(inner.querySelector('#f-verification').value);

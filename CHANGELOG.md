@@ -3,6 +3,10 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-11-29
+#### Security
+- Only site staff with the "Manage any server" permission (the owner, and anyone the owner grants it to) can make a server add every new account automatically. Before, any user could do this when creating a public server or in its settings. The option is now hidden from everyone else. Servers that already have it on keep it; their managers can turn it off. Needs the server/web deploy and a server restart; no new APK or desktop client.
+
+### 2026-11-29
 #### Added
 - Channel protection, version 3.30: the server owner can protect text, announcement, read-only, forum and notes channels with separate switches, all off by default. Only that server's owner can change them (no role, Administrator or instance admin can), and they apply to everyone, the owner included. DMs, group DMs, voice and stage channels are not covered.
   - Block screenshots and screen recording (Android, including the recent-apps preview, and both PC apps). Needs Android 3.30 and the new PC apps; older apps show "Update your app to open this channel".

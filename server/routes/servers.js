@@ -7,7 +7,7 @@ const crypto = require('node:crypto');
 const multer = require('multer');
 const { db, DATA_DIR } = require('../db');
 const { requireAuth } = require('../middleware/auth');
-const { PERMISSIONS, DEFAULT_EVERYONE_PERMISSIONS, has } = require('../lib/permissions');
+const { PERMISSIONS, DEFAULT_EVERYONE_PERMISSIONS, has, SITE_PERMISSIONS, hasSite } = require('../lib/permissions');
 const { getMemberPermissionBits, getChannelPermissionBits, removeMember, isPendingMember } = require('../lib/channelAccess');
 const { toPublicUser } = require('../lib/publicUser');
 const { isBlocked } = require('../lib/friends');
@@ -45,6 +45,10 @@ const CHANNEL_TYPES = new Set(['public', 'private', 'announcement', 'readonly', 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const ROLE_EMOJI_RE = /^[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F]{1,16}$/u;
 const VISIBILITIES = new Set(['private', 'public']);
+
+// Auto-join pushes a server onto every new account, so only site staff may switch it on.
+const canSetAutoJoin = (req) => hasSite(req.sitePermissions || 0, SITE_PERMISSIONS.MANAGE_ANY_SERVER);
+const AUTO_JOIN_DENIED = 'only site staff can add new users to a server automatically';
 
 function requireMember(req, res, next) {
   const server = db.prepare('SELECT * FROM servers WHERE id = ?').get(req.params.id || req.params.serverId);
@@ -95,6 +99,7 @@ router.post('/', (req, res) => {
   // auto-join only makes sense for a public server — silently drop it for a private one rather
   // than error, since the client just leaves the toggle in whatever state it was previously in.
   const auto = vis === 'public' && !!autoJoin ? 1 : 0;
+  if (auto && !canSetAutoJoin(req)) return res.status(403).json({ error: AUTO_JOIN_DENIED });
 
   const inviteCode = crypto.randomBytes(6).toString('hex');
   const info = db.prepare('INSERT INTO servers (name, description, owner_id, invite_code, visibility, auto_join) VALUES (?, ?, ?, ?, ?, ?)')
@@ -411,6 +416,7 @@ router.patch('/:id', requireMember, requirePerm(PERMISSIONS.MANAGE_SERVER), (req
   const { name, description, visibility, autoJoin, welcomeEnabled, welcomeMessage, rawHtmlEnabled, verificationLevel, iconBackground, iconBgColor } = req.body || {};
   if (iconBgColor !== undefined && iconBgColor !== '' && !/^#[0-9a-fA-F]{6}$/.test(String(iconBgColor))) return res.status(400).json({ error: 'iconBgColor must be #rrggbb or empty' });
   if (verificationLevel !== undefined && !isLevel(verificationLevel)) return res.status(400).json({ error: 'verificationLevel must be 0, 1, 2 or 3' });
+  if (autoJoin && !req.server.auto_join && !canSetAutoJoin(req)) return res.status(403).json({ error: AUTO_JOIN_DENIED });
   if (typeof name === 'string' && name.trim()) {
     db.prepare('UPDATE servers SET name = ? WHERE id = ?').run(name.trim().slice(0, 100), req.server.id);
   }

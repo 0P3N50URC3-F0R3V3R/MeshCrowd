@@ -3,6 +3,10 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-11-29
+#### Biztonság
+- Csak a „Bármely szerver kezelése” jogosultsággal rendelkező oldaladminisztrátorok (a tulajdonos, és akinek a tulajdonos megadja) állíthatják be, hogy egy szerver automatikusan felvegyen minden új fiókot. Eddig ezt bármely felhasználó megtehette nyilvános szerver létrehozásakor vagy a beállításaiban. A többiek elől az opció mostantól rejtve van. Ahol már be van kapcsolva, ott megmarad; a szerver kezelői kikapcsolhatják. A szerver/web telepítése és a szerver újraindítása szükséges; új APK vagy asztali kliens nem.
+
+### 2026-11-29
 #### Hozzáadva
 - Csatornavédelem, 3.30-as verzió: a szerver tulajdonosa külön kapcsolókkal védheti a szöveges, bejelentés, csak olvasható, fórum és jegyzet csatornákat. Alapból mind ki van kapcsolva. Csak az adott szerver tulajdonosa módosíthatja őket (sem szerepkör, sem Adminisztrátor, sem a példány adminisztrátora), és mindenkire vonatkoznak, a tulajdonosra is. Privát üzenetekre, csoportos privát üzenetekre, hang- és színpadcsatornákra nem terjed ki.
   - Képernyőkép és képernyőfelvétel tiltása (Android, a legutóbbi alkalmazások előnézetével együtt, és mindkét PC alkalmazás). Android 3.30 és az új PC alkalmazások kellenek hozzá; a régebbi alkalmazások a „Frissítsd az alkalmazást a csatorna megnyitásához” üzenetet mutatják.

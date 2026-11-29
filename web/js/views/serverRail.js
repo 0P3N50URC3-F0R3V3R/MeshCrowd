@@ -724,7 +724,7 @@ export function mountServerRail(container) {
                   <button type="button" class="tab-btn ${visibility === 'public' ? 'active' : ''}" data-vis="public">${t('serverRail.publicVisibility')}</button>
                 </div>
               </div>
-              ${visibility === 'public' ? `
+              ${visibility === 'public' && state.me?.canManageSites ? `
                 <label class="checkbox-row">
                   <input type="checkbox" id="srv-autojoin" ${autoJoin ? 'checked' : ''}>
                   ${t('serverRail.autoJoinCheckbox')}
