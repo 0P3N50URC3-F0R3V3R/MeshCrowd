@@ -19,6 +19,7 @@ A `data/config.json` az első indításkor jön létre, és minden indításkor 
 | `serverCrt` | `""` | A saját PEM tanúsítványod elérési útja. Üresen az önaláírtat használja. |
 | `serverKey` | `""` | A hozzá tartozó privát kulcs elérési útja. Mindkettőt együtt kell megadni. |
 | `maxUploadMb` | `25` | A mellékletek méretének felső korlátja. Az adminpanel futás közben csökkentheti, de ennél az értéknél sosem növelheti. |
+| `notesQuotaMb` | `2048` | Jegyzettárhely személyenként MB-ban, az összes szerveren lévő összes Jegyzetcsatornára együtt. Az adminpanelen [egy embernek más korlát is megadható](administration.html#a-jegyzetek-t-rhelye). Módosítás után indítsd újra a szervert. |
 | `federation` | `{"enabled": false}` | Föderáció szerverek között. Alapból kikapcsolt. Lásd: [Föderáció](federation.html). |
 | `downloads` | `{"server": "https://#", "clientDesktop": "https://#", "clientAndroid": "https://#", "website": "https://#"}` | A webes felületen (letöltés ablak) és a meghívóoldalakon megjelenő linkek. A bejelentkezőképernyő a `website` linket mutatja. A `server` csak rögzítve van. Csak `https://` címek számítanak. Cseréld le a `https://#` helyőrzőket, és indítsd újra a szervert. |
 | `passportOrigins` | `[]` | További eredetek, amelyekre egy Útlevél-igazolás aláírható. Lásd alább. |

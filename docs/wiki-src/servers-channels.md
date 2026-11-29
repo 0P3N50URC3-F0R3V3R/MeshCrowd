@@ -82,6 +82,18 @@ A **Notes** channel gives every member a private notebook inside the server, wit
 
 ![Right-click a message and choose Save to Notes](../assets/img/msg-menu-notes.jpg)
 
+### Notes storage limit
+
+Each person has **one storage limit for all their Notes channels on all servers of the instance**, 2 GB by default. Note text and attached files both count, so creating more Notes channels or joining more servers gives no extra space.
+
+A bar at the top of every Notes channel shows how much you use. It turns orange from 90% and red when the storage is full. A file that does not fit is refused before it is uploaded. When you are at the limit you cannot add notes or files or make a note larger, but you can still read, shorten and delete.
+
+Click the bar to open **Notes storage**: it lists the space used per server and channel, each with **Delete all**. The list includes servers you have left or were removed from. You can no longer open those notes, but they still count until you delete them there.
+
+![The storage bar of a Notes channel and the Notes storage window](../assets/img/notes-storage.jpg)
+
+Administrators can change the limit for a single person, see [Administration](administration.html#notes-storage).
+
 ## Server rail and folders
 
 Your server rail is personal: drag servers into **folders** with their own icon and color. Mute a server or a channel, or limit notifications to mentions, from the right-click menu.

@@ -42,6 +42,8 @@ A korábbi verziókban beszélgetésenkénti végponttól végpontig titkosítá
 
 A Jegyzetek a böngészőben, az Útleveledből származtatott kulccsal titkosítottak, így sem az adatbázis, sem az adminok nem tudják elolvasni őket. Az Útlevél elvesztése a jegyzeteid elvesztését jelenti.
 
+A szerver a tárolt adatok méretét látja, és ezt használja a [tárhelykorláthoz](servers-channels.html#a-jegyzetek-t-rhelykorl-tja).
+
 ## Mit láthat az üzemeltető
 
 A szerver üzemeltetője olvashatja a szokásos csatornaüzeneteket és feltöltéseket, mert a szerver tárolja őket. A Jegyzetek kivételek: azokat a böngésződ titkosítja. A privát üzenetek szövege titkosítva tárolódik, de a kulcsot a szerver birtokolja, így az üzemeltető továbbra is olvashatja őket. A botok azt küldik a MI-szolgáltatójuknak, amit kérdeznek tőlük, ezért olyan szolgáltatókat válassz, akiknek megbízol.

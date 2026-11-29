@@ -42,6 +42,8 @@ Earlier versions had per-conversation end-to-end encryption. It was removed and 
 
 Notes are encrypted in the browser with a key derived from your Passport, so neither the database nor the admins can read them. Losing your Passport means losing your notes.
 
+The server does see how large the stored data is, and uses that for the [storage limit](servers-channels.html#notes-storage-limit).
+
 ## What the operator can see
 
 The server operator can read ordinary channel messages and uploads, because the server stores them. Notes are the exception: they are encrypted in your browser. DM text is stored encrypted, but the server holds that key, so the operator can still read DMs. Bots send what they are asked to their AI provider, so choose providers you trust.

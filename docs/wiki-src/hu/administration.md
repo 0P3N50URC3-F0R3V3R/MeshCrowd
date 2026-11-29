@@ -47,6 +47,10 @@ A **Hirdetés** (alapból ki) lehetővé teszi, hogy a szerver bejelentkezzen eg
 
 Az **Admin, Áttekintés** alatt futás közben csökkentheted a feltöltési méretkorlátot (a konfiguráció `maxUploadMb` értéke fölé sosem), és opcionálisan engedélyezőlistára korlátozhatod a feltöltéseket olyan kiterjesztésekkel, mint `.png, .jpg, .pdf`. A futtathatók, a HTML és az SVG mindig tiltottak, a fájlokat pedig letöltésként, homokozó Content-Security-Policy alatt szolgálja ki a rendszer, így a feltöltés sosem futhat szkriptként az alkalmazás eredetében.
 
+## A jegyzetek tárhelye
+
+Egy ember összes Jegyzetcsatornája, minden szerveren, egy közös korláton osztozik: alapból **2 GB** (`notesQuotaMb` a [konfigurációban](configuration.html), MB-ban). Egyetlen embernek úgy módosíthatod, hogy az **Admin, Felhasználók** alatt a **Felhasználó szerkesztése** ablakban beállítod a **Jegyzettárhely korlátja (MB)** mezőt. A mező mutatja az aktuális foglaltságot. Üresen az alapérték érvényes, a `0` letiltja az új jegyzeteket. A korlát csökkentése semmit sem töröl: az illető továbbra is olvashat, rövidíthet és törölhet, de nem adhat hozzá semmit, amíg a korlát alá nem kerül. Ehhez a **Felhasználók kezelése** jogosultság kell. A jegyzetek titkosítva maradnak, így csak a méretüket látod, a tartalmukat soha. Hogy a tagok mit látnak: [Jegyzetcsatornák](servers-channels.html#a-jegyzetek-t-rhelykorl-tja).
+
 ## Munkamenetek
 
 A munkamenet-élettartam oldalszintű beállítás. Az egyes munkamenetek visszavonhatók, egy fiók letiltása pedig azonnal megszünteti a munkameneteit és az élő kapcsolatait.

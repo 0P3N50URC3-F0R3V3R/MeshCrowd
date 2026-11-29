@@ -47,6 +47,10 @@ The **Instance** tab of the Admin Panel gives your server an identity: a **name*
 
 Under **Admin, Overview** you can lower the upload size limit at runtime (never above `maxUploadMb` in the configuration) and optionally restrict uploads to an allowlist of extensions such as `.png, .jpg, .pdf`. Executables, HTML and SVG are always blocked, and files are served as downloads under a sandboxing Content-Security-Policy so an upload can never run as script in the app's origin.
 
+## Notes storage
+
+All Notes channels of a person, on every server, share one limit: **2 GB** by default (`notesQuotaMb` in the [configuration](configuration.html), in MB). To change it for one person open **Admin, Users**, choose **Edit User** and set **Notes storage limit (MB)**. The field shows how much they use now. Empty means the default, `0` blocks new notes. Lowering a limit deletes nothing: the person can still read, shorten and delete, but cannot add anything until they are below it. This needs the **Manage Users** permission. Notes stay encrypted, so you see sizes, never content. See [Notes channels](servers-channels.html#notes-storage-limit) for what members see.
+
 ## Sessions
 
 Session lifetime is a site setting. Members can review and revoke their own sessions under **Settings, Devices** (see [Accounts](accounts.html#your-devices)), and disabling an account ends its sessions and live connections immediately.

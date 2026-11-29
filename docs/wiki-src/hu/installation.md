@@ -62,7 +62,7 @@ Az SFU mögötti motor, a mediasoup tervezési irányszáma szerint egy mag kb. 
 | Mi | Méret |
 |---|---|
 | Üzenetek a keresési indexszel | 100 000 rövid szöveges üzenetenként kb. 22 MB |
-| Feltöltések | Általában messze a legnagyobb rész. Egy fájl alapból legfeljebb 25 MB (`maxUploadMb`). Például ha 100 ember hetente fejenként 10 MB-ot tölt fel, az évente kb. 50 GB. |
+| Feltöltések | Általában messze a legnagyobb rész. Egy fájl alapból legfeljebb 25 MB (`maxUploadMb`). Például ha 100 ember hetente fejenként 10 MB-ot tölt fel, az évente kb. 50 GB. A Jegyzetcsatornákat ezen felül személyenként 2 GB-os korlát is védi (`notesQuotaMb`). |
 | Oldalak | Oldalanként legfeljebb 50 MB fájl, plusz amit a látogatók tárolnak benne |
 | Naplók | Forgatva, alapból 30 nap után törölve (`logging.keepDays`) |
 | Mentések | Hagyj helyet a `data/` mappa legalább még egy másolatának, másik lemezen |

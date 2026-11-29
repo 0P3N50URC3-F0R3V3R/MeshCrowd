@@ -82,6 +82,18 @@ A **Jegyzet** csatorna minden tagnak privát jegyzetfüzetet ad a szerveren bel�
 
 ![Kattints jobb gombbal egy üzenetre, és válaszd a Mentés a jegyzetekbe parancsot](../assets/img/msg-menu-notes.jpg)
 
+### A jegyzetek tárhelykorlátja
+
+Mindenkinek **egyetlen tárhelykorlátja van a példány összes szerverén lévő összes Jegyzetcsatornájára**, alapból 2 GB. A jegyzetek szövege és a csatolt fájlok is beleszámítanak, így több Jegyzetcsatorna vagy több szerver sem ad több helyet.
+
+Minden Jegyzetcsatorna tetején egy sáv mutatja, mennyit használsz. 90%-tól narancssárga, megtelt tárhelynél piros. A be nem férő fájlt még a feltöltés előtt elutasítja. A korlát elérésekor nem adhatsz hozzá új jegyzetet vagy fájlt, és nem növelhetsz meg jegyzetet, de olvasni, rövidíteni és törölni továbbra is tudsz.
+
+A sávra kattintva megnyílik a **Jegyzettárhely**: szerverenként és csatornánként mutatja a foglalt helyet, mindegyiknél **Összes törlése** gombbal. A lista azokat a szervereket is tartalmazza, ahonnan kiléptél vagy eltávolítottak. Az ottani jegyzeteket már nem tudod megnyitni, de beleszámítanak, amíg itt nem törlöd őket.
+
+![Egy Jegyzetcsatorna tárhelysávja és a Jegyzettárhely ablak](../assets/img/notes-storage.jpg)
+
+Az adminisztrátorok egy-egy embernek módosíthatják a korlátot, lásd: [Adminisztráció](administration.html#a-jegyzetek-t-rhelye).
+
 ## Szerversáv és mappák
 
 A szerversávod személyes: húzd a szervereket **mappákba**, saját ikonnal és színnel. Egy szervert vagy csatornát elnémíthatsz, vagy az értesítéseket csak a megemlítésekre korlátozhatod a jobb gombos menüből.

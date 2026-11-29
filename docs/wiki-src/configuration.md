@@ -19,6 +19,7 @@ order: 3
 | `serverCrt` | `""` | Path to your own PEM certificate. Empty means use the self-signed one. |
 | `serverKey` | `""` | Path to the matching private key. Both must be set together. |
 | `maxUploadMb` | `25` | Upper limit on attachment size. The admin panel can lower it at runtime but never raise it above this value. |
+| `notesQuotaMb` | `2048` | Notes storage per person in MB, shared by all their Notes channels on all servers. The admin panel can [set a different limit for one person](administration.html#notes-storage). Restart after changing it. |
 | `federation` | `{"enabled": false}` | Federation between servers. Off by default. See [Federation](federation.html). |
 | `downloads` | `{"server": "https://#", "clientDesktop": "https://#", "clientAndroid": "https://#", "website": "https://#"}` | Links shown in the web interface (download window) and on invite pages. The login screen shows `website`. `server` is only recorded. Only `https://` addresses are used. Replace the `https://#` placeholders and restart the server. |
 | `passportOrigins` | `[]` | Extra origins a Passport proof may be signed for. See below. |
