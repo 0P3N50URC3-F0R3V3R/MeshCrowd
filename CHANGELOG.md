@@ -3,6 +3,10 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-11-29
+#### Fixed
+- Website: wide wiki tables, such as the system requirements, no longer run past the page column on desktop; table headers and very long slash-separated words now wrap. Scrollbars are dark like the rest of the site.
+
+### 2026-11-29
 #### Added
 - Personal Notes storage quota: one limit per user across the Notes channels of all servers, counting note text and attached files. The default is 2 GB (`notesQuotaMb` in `config.json`). Needs the server/web deploy and a server restart; no new APK or desktop client.
 - Notes channels show a storage bar on desktop, web, phone UI and Android. Clicking it lists the usage per server and channel, with "Delete all" for each, also for servers you have left or were removed from.

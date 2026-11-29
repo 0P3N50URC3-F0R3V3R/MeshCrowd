@@ -59,7 +59,7 @@
 <p>You need JDK 17 and the Android SDK (platform 35 and build-tools 35). Set <code>sdk.dir</code> in <code>android/local.properties</code>, then:</p>
 <pre><code>cd android
 ./gradlew collectApk</code></pre>
-<p><code>collectApk</code> builds the release APK and copies it to <code>AndroidReleases/MeshCrowd-&lt;version&gt;.apk</code>. Release builds are signed with a key you create (<code>meshcrowd.jks</code>, configured in <code>keystore.properties</code>; both stay out of version control). <strong>Keep a backup of that key</strong>: an update must be signed with the same one. <code>./gradlew testDebugUnitTest</code> runs the unit tests.</p>
+<p><code>collectApk</code> builds the release APK and copies it to <code>AndroidReleases/<wbr>MeshCrowd-&lt;version&gt;.apk</code>. Release builds are signed with a key you create (<code>meshcrowd.jks</code>, configured in <code>keystore.properties</code>; both stay out of version control). <strong>Keep a backup of that key</strong>: an update must be signed with the same one. <code>./gradlew testDebugUnitTest</code> runs the unit tests.</p>
 <h2 id="known-limits">Known limits</h2>
 <ul><li>Older apps (before 3.0) cannot sign in to an account that uses strengthened sign-in. Update the app.</li><li>Screen sharing is not available on phones.</li></ul>
     </article>

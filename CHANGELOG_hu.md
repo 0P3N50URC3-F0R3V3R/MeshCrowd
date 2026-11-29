@@ -3,6 +3,10 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-11-29
+#### Javítva
+- Weboldal: a széles wikitáblázatok, például a rendszerkövetelmények, asztali nézetben már nem lógnak ki az oldal hasábjából; a táblázatfejlécek és a nagyon hosszú, perjelekkel tagolt szavak most sortörnek. A görgetősávok sötétek, mint az oldal többi része.
+
+### 2026-11-29
 #### Hozzáadva
 - Személyes jegyzetek tárhelykvótája: felhasználónként egyetlen korlát az összes szerver Jegyzetek csatornáira együtt, a jegyzetek szövegét és a csatolt fájlokat is számolva. Az alapérték 2 GB (`notesQuotaMb` a `config.json` fájlban). A szerver és a web telepítése, valamint a szerver újraindítása szükséges; új APK vagy asztali kliens nem kell.
 - A Jegyzetek csatornák tárhelysávot mutatnak asztali, webes, telefonos és Android felületen. Rákattintva szerverenként és csatornánként látszik a foglalt hely, mindegyiknél „Összes törlése” gombbal, azoknál a szervereknél is, ahonnan kiléptél vagy eltávolítottak.

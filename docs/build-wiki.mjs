@@ -12,9 +12,12 @@ fs.mkdirSync(OUT, { recursive: true });
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const slugify = (s) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+// A very long slash-separated word in a table cell cannot wrap and pushes the table past its column.
+const breakable = (html) => html.replace(/[^\s<>]{31,}/g, (word) => word.replace(/\/(?=[^/])/g, '/<wbr>'));
+
 function inline(text) {
   const codes = [];
-  let s = text.replace(/`([^`]+)`/g, (_, c) => { codes.push(`<code>${esc(c)}</code>`); return `\u0000${codes.length - 1}\u0000`; });
+  let s = text.replace(/`([^`]+)`/g, (_, c) => { codes.push(`<code>${breakable(esc(c))}</code>`); return `\u0000${codes.length - 1}\u0000`; });
   s = esc(s);
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => {
     const external = /^https?:/.test(u);

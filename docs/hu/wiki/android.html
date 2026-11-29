@@ -59,7 +59,7 @@
 <p>JDK 17 és az Android SDK kell (35-ös platform és build-tools). Állítsd be az <code>sdk.dir</code> értéket az <code>android/local.properties</code> fájlban, majd:</p>
 <pre><code>cd android
 ./gradlew collectApk</code></pre>
-<p>A <code>collectApk</code> felépíti a kiadási APK-t, és az <code>AndroidReleases/MeshCrowd-&lt;verzió&gt;.apk</code> helyre másolja. A kiadási buildeket egy általad létrehozott kulccsal írják alá (<code>meshcrowd.jks</code>, az <code>keystore.properties</code> fájlban beállítva; mindkettő kimarad a verziókezelésből). <strong>Készíts biztonsági másolatot a kulcsról</strong>: a frissítést ugyanazzal kell aláírni. A <code>./gradlew testDebugUnitTest</code> futtatja az egységteszteket.</p>
+<p>A <code>collectApk</code> felépíti a kiadási APK-t, és az <code>AndroidReleases/<wbr>MeshCrowd-&lt;verzió&gt;.apk</code> helyre másolja. A kiadási buildeket egy általad létrehozott kulccsal írják alá (<code>meshcrowd.jks</code>, az <code>keystore.properties</code> fájlban beállítva; mindkettő kimarad a verziókezelésből). <strong>Készíts biztonsági másolatot a kulcsról</strong>: a frissítést ugyanazzal kell aláírni. A <code>./gradlew testDebugUnitTest</code> futtatja az egységteszteket.</p>
 <h2 id="ismert-korl-tok">Ismert korlátok</h2>
 <ul><li>A régebbi alkalmazások (3.0 előttiek) nem tudnak bejelentkezni megerősített bejelentkezésű fiókba. Frissítsd az alkalmazást.</li><li>A képernyőmegosztás telefonon nem érhető el.</li></ul>
     </article>
