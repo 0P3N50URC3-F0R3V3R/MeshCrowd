@@ -1,6 +1,8 @@
 import { escapeHtml, toast } from '../../js/utils.js';
 import { icons } from '../../js/icons.js';
 import { t } from '../../js/i18n.js';
+import { canDownload } from '../../js/protection.mjs';
+import { protect, unprotect } from '../../js/protectionDom.js';
 
 let current = null; // { back, onClose }
 
@@ -105,14 +107,17 @@ export function promptSheet({ title = '', placeholder = '', okLabel, value = '',
   });
 }
 
-export function openImageViewer(url, name = '') {
+export function openImageViewer(url, name = '', flags = 0) {
+  const savable = canDownload(flags, true);
   openSheet({
     full: true,
+    onClose: () => unprotect('viewer'),
     html: `<div class="m-viewer"><img class="m-viewer-img" src="${escapeHtml(url)}" alt="" draggable="false">
       <button class="m-viewer-btn m-viewer-close" aria-label="${t('m.cancel')}">${icons.x(22)}</button>
-      <button class="m-viewer-btn m-viewer-save" aria-label="${t('m.saveImage')}">${icons.download(22)}</button></div>`,
+      ${savable ? `<button class="m-viewer-btn m-viewer-save" aria-label="${t('m.saveImage')}">${icons.download(22)}</button>` : ''}</div>`,
     onMount: (body, close) => {
       const stage = body.querySelector('.m-viewer');
+      protect('viewer', stage, flags);
       const img = body.querySelector('.m-viewer-img');
       let scale = 1; let x = 0; let y = 0;
       const apply = () => { img.style.transform = `translate(${x}px, ${y}px) scale(${scale})`; };
@@ -150,7 +155,7 @@ export function openImageViewer(url, name = '') {
       });
       body.querySelector('.m-viewer-close').addEventListener('click', close);
       // Android: hand the bytes to the app's own save bridge (an anchor download is ignored by the WebView); browsers: ordinary download.
-      body.querySelector('.m-viewer-save').addEventListener('click', async (e) => {
+      body.querySelector('.m-viewer-save')?.addEventListener('click', async (e) => {
         const btn = e.currentTarget;
         btn.disabled = true;
         try {

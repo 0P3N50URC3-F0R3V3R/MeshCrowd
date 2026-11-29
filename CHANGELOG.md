@@ -3,6 +3,18 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-11-29
+#### Added
+- Channel protection, version 3.30: the server owner can protect text, announcement, read-only, forum and notes channels with separate switches, all off by default. Only that server's owner can change them (no role, Administrator or instance admin can), and they apply to everyone, the owner included. DMs, group DMs, voice and stage channels are not covered.
+  - Block screenshots and screen recording (Android, including the recent-apps preview, and both PC apps). Needs Android 3.30 and the new PC apps; older apps show "Update your app to open this channel".
+  - Hide notification text. Block copying, forwarding and saving to notes. Block attachment download, with an extra switch that also blocks files the app cannot preview. Hide content outside the channel (server-wide search, bookmarks, activity list). Username watermark. Block browser access.
+- A shield marks protected channels in the channel list.
+
+#### Limits
+- These switches discourage casual leaks; they do not guarantee secrecy. A second camera, a modified or rooted client, direct API calls and the person running the server get around them. Browser-side blocking can be bypassed. Bots, webhooks and AI integrations in the channel can still read it. Copies forwarded before a switch was turned on stay as they are.
+- PC capture blocking was tested on Windows 10. Linux has none, macOS blocking does not stop every capture tool, and neither was tested. Windows older than 10 version 2004 uses a weaker mode (untested).
+- A protected channel is not shown to a paired instance that runs an older version.
+
+### 2026-11-29
 #### Fixed
 - Website: wide wiki tables, such as the system requirements, no longer run past the page column on desktop; table headers and very long slash-separated words now wrap. Scrollbars are dark like the rest of the site.
 

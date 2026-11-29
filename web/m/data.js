@@ -144,9 +144,10 @@ export function wireRealtime() {
     if (!document.hidden && state.mOpenScope === `${payload.scopeType}:${payload.scopeId}`) return;
     pushActivity({
       kind: notice ? payload.kind : payload.scopeType === 'dm' ? 'dm' : (payload.mentioned ? 'mention' : 'channel'),
-      title, body: notice ? notice.body : notifyBody(payload),
+      title, body: payload.message.protected ? t('protection.notificationBody') : notice ? notice.body : notifyBody(payload),
       scopeType: payload.scopeType, scopeId: payload.scopeId, serverId: payload.serverId,
       threadId: payload.message.scopeType === 'thread' ? payload.message.scopeId : null, messageId: payload.message.id,
+      protectFlags: payload.protectFlags || 0, protected: !!payload.message.protected,
     });
   });
   bus.on('ws:presence', ({ user }) => {

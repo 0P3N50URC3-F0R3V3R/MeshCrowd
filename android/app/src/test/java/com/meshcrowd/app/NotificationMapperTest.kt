@@ -22,6 +22,13 @@ class NotificationMapperTest {
         assertEquals(true, m.mentioned)
     }
 
+    @Test fun protectedMessageShowsTheServersPlaceholder() {
+        val m = NotificationMapper.map(item("""{"id":8,"scopeType":"channel","scopeId":3,"serverId":2,"serverName":"Dev","channelName":"vault",
+            "message":{"id":51,"scopeType":"channel","scopeId":3,"content":"Protected message","protected":true,"author":{"displayName":"Alex"},"attachments":[]}}"""), labels)!!
+        assertEquals("Protected message", m.body)
+        assertEquals("Alex #vault (Dev)", m.title)
+    }
+
     @Test fun onlyTheConversationOnScreenCountsAsBeingRead() {
         val reply = item("""{"scopeType":"channel","scopeId":3,"message":{"id":50,"scopeType":"thread","scopeId":9}}""")
         assertEquals(true, NotificationMapper.isOnScreen(reply, "thread:9"))

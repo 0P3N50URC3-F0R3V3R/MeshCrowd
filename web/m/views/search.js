@@ -6,6 +6,10 @@ import { state } from '../../js/state.js';
 import { nav } from '../router.js';
 import { handleError } from '../lib/errors.js';
 import { parseHistory, rememberQuery, fieldsParam } from '../lib/searchHistory.mjs';
+import { shownFlags } from '../../js/protection.mjs';
+import { protect, unprotect, gateOf, channelFlags } from '../../js/protectionDom.js';
+
+let searches = 0;
 
 const KEY = 'meshcrowd.m.searchHistory';
 const load = () => { try { return parseHistory(localStorage.getItem(KEY)); } catch { return []; } };
@@ -54,14 +58,25 @@ export function mountSearch(el, params) {
         ${history.map((h, i) => `<button class="m-row" data-h="${i}"><span class="m-sheet-icon">${icons.search(18)}</span><span class="m-grow"><b>${escapeHtml(h)}</b></span></button>`).join('')}` : ''}`;
   }
 
+  const slot = `m:search:${++searches}`;
+  let visible = true;
+  const concealed = (m) => !!(m.protected || gateOf(m.protectFlags));
+  function cover() {
+    if (!visible) return;
+    const own = params.channelId ? channelFlags(serverId, params.channelId) : 0;
+    const base = gateOf(own) ? 0 : own;
+    protect(slot, el, base | (Array.isArray(results) ? shownFlags(results, concealed) : 0));
+  }
+
   function paintResults() {
+    cover();
     if (results === null) return paintMenu();
     if (results.error) { body.innerHTML = `<div class="m-empty">${escapeHtml(results.error)}</div>`; return; }
     if (!results.length) { body.innerHTML = `<div class="m-empty">${t('m.searchNone')}</div>`; return; }
     body.innerHTML = results.map((m, i) => `<button class="m-row m-result" data-r="${i}">${avatarHtml(m.author, 36)}
       <span class="m-grow"><b>${escapeHtml(m.author.displayName)} <small>${formatShortTime(m.createdAt)}</small></b>
         ${m.channelName ? `<small>#${escapeHtml(m.channelName)}</small>` : ''}
-        <span class="m-result-text">${m.content ? renderMessageContent(m.content, {}) : ''}${m.sticker ? `<img class="m-sticker-thumb" src="${escapeHtml(m.sticker.imagePath)}" alt="${escapeHtml(m.sticker.name)}">` : ''}</span></span></button>`).join('');
+        <span class="m-result-text">${concealed(m) ? `<em>${t('protection.placeholder')}</em>` : `${m.content ? renderMessageContent(m.content, {}) : ''}${m.sticker ? `<img class="m-sticker-thumb" src="${escapeHtml(m.sticker.imagePath)}" alt="${escapeHtml(m.sticker.name)}">` : ''}`}</span></span></button>`).join('');
   }
 
   async function run() {
@@ -103,5 +118,10 @@ export function mountSearch(el, params) {
     }
   });
   paintMenu();
-  return {};
+  cover();
+  return {
+    destroy() { unprotect(slot); },
+    onShow() { visible = true; cover(); },
+    onHide() { visible = false; unprotect(slot); },
+  };
 }

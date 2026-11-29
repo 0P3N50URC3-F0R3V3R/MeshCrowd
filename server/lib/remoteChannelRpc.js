@@ -45,11 +45,15 @@ function loadServer(peer, payload) {
   return member ? { user, server } : null;
 }
 
+// A peer that does not understand protection switches would show the content without them.
+const understandsProtection = (payload) => payload.protect >= 1;
+const servable = (channel, payload) => !channel.protect_flags || understandsProtection(payload);
+
 // A channel the caller cannot VIEW is indistinguishable from one that does not exist.
 function loadChannel(ctx, payload) {
   const channel = Number.isInteger(payload.channelId)
     ? db.prepare('SELECT * FROM channels WHERE id = ? AND server_id = ?').get(payload.channelId, ctx.server.id) : null;
-  if (!channel || !TEXT_CHANNEL_TYPES.has(channel.type)) return null;
+  if (!channel || !TEXT_CHANNEL_TYPES.has(channel.type) || !servable(channel, payload)) return null;
   const bits = getChannelPermissionBits(channel, ctx.user.id);
   return has(bits, PERMISSIONS.VIEW_CHANNEL) ? { channel, bits } : null;
 }
@@ -143,10 +147,10 @@ const rpcHandlers = {
     const ctx = loadServer(peer, payload);
     if (!ctx) return fail(403, 'not_member');
     const channels = db.prepare('SELECT * FROM channels WHERE server_id = ? ORDER BY position ASC, id ASC').all(ctx.server.id)
-      .filter((ch) => TEXT_CHANNEL_TYPES.has(ch.type))
+      .filter((ch) => TEXT_CHANNEL_TYPES.has(ch.type) && servable(ch, payload))
       .map((ch) => ({ ch, bits: getChannelPermissionBits(ch, ctx.user.id) }))
       .filter(({ bits }) => has(bits, PERMISSIONS.VIEW_CHANNEL))
-      .map(({ ch, bits }) => ({ id: ch.id, name: ch.name, type: ch.type, canSend: has(bits, PERMISSIONS.SEND_MESSAGES) }));
+      .map(({ ch, bits }) => ({ id: ch.id, name: ch.name, type: ch.type, canSend: has(bits, PERMISSIONS.SEND_MESSAGES), ...(ch.protect_flags ? { protectFlags: ch.protect_flags } : {}) }));
     return {
       ok: true,
       server: { id: ctx.server.id, name: ctx.server.name, description: ctx.server.description, iconPath: ctx.server.icon_path || null },
@@ -302,7 +306,10 @@ const rpcHandlers = {
 
 function handleRpc(peer, type, payload) {
   const handler = Object.hasOwn(rpcHandlers, type) ? rpcHandlers[type] : null;
-  return handler ? handler(peer, payload) : fail(400, 'unknown rpc type');
+  if (!handler) return fail(400, 'unknown rpc type');
+  // Remembered for event fan-out, which is pushed without a request to carry the capability.
+  db.prepare('UPDATE federation_peers SET protect_aware = ? WHERE id = ?').run(understandsProtection(payload) ? 1 : 0, peer.id);
+  return handler(peer, payload);
 }
 
 module.exports = { handleRpc, MUTATING_TYPES };

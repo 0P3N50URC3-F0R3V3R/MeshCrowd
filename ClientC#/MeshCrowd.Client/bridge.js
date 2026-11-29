@@ -66,6 +66,7 @@
       retryConnect: () => invoke('dismesh:retry-connect'),
       getNetworkInterfaces: () => invoke('dismesh:get-network-interfaces'),
       openExternal: (url) => invoke('dismesh:open-external', url),
+      setScreenProtection: (on) => send('dismesh:set-screen-protection', !!on),
 
       getAppSettings: () => invoke('dismesh:get-app-settings'),
       setAppSettings: (settings) => invoke('dismesh:set-app-settings', settings),

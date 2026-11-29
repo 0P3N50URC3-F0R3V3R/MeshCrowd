@@ -37,6 +37,8 @@ const router = express.Router();
 const { VOICE_QUALITIES, DEFAULT_VOICE_QUALITY } = require('../lib/voiceQuality');
 const serverInvites = require('../lib/serverInvites');
 const { nsfwBlock } = require('../lib/ageGate');
+const protection = require('../lib/protection');
+const { relayProtectionChange } = require('../lib/remoteChannelEvents');
 const { isLevel } = require('../lib/verification');
 const onboardingLib = require('../lib/onboarding');
 const CHANNEL_TYPES = new Set(['public', 'private', 'announcement', 'readonly', 'voice', 'forum', 'stage', 'notes']);
@@ -345,6 +347,9 @@ router.get('/:id/search', requireMember, (req, res) => {
   if (req.query.channelId) {
     const wanted = Number(req.query.channelId);
     channelIds = channelIds.filter((id) => id === wanted);
+  } else {
+    const hidden = new Set(viewableChannels.filter((ch) => ch.protect_flags & protection.PROTECT.outside).map((ch) => ch.id));
+    channelIds = channelIds.filter((id) => !hidden.has(id));
   }
   const limit = req.query.limit;
   // A forum channel's own content is entirely inside its threads (no top-level channel
@@ -379,7 +384,13 @@ router.get('/:id/search', requireMember, (req, res) => {
   const deduped = [...new Map(messages.map((m) => [`${m.scopeType}:${m.id}`, m])).values()]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     .slice(0, Math.min(Number(limit) || 25, 50));
-  res.json({ messages: deduped });
+  const flagsById = new Map(viewableChannels.map((ch) => [ch.id, ch.protect_flags]));
+  res.json({
+    messages: deduped.map((m) => {
+      const flags = flagsById.get(m.scopeType === 'thread' ? m.channelId : m.scopeId);
+      return flags ? { ...m, protectFlags: flags } : m;
+    }),
+  });
 });
 
 // Which server members are in a voice channel right now, and where — the initial snapshot for
@@ -904,6 +915,7 @@ router.patch('/:id/channels/:channelId', requireMember, requirePerm(PERMISSIONS.
   if (type !== undefined && CHANNEL_TYPES.has(type)) {
     if (type !== channel.type && (type === 'notes' || channel.type === 'notes')) return res.status(400).json({ error: 'a notes channel cannot be converted to or from another type' });
     updates.push('type = ?'); params.push(type);
+    if (!protection.SUPPORTED_TYPES.has(type)) updates.push('protect_flags = 0');
   }
   if (topic !== undefined) { updates.push('topic = ?'); params.push(singleLine(topic, 200)); }
   if (nsfw !== undefined) { updates.push('nsfw = ?'); params.push(nsfw && channel.type !== 'notes' ? 1 : 0); }
@@ -1013,6 +1025,24 @@ router.put('/:id/channels/:channelId/slowmode', requireMember, requirePerm(PERMI
   const updated = db.prepare('SELECT * FROM channels WHERE id = ?').get(channel.id);
   broadcastToChannel(updated, { type: 'channel_update', channel: updated });
   broadcastToServer(req.server.id, { type: 'server_refresh', serverId: req.server.id });
+  res.json({ channel: updated });
+});
+
+// Server owner only, deliberately not a permission bit: no role, ADMINISTRATOR included, may lift protection.
+router.put('/:id/channels/:channelId/protection', requireMember, (req, res) => {
+  if (req.server.owner_id !== req.user.id) return res.status(403).json({ error: 'only the server owner can change channel protection' });
+  const channel = db.prepare('SELECT * FROM channels WHERE id = ? AND server_id = ?').get(req.params.channelId, req.server.id);
+  if (!channel) return res.status(404).json({ error: 'channel not found' });
+  if (!protection.SUPPORTED_TYPES.has(channel.type)) return res.status(400).json({ error: 'this channel type cannot be protected' });
+  const raw = req.body?.flags;
+  if (!Number.isInteger(raw) || raw < 0 || raw > 255) return res.status(400).json({ error: 'invalid flags' });
+  const flags = protection.normalizeFlags(raw);
+  db.prepare('UPDATE channels SET protect_flags = ? WHERE id = ?').run(flags, channel.id);
+  logAudit(req.server.id, req.user.id, 'channel_protection', 'channel', channel.id, { flags });
+  const updated = db.prepare('SELECT * FROM channels WHERE id = ?').get(channel.id);
+  broadcastToChannel(updated, { type: 'channel_update', channel: updated });
+  broadcastToServer(req.server.id, { type: 'server_refresh', serverId: req.server.id });
+  relayProtectionChange(updated);
   res.json({ channel: updated });
 });
 

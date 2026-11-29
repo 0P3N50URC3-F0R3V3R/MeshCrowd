@@ -8,6 +8,8 @@ import { handleError } from '../lib/errors.js';
 import { actionSheet, confirmSheet, promptSheet } from './bottomSheet.js';
 import { openEmojiSheet, QUICK_EMOJI } from './emojiSheet.js';
 import { copyText } from '../views/serversTab.js';
+import { PROTECT } from '../../js/protection.mjs';
+import { channelFlags } from '../../js/protectionDom.js';
 
 async function toggleReaction(msg, emoji) {
   const mine = msg.reactions.find((r) => r.emoji === emoji)?.userIds.includes(state.me.id);
@@ -55,14 +57,15 @@ async function createThread(msg, ctx) {
 export async function openMessageSheet(msg, ctx) {
   const mine = msg.author.id === state.me.id;
   const marked = state.bookmarkIds.has(msg.id);
+  const copyAllowed = ctx.kind === 'dm' || !(channelFlags(ctx.params.serverId, ctx.params.channelId) & PROTECT.copy);
   const items = [
     { id: 'react', icon: icons.smile(20), label: t('m.actReact') },
     ctx.canSend && { id: 'reply', icon: icons.reply(20), label: t('m.actReply') },
-    msg.content && { id: 'copy', icon: icons.copy(20), label: t('m.actCopy') },
+    copyAllowed && msg.content && { id: 'copy', icon: icons.copy(20), label: t('m.actCopy') },
     (mine || ctx.canEditOthers) && ctx.canSend && { id: 'edit', icon: icons.edit(20), label: t('m.actEdit') },
     (ctx.kind === 'dm' || ctx.canManage) && { id: msg.pinnedAt ? 'unpin' : 'pin', icon: icons.pin(20), label: msg.pinnedAt ? t('m.actUnpin') : t('m.actPin') },
     ctx.kind === 'channel' && ctx.canSend && { id: 'thread', icon: icons.messageSquare(20), label: t('m.actThread') },
-    { id: 'forward', icon: icons.forward(20), label: t('m.actForward') },
+    copyAllowed && { id: 'forward', icon: icons.forward(20), label: t('m.actForward') },
     { id: marked ? 'unbookmark' : 'bookmark', icon: icons.bookmark(20), label: marked ? t('m.actUnbookmark') : t('m.actBookmark') },
     !mine && { id: 'report', icon: icons.flag(20), label: t('m.actReport') },
     (mine || ctx.canManage) && { id: 'delete', icon: icons.trash(20), label: t('m.actDelete'), danger: true },

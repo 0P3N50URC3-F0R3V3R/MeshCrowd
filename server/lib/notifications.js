@@ -8,6 +8,7 @@ const hub = require('../socket/hub');
 const { resolveChannelPref } = require('./serverPrefs');
 const { isIgnoring } = require('./userMeta');
 const notifyGrid = require('./notifyGrid');
+const { protectNotification } = require('./protection');
 
 const VALID_PREFS = new Set(['all', 'mentions', 'mute']);
 const SCOPE_DEFAULTS = { channel: 'mentions', dm: 'all' };
@@ -69,7 +70,7 @@ function pollOutbox(userId, sinceId = 0, limit = 50) {
   const latestId = maxRow.maxId || sinceId;
   // Lets the phone take down notifications it already posted for things read elsewhere since.
   const read = readRows.slice(0, READ_SYNC_LIMIT).map((r) => ({ scopeType: r.scope_type, scopeId: r.scope_id, lastReadMessageId: r.last_read_message_id }));
-  return { notifications, latestId, read };
+  return { notifications: notifications.map(protectNotification), latestId, read };
 }
 
 function getPref(userId, scopeType, scopeId) {
@@ -173,11 +174,11 @@ function notifyChannelMessageImpl(channel, message, mentions) {
     if (pref === 'mentions' && !mentioned) continue;
     const user = db.prepare('SELECT username, status, notify_grid FROM users WHERE id = ?').get(m.user_id);
     const grid = gridFor(m.user_id, { scopeType: 'channel', mentioned, message }, user);
-    hub.notifyUser(m.user_id, {
+    hub.notifyUser(m.user_id, protectNotification({
       type: 'notify', scopeType: 'channel', scopeId: channel.id, serverId: channel.server_id,
       serverName: server.name, channelName: channel.name, message, mentioned,
       gridEvent: grid.gridEvent,
-    });
+    }));
     recordOutbox(m.user_id, {
       scopeType: 'channel', scopeId: channel.id, serverId: channel.server_id,
       serverName: server.name, channelName: channel.name, message, mentioned, grid,
@@ -197,11 +198,11 @@ function notifyChannelEventImpl(channel, message) {
     if (m.user_id === message.author.id) continue;
     if (!ctx.canView(m.user_id)) continue;
     if (ctx.prefOf(m.user_id) !== 'all') continue;
-    hub.notifyUser(m.user_id, {
+    hub.notifyUser(m.user_id, protectNotification({
       type: 'notify', scopeType: 'channel', scopeId: channel.id, serverId: channel.server_id,
       serverName: server.name, channelName: channel.name, message, mentioned: false,
       gridEvent: gridFor(m.user_id, { scopeType: 'channel', mentioned: false, message }).gridEvent,
-    });
+    }));
     recordOutbox(m.user_id, {
       scopeType: 'channel', scopeId: channel.id, serverId: channel.server_id,
       serverName: server.name, channelName: channel.name, message, mentioned: false,
@@ -228,7 +229,7 @@ function notifyDmMessageImpl(dm, message) {
 // usual notify shape plus kind/actor (and threadId/threadTitle) so each client can word it itself.
 function deliverEvent(userId, kind, base, extra) {
   const payload = { type: 'notify', kind, ...base, ...extra, gridEvent: gridFor(userId, { ...base, kind }).gridEvent };
-  hub.notifyUser(userId, payload);
+  hub.notifyUser(userId, protectNotification(payload));
   recordOutbox(userId, { ...base, kind, extra });
 }
 

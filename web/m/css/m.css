@@ -10,6 +10,7 @@ img, video { max-width: 100%; }
 .m-host { flex: 1; min-height: 0; position: relative; width: 100%; max-width: var(--m-max); margin: 0 auto; background: var(--bg-primary); }
 .m-screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg-primary); min-width: 0; }
 .m-screen[hidden] { display: none; }
+.m-guard { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 @media (orientation: landscape) and (max-height: 520px) {
   .m-tab { flex-direction: row; justify-content: center; gap: 6px; padding: 4px 0; }
   .m-header { min-height: 40px; padding-top: 4px; padding-bottom: 4px; }

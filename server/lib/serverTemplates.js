@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const { db } = require('../db');
 const { OWNER_PERMISSIONS } = require('./permissions');
 const { singleLine } = require('./textSanitize');
+const { normalizeFlags, SUPPORTED_TYPES } = require('./protection');
 const { VOICE_QUALITIES, DEFAULT_VOICE_QUALITY } = require('./voiceQuality');
 
 const MAX_ROLES = 50;
@@ -42,6 +43,7 @@ function buildSnapshot(serverId) {
       category: c.category_id !== null && catIndex.has(c.category_id) ? catIndex.get(c.category_id) : null,
       slowmodeSeconds: c.slowmode_seconds || 0,
       voiceQuality: c.voice_quality || DEFAULT_VOICE_QUALITY,
+      protectFlags: c.protect_flags || 0,
       overrides: db.prepare('SELECT * FROM channel_role_overrides WHERE channel_id = ?').all(c.id)
         .map((o) => ({ role: o.role_id === everyone?.id ? 'everyone' : (roleIndex.has(o.role_id) ? roleIndex.get(o.role_id) : null), allow: o.allow, deny: o.deny }))
         .filter((o) => o.role !== null),
@@ -79,6 +81,7 @@ function validateSnapshot(raw) {
       name, type: c.type, topic: singleLine(String(c.topic ?? ''), 200), position: Math.max(0, Math.min(10000, Number(c.position) || 0)), category,
       slowmodeSeconds: Math.max(0, Math.min(21600, Math.trunc(Number(c.slowmodeSeconds) || 0))),
       voiceQuality: VOICE_QUALITIES.has(c.voiceQuality) ? c.voiceQuality : DEFAULT_VOICE_QUALITY,
+      protectFlags: SUPPORTED_TYPES.has(c.type) ? normalizeFlags(c.protectFlags) : 0,
       overrides,
     };
   });
@@ -156,8 +159,8 @@ function instantiate(user, code, { name, description, visibility = 'private' } =
     const catIds = snap.categories.map((c) => Number(db.prepare('INSERT INTO channel_categories (server_id, name, position) VALUES (?, ?, ?)').run(serverId, c.name, c.position).lastInsertRowid));
     if (!snap.channels.length) db.prepare('INSERT INTO channels (server_id, name, type, position) VALUES (?, ?, ?, 0)').run(serverId, 'general', 'public');
     for (const c of snap.channels) {
-      const channelId = Number(db.prepare('INSERT INTO channels (server_id, name, type, topic, position, category_id, slowmode_seconds, voice_quality) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(serverId, c.name, c.type, c.topic, c.position, c.category === null ? null : catIds[c.category], c.slowmodeSeconds, c.voiceQuality).lastInsertRowid);
+      const channelId = Number(db.prepare('INSERT INTO channels (server_id, name, type, topic, position, category_id, slowmode_seconds, voice_quality, protect_flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(serverId, c.name, c.type, c.topic, c.position, c.category === null ? null : catIds[c.category], c.slowmodeSeconds, c.voiceQuality, c.protectFlags).lastInsertRowid);
       for (const o of c.overrides) {
         db.prepare('INSERT OR REPLACE INTO channel_role_overrides (channel_id, role_id, allow, deny) VALUES (?, ?, ?, ?)').run(channelId, o.role === 'everyone' ? everyoneId : roleIds[o.role], o.allow, o.deny);
       }

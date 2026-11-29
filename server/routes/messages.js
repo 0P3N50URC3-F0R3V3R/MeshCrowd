@@ -18,6 +18,7 @@ const { enqueueEvent } = require('../lib/federationOutbox');
 const { serializeRemoteMessage, relayRemoteChannelEvent } = require('../lib/remoteChannelEvents');
 const { readContent } = require('../lib/messageLimits');
 const { notifyPin } = require('../lib/notifications');
+const { PROTECT, flagsForScope } = require('../lib/protection');
 
 const router = express.Router();
 
@@ -215,6 +216,9 @@ router.post('/:id/forward', requireAuth, (req, res) => {
   const original = db.prepare('SELECT * FROM messages WHERE id = ?').get(req.params.id);
   if (!original) return res.status(404).json({ error: 'message not found' });
   if (!canViewScope(original, req)) return res.status(403).json({ error: 'cannot forward this message' });
+  if (flagsForScope(original.scope_type, original.scope_id) & PROTECT.copy) {
+    return res.status(403).json({ error: 'forwarding is disabled in this channel', code: 'protected' });
+  }
 
   const { scopeType, scopeId, comment } = req.body || {};
   if (!['channel', 'thread', 'dm'].includes(scopeType)) return res.status(400).json({ error: 'invalid target' });

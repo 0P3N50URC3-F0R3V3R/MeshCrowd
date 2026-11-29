@@ -6,6 +6,8 @@ import { avatarHtml, escapeHtml, formatTimestamp, toast, apiErrorMessage } from 
 import { openModal } from './modal.js';
 import { t } from '../i18n.js';
 import { icons } from '../icons.js';
+import { shownFlags } from '../protection.mjs';
+import { protect, unprotect, isHiddenOutside } from '../protectionDom.js';
 
 function jumpTarget(b) {
   if (b.scopeType === 'dm') return { type: 'dm', dmId: b.scopeId, jumpToMessageId: b.message.id };
@@ -18,6 +20,7 @@ export async function openBookmarksModal() {
   const m = openModal({
     title: t('bookmarks.title'),
     wide: true,
+    onClose: () => unprotect('bookmarks'),
     render(body) { body.innerHTML = '<div class="panel-loading" style="height:160px"><div class="spinner"></div></div>'; },
   });
   let bookmarks;
@@ -30,6 +33,8 @@ export async function openBookmarksModal() {
   draw();
 
   function draw() {
+    if (!m.overlay.isConnected) return;
+    protect('bookmarks', m.body, shownFlags(bookmarks, isHiddenOutside));
     if (!bookmarks.length) {
       m.body.innerHTML = `<div class="empty-state" style="padding:30px 0"><p>${t('bookmarks.empty')}</p></div>`;
       return;
@@ -39,7 +44,7 @@ export async function openBookmarksModal() {
       const where = b.scopeType === 'dm'
         ? t('bookmarks.inDm', { name: state.dms.find((d) => d.id === b.scopeId)?.members.map((x) => x.displayName).join(', ') || '' })
         : b.label || '';
-      const text = previewText({ text: msg.content, sticker: msg.sticker, hasAttachments: !!msg.attachments?.length }, { sticker: t('sidebar.sentASticker'), attachment: t('sidebar.sentAnAttachment') });
+      const text = isHiddenOutside({ protected: msg.protected, protectFlags: b.protectFlags }) ? t('protection.placeholder') : previewText({ text: msg.content, sticker: msg.sticker, hasAttachments: !!msg.attachments?.length }, { sticker: t('sidebar.sentASticker'), attachment: t('sidebar.sentAnAttachment') });
       return `
         <div class="list-row bookmark-row" data-i="${i}" style="cursor:pointer;align-items:flex-start">
           ${avatarHtml(msg.author, 36)}

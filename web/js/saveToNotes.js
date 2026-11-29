@@ -4,6 +4,8 @@ import { state, getServerDetail } from './state.js';
 import { getNotesKey, encryptNote, packNote } from './e2ee/notes.js';
 import { toast, apiErrorMessage } from './utils.js';
 import { t } from './i18n.js';
+import { PROTECT } from './protection.mjs';
+import { channelFlags } from './protectionDom.js';
 
 // Notes channels the user can save into, one entry per notes channel across the loaded servers.
 export function notesTargets() {
@@ -31,6 +33,7 @@ export function openRef(ref) {
 }
 
 export async function saveMessageToNotes(msg, scope, target) {
+  if (scope.kind !== 'dm' && channelFlags(scope.serverId, scope.channelId) & PROTECT.copy) return;
   try {
     const key = await getNotesKey(state.me);
     if (!key) return toast(t('notes.noKey'), { type: 'error' });

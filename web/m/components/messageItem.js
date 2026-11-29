@@ -12,6 +12,7 @@ import { shouldCompact } from '../lib/messageList.mjs';
 import { pollHtml } from './pollCard.js';
 import { checklistHtml } from './checklistCard.js';
 import { voiceMessageHtml } from '../../js/voiceMessage.js';
+import { canDownload } from '../../js/protection.mjs';
 
 function replyHtml(r) {
   if (!r) return '';
@@ -19,14 +20,16 @@ function replyHtml(r) {
   return `<div class="m-reply" data-goto="${r.id}">${icons.reply(12)}<b>${escapeHtml(r.author?.displayName || '')}</b><span>${escapeHtml(String(body).slice(0, 120))}</span></div>`;
 }
 
-function attachmentsHtml(msg) {
+function attachmentsHtml(msg, flags = 0) {
+  const noDownload = canDownload(flags, true) ? '' : ' controlsList="nodownload" disablePictureInPicture';
   const out = [];
   for (const a of msg.attachments || []) {
     const url = escapeHtml(a.url);
     if (a.voiceMs && (a.mimeType || '').startsWith('audio/')) { out.push(voiceMessageHtml(a)); continue; }
     if (isImageMime(a.mimeType)) out.push(`<img class="m-att-img" data-viewer="${url}" src="${url}" alt="${escapeHtml(a.fileName)}" loading="lazy">`);
-    else if (isVideoMime(a.mimeType)) out.push(`<video class="m-att-video" src="${url}" poster="${url}.poster.jpg" controls preload="none" playsinline></video>`);
-    else if ((a.mimeType || '').startsWith('audio/')) out.push(`<audio class="m-att-audio" src="${url}" controls preload="none"></audio>`);
+    else if (isVideoMime(a.mimeType)) out.push(`<video class="m-att-video" src="${url}" poster="${url}.poster.jpg" controls preload="none" playsinline${noDownload}></video>`);
+    else if ((a.mimeType || '').startsWith('audio/')) out.push(`<audio class="m-att-audio" src="${url}" controls preload="none"${noDownload}></audio>`);
+    else if (!canDownload(flags, false)) out.push(`<div class="m-att-file is-blocked" title="${escapeHtml(t('protection.downloadBlocked'))}">${icons.file(18)}<span class="m-grow"><b>${escapeHtml(a.fileName)}</b><small>${formatBytes(a.sizeBytes)}</small></span></div>`);
     else out.push(`<a class="m-att-file" href="${url}" download="${escapeHtml(a.fileName)}">${icons.file(18)}<span class="m-grow"><b>${escapeHtml(a.fileName)}</b><small>${formatBytes(a.sizeBytes)}</small></span></a>`);
   }
   return out.length ? `<div class="m-atts">${out.join('')}</div>` : '';
@@ -84,7 +87,7 @@ export function messageHtml(msg, ctx) {
       ${text}${editedTag}
       ${msg.sound ? soundHtml(msg.sound) : ''}
       ${msg.sticker ? `<img class="m-sticker anim-limit" src="${escapeHtml(msg.sticker.imagePath)}" alt="${escapeHtml(msg.sticker.name)}">` : ''}
-      ${attachmentsHtml(msg)}${msg.poll ? pollHtml(msg.poll, ctx.meId, msg.id) : ''}${msg.checklist ? checklistHtml(msg.checklist, ctx.meId, undefined, msg.content) : ''}${embedHtml(msg.embed)}${reactionsHtml(msg, ctx.meId, ctx.reactionEmoji || (() => ctx.detail?.customEmoji))}
+      ${attachmentsHtml(msg, ctx.protectFlags)}${msg.poll ? pollHtml(msg.poll, ctx.meId, msg.id) : ''}${msg.checklist ? checklistHtml(msg.checklist, ctx.meId, undefined, msg.content) : ''}${embedHtml(msg.embed)}${reactionsHtml(msg, ctx.meId, ctx.reactionEmoji || (() => ctx.detail?.customEmoji))}
     </div>
   </div>`;
 }

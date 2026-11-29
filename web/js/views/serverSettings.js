@@ -1,3 +1,4 @@
+import { PROTECT, SUPPORTED_TYPES as PROTECTABLE_TYPES } from '../protection.mjs';
 import { nameFxControlsHtml, wireNameFxControls, readNameEffect, readNameFx } from '../nameColorPicker.js';
 import { bulkUploadHtml, wireBulkUpload, wireInlineRename } from '../assetBulk.js';
 import { bus } from '../bus.js';
@@ -916,6 +917,8 @@ function buildServerSettings(serverId, opts) {
 
   function openChannelEditor(d, channel) {
     let type = channel?.type || 'public';
+    // Owner only, whatever roles anyone else holds. The server enforces the same rule.
+    const canProtect = !!channel && d.server.owner_id === state.me.id;
     let disabledEvents;
     try { disabledEvents = new Set(JSON.parse(channel?.event_filter || '[]')); } catch { disabledEvents = new Set(); }
     const m = openModal({
@@ -958,6 +961,16 @@ function buildServerSettings(serverId, opts) {
             <label class="checkbox-row"><input type="checkbox" id="c-nsfw" ${channel?.nsfw ? 'checked' : ''}> <span>${t('ageGate.channelLabel')}</span></label>
             <div class="hint">${t('ageGate.channelHint')}</div>
           </div>
+          ${canProtect ? `
+          <div class="field" id="c-protect-field" ${PROTECTABLE_TYPES.has(type) ? '' : 'style="display:none"'}>
+            <label>${t('protection.title')}</label>
+            <div class="hint">${t('protection.deterrentHint')}</div>
+            ${Object.entries(PROTECT).map(([key, bit]) => `
+            <div style="margin-top:8px">
+              <label class="checkbox-row"><input type="checkbox" data-protect="${bit}" ${(channel.protect_flags || 0) & bit ? 'checked' : ''}> <span>${t(`protection.${key}`)}</span></label>
+              <div class="hint">${t(`protection.${key}Hint`)}</div>
+            </div>`).join('')}
+          </div>` : ''}
           <div class="field" id="c-vq-field" ${type === 'voice' || type === 'stage' ? '' : 'style="display:none"'}>
             <label>${t('serverSettings.voiceQualityLabel')} <span class="hint">${t('serverSettings.voiceQualityHint')}</span></label>
             <select class="input" id="c-voice-quality" ${channel ? 'disabled' : ''}>
@@ -1001,6 +1014,14 @@ function buildServerSettings(serverId, opts) {
 
         if (channel && channel.type !== 'voice' && channel.type !== 'stage' && channel.type !== 'notes') wireWebhookSection(body, channel);
 
+        const blockAll = body.querySelector(`[data-protect="${PROTECT.downloadAll}"]`);
+        const blockSome = body.querySelector(`[data-protect="${PROTECT.download}"]`);
+        if (blockAll) {
+          const sync = () => { blockAll.disabled = !blockSome.checked; if (blockAll.disabled) blockAll.checked = false; };
+          blockSome.addEventListener('change', sync);
+          sync();
+        }
+
         const ctp = body.querySelector('#ctp');
         function drawTypes() {
           ctp.innerHTML = channelTypes().map((ct) => `
@@ -1008,7 +1029,7 @@ function buildServerSettings(serverId, opts) {
               <span class="ctp-icon">${ct.icon(20)}</span>
               <div class="ctp-text"><div class="ctp-title">${ct.title}</div><div class="ctp-desc">${ct.desc}</div></div>
             </div>`).join('');
-          ctp.querySelectorAll('[data-type]').forEach((n) => n.addEventListener('click', () => { type = n.dataset.type; body.querySelector('#c-vq-field').style.display = type === 'voice' || type === 'stage' ? '' : 'none'; body.querySelector('#c-nsfw-field').style.display = type === 'voice' || type === 'stage' || type === 'notes' ? 'none' : ''; body.querySelector('#c-events-field').style.display = type === 'announcement' ? '' : 'none'; drawTypes(); }));
+          ctp.querySelectorAll('[data-type]').forEach((n) => n.addEventListener('click', () => { type = n.dataset.type; body.querySelector('#c-vq-field').style.display = type === 'voice' || type === 'stage' ? '' : 'none'; body.querySelector('#c-nsfw-field').style.display = type === 'voice' || type === 'stage' || type === 'notes' ? 'none' : ''; body.querySelector('#c-events-field').style.display = type === 'announcement' ? '' : 'none'; const protectField = body.querySelector('#c-protect-field'); if (protectField) protectField.style.display = PROTECTABLE_TYPES.has(type) ? '' : 'none'; drawTypes(); }));
         }
         drawTypes();
       },
@@ -1035,6 +1056,10 @@ function buildServerSettings(serverId, opts) {
           const slowmodeInput = m.body.querySelector('#c-slowmode');
           if (slowmodeInput && Number(slowmodeInput.value) !== (channel.slowmode_seconds || 0)) {
             await api.setChannelSlowmode(serverId, channel.id, Number(slowmodeInput.value) || 0);
+          }
+          if (canProtect && PROTECTABLE_TYPES.has(type)) {
+            const flags = [...m.body.querySelectorAll('[data-protect]:checked')].reduce((all, cb) => all | Number(cb.dataset.protect), 0);
+            if (flags !== (channel.protect_flags || 0)) await api.setChannelProtection(serverId, channel.id, flags);
           }
         } else {
           await api.createChannel(serverId, { name, topic, type, categoryId, voiceQuality, nsfw, eventFilter });

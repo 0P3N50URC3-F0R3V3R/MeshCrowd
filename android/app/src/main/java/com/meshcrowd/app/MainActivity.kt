@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.InputMethodManager
+import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.SslErrorHandler
@@ -234,6 +235,7 @@ class MainActivity : AppCompatActivity() {
         val origin = settings.origin ?: return
         loadedOrigin = origin
         NotificationPoller.openScope = null
+        setScreenProtection(false)
         offlineShown = false
         // The server picks the mobile UI from the user agent; /m/ is requested directly to skip a redirect.
         // A local loading screen shows instantly while the (possibly slow) network request is in flight.
@@ -287,6 +289,12 @@ class MainActivity : AppCompatActivity() {
         }
         CookieManager.getInstance().flush() // so the background poller sees the current session cookie
         super.onStop()
+    }
+
+    // Blocks screenshots and screen recording, and blanks the recent-apps preview.
+    fun setScreenProtection(on: Boolean) {
+        if (on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 
     fun setInCall(on: Boolean) {
@@ -373,6 +381,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private inner class ShellClient : WebViewClient() {
+        // Any new document (reload, offline page, another server) starts unprotected and asks again.
+        override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+            setScreenProtection(false)
+        }
+
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
             if (request.method == "GET") serveSharedFile(request.url.toString()) else null
 

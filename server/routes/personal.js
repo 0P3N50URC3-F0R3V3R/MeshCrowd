@@ -7,6 +7,7 @@ const { serializeMessage } = require('../lib/messages');
 const { canViewMessage, muteExpiry } = require('../lib/userMeta');
 const { singleLine } = require('../lib/textSanitize');
 const { syncUser, syncAfter } = require('../lib/userSync');
+const { PROTECT, flagsForScope, redactMessage } = require('../lib/protection');
 
 const router = express.Router();
 // Mounted at /api, so auth is scoped to this router's own paths; a bare router.use() would 401 every
@@ -99,9 +100,15 @@ router.get('/bookmarks', (req, res) => {
     `SELECT m.*, b.created_at AS bookmarked_at FROM message_bookmarks b JOIN messages m ON m.id = b.message_id
       WHERE b.user_id = ? ORDER BY b.created_at DESC`
   ).all(req.user.id);
-  const bookmarks = rows.filter((m) => canViewMessage(req.user.id, m)).map((m) => ({
-    message: serializeMessage(m), scopeType: m.scope_type, scopeId: m.scope_id, bookmarkedAt: m.bookmarked_at, ...locate(m),
-  }));
+  const bookmarks = rows.filter((m) => canViewMessage(req.user.id, m)).map((m) => {
+    const flags = flagsForScope(m.scope_type, m.scope_id);
+    const message = serializeMessage(m);
+    return {
+      message: flags & PROTECT.outside ? redactMessage(message) : message,
+      scopeType: m.scope_type, scopeId: m.scope_id, bookmarkedAt: m.bookmarked_at, ...locate(m),
+      ...(flags ? { protectFlags: flags } : {}),
+    };
+  });
   res.json({ bookmarks });
 });
 

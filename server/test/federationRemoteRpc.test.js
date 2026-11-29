@@ -379,7 +379,7 @@ test('/api/remote: every route is scoped to the requesting user\'s own ledger ro
 
   const ok = await api('GET', `/${peerId}/5/channels/3/messages?before=10&limit=20`);
   assert.equal(ok.status, 200);
-  assert.deepEqual(rpcCalls[0].payload, { serverId: 5, username: mine.username, displayName: mine.display_name, remoteId: mine.id, channelId: 3, before: 10, limit: 20 });
+  assert.deepEqual(rpcCalls[0].payload, { serverId: 5, username: mine.username, displayName: mine.display_name, remoteId: mine.id, protect: 1, channelId: 3, before: 10, limit: 20 });
   assert.equal(rpcCalls[0].type, 'list_messages');
 
   assert.equal((await api('POST', `/${peerId}/5/channels/3/messages`, { content: '   ' })).status, 400);
@@ -595,7 +595,7 @@ test('/api/remote members, attachments and threads: proxied, sanitized, never ha
   assert.equal(html.headers.get('content-type'), 'application/octet-stream', 'the peer\'s claimed type is ignored');
   assert.equal(html.headers.get('content-disposition'), 'attachment; filename="x_.html"');
   assert.equal(html.headers.get('content-security-policy'), "default-src 'none'; sandbox");
-  assert.deepEqual(rpcCalls.at(-1).payload, { serverId: 5, username: me.username, displayName: me.display_name, remoteId: me.id, channelId: 3, attachmentId: 9 });
+  assert.deepEqual(rpcCalls.at(-1).payload, { serverId: 5, username: me.username, displayName: me.display_name, remoteId: me.id, protect: 1, channelId: 3, attachmentId: 9 });
   replies.get_attachment = { ok: true, fileName: 'p.png', dataBase64: PNG.toString('base64') };
   const img = await fetch(url('/channels/3/attachments/9'));
   assert.equal(img.headers.get('content-type'), 'image/png');

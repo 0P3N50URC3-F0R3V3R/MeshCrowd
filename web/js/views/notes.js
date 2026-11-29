@@ -9,6 +9,8 @@ import { t } from '../i18n.js';
 import { openEmojiPicker } from './emojiPicker.js';
 import { paintMeter, openNotesStorage } from './notesStorage.js';
 import { checklistHtml, openChecklistForm } from '../checklist.js';
+import { canDownload } from '../protection.mjs';
+import { channelFlags } from '../protectionDom.js';
 
 const toCard = (n) => ({ id: n.id, items: n.body.checklist.map((i) => ({ id: i.id, label: i.text, checked: !!i.checked })) });
 const noteOpenPanel = ({ title, html, onMount }) => openModal({ title, render(body, close) { body.innerHTML = html; onMount(body, close); } });
@@ -123,7 +125,11 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
     return decryptBytes(key, channelId, blob, file.fk ? { scope, fk: file.fk } : undefined);
   }
 
+  const isInlineImage = (f) => INLINE_IMAGE_TYPES.has(f.type) && f.size <= 8 * 1024 * 1024;
+  const fileAllowed = (f) => canDownload(channelFlags(serverId, channelId), isInlineImage(f));
+
   async function saveFile(file) {
+    if (!fileAllowed(file)) return toast(t('protection.downloadBlocked'), { type: 'error' });
     try {
       const bytes = await fetchPlain(file);
       if (!bytes) throw new Error('decrypt');
@@ -200,19 +206,22 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
         for (const f of n.body.files) {
           const chip = document.createElement('div');
           chip.style.cssText = 'display:flex;flex-direction:column;gap:4px;align-items:flex-start';
-          if (INLINE_IMAGE_TYPES.has(f.type) && f.size <= 8 * 1024 * 1024) {
+          const allowed = fileAllowed(f);
+          if (isInlineImage(f)) {
             const img = document.createElement('img');
             img.style.cssText = 'display:none;max-width:320px;max-height:240px;border-radius:var(--radius-md);cursor:pointer';
             img.alt = f.name;
-            img.addEventListener('click', () => saveFile(f));
+            if (allowed) img.addEventListener('click', () => saveFile(f));
+            else img.style.cursor = 'default';
             chip.appendChild(img);
             showInlineImage(f, img);
           }
           const btn = document.createElement('button');
           btn.type = 'button'; btn.className = 'btn btn-secondary btn-sm';
-          btn.innerHTML = `${icons.download(14)} `;
+          btn.innerHTML = `${(allowed ? icons.download : icons.file)(14)} `;
           btn.append(`${f.name} (${formatBytes(f.size)})`);
-          btn.addEventListener('click', () => saveFile(f));
+          if (allowed) btn.addEventListener('click', () => saveFile(f));
+          else { btn.disabled = true; btn.title = t('protection.downloadBlocked'); }
           chip.appendChild(btn);
           filesEl.appendChild(chip);
         }

@@ -95,7 +95,7 @@ export function mountServersTab(host) {
     const on = unread && !muted;
     return `<button class="m-row m-chan${on ? ' unread' : ''}${muted ? ' muted' : ''}" data-cid="${c.id}">
       <span class="m-chan-icon">${c.icon_path ? `<img class="m-chan-img" src="${escapeHtml(c.icon_path)}" alt="">` : icons[TYPE_ICON[c.type] || 'hash'](20)}</span>
-      <span class="m-grow"><b>${escapeHtml(c.name)}</b>${c.nsfw ? '<span class="nsfw-badge">18+</span>' : ''}</span>${on ? '<i class="m-dot"></i>' : ''}</button>${voiceRoster(c)}`;
+      <span class="m-grow"><b>${escapeHtml(c.name)}</b>${c.nsfw ? '<span class="nsfw-badge">18+</span>' : ''}${c.protect_flags ? `<span class="protect-badge" title="${escapeHtml(t('protection.badgeTitle'))}">${icons.shield(12)}</span>` : ''}</span>${on ? '<i class="m-dot"></i>' : ''}</button>${voiceRoster(c)}`;
   }
 
   // Who is currently in a voice or stage room, listed under the channel like the desktop sidebar.

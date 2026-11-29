@@ -3,6 +3,18 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-11-29
+#### Hozzáadva
+- Csatornavédelem, 3.30-as verzió: a szerver tulajdonosa külön kapcsolókkal védheti a szöveges, bejelentés, csak olvasható, fórum és jegyzet csatornákat. Alapból mind ki van kapcsolva. Csak az adott szerver tulajdonosa módosíthatja őket (sem szerepkör, sem Adminisztrátor, sem a példány adminisztrátora), és mindenkire vonatkoznak, a tulajdonosra is. Privát üzenetekre, csoportos privát üzenetekre, hang- és színpadcsatornákra nem terjed ki.
+  - Képernyőkép és képernyőfelvétel tiltása (Android, a legutóbbi alkalmazások előnézetével együtt, és mindkét PC alkalmazás). Android 3.30 és az új PC alkalmazások kellenek hozzá; a régebbi alkalmazások a „Frissítsd az alkalmazást a csatorna megnyitásához” üzenetet mutatják.
+  - Értesítés szövegének elrejtése. Másolás, továbbítás és jegyzetekbe mentés tiltása. Csatolmányok letöltésének tiltása, egy további kapcsolóval, amely az előnézet nélküli fájlokat is tiltja. Tartalom elrejtése a csatornán kívül (szerverszintű keresés, könyvjelzők, tevékenységlista). Felhasználónév vízjel. Böngészős hozzáférés tiltása.
+- A védett csatornákat pajzs jelöli a csatornalistában.
+
+#### Korlátok
+- Ezek a kapcsolók az alkalmi kiszivárogtatást nehezítik meg; nem garantálnak titkosságot. Egy második kamera, egy módosított vagy rootolt kliens, a közvetlen API-hívások és a szerver üzemeltetője megkerüli őket. A böngészőoldali tiltás kijátszható. A csatornában lévő botok, webhookok és MI-integrációk továbbra is olvashatják. A kapcsoló bekapcsolása előtt továbbított másolatok változatlanok maradnak.
+- A PC-s rögzítéstiltást Windows 10-en teszteltük. Linuxon nincs tiltás, a macOS-es tiltás nem állít meg minden rögzítő eszközt, és egyik sem volt tesztelve. A Windows 10 2004-nél régebbi Windows gyengébb módot használ (nem tesztelt).
+- A védett csatorna nem jelenik meg olyan párosított példánynak, amely régebbi verziót futtat.
+
+### 2026-11-29
 #### Javítva
 - Weboldal: a széles wikitáblázatok, például a rendszerkövetelmények, asztali nézetben már nem lógnak ki az oldal hasábjából; a táblázatfejlécek és a nagyon hosszú, perjelekkel tagolt szavak most sortörnek. A görgetősávok sötétek, mint az oldal többi része.
 

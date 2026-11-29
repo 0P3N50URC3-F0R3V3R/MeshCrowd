@@ -15,6 +15,10 @@ order: 2
 - **Fejlécek és korlátok**: biztonsági fejlécek és Content-Security-Policy minden válaszon, valamint sebességkorlátozás az érzékeny végpontokon.
 - **Nincsenek harmadik felek**: a webes kliens semmit nem tölt be CDN-ről, és nincs analitika.
 
+## Érzékeny csatornák
+
+A szerver tulajdonosa [csatornavédelmet](servers-channels.html#csatornav-delem) kapcsolhat be az alkalmi kiszivárogtatás ellen: képernyőkép-tiltás az alkalmazásokban, rejtett értesítésszöveg, másolás és letöltés tiltása, felhasználónév vízjel és egyebek. Az értesítések szövegét, a csatornán kívüli keresést, a könyvjelzőket, a továbbítást és a párosított példányokat a szerver korlátozza; a többit az alkalmazások és a webes kliens alkalmazzák, ezért elrettentésnek tekintsd.
+
 ## Biztonsági központ
 
 Az Admin panel **Biztonsági központ** oldala (csak oldaladminisztrátoroknak) tartalmazza a botok és elárasztásos támadások elleni eszközöket. Minden a saját szervereden fut, harmadik fél captcha- vagy hírnévszolgáltatásához nem kerül semmi.

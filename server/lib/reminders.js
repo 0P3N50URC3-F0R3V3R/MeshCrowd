@@ -5,6 +5,7 @@ const { db } = require('../db');
 const hub = require('../socket/hub');
 const { toPublicUser } = require('./publicUser');
 const { canViewMessage } = require('./userMeta');
+const { PROTECT, PROTECTED_TEXT, flagsForScope } = require('./protection');
 
 const TICK_MS = 15_000;
 const MAX_PER_TICK = 50;
@@ -27,6 +28,8 @@ function deliverDueReminders(now = new Date().toISOString()) {
       : message.scope_type === 'thread'
         ? db.prepare('SELECT c.id, c.server_id FROM threads t JOIN channels c ON c.id = t.channel_id WHERE t.id = ?').get(message.scope_id)
         : null;
+    const flags = flagsForScope(message.scope_type, message.scope_id);
+    const hidden = !!(flags & (PROTECT.notifyText | PROTECT.outside));
     hub.notifyUser(r.user_id, {
       type: 'reminder',
       reminderId: r.id,
@@ -35,7 +38,9 @@ function deliverDueReminders(now = new Date().toISOString()) {
       scopeId: message.scope_id,
       serverId: channel ? channel.server_id : null,
       channelId: channel ? channel.id : null,
-      snippet: String(open(message.content) || '').slice(0, 200),
+      snippet: hidden ? PROTECTED_TEXT : String(open(message.content) || '').slice(0, 200),
+      ...(flags ? { protectFlags: flags } : {}),
+      ...(hidden ? { protected: true } : {}),
       author: author ? toPublicUser(author, {}) : null,
     });
     sent += 1;

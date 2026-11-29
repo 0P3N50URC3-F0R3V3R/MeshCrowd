@@ -28,6 +28,8 @@ const { handleRpc, MUTATING_TYPES } = require('../lib/remoteChannelRpc');
 const { sanitizeRemoteMessage } = require('../lib/remoteChannelEvents');
 const { maxMessageChars } = require('../lib/messageLimits');
 
+const { normalizeFlags } = require('../lib/protection');
+
 const router = express.Router();
 const config = loadConfig();
 
@@ -378,16 +380,17 @@ inboxHandlers.channel_reaction_remove = (peer, payload) => {
 // Owner instance -> member's home instance. Stores nothing: the event is pushed live to the local
 // users who joined that remote server AND that the owner reported as allowed to view the channel
 // (so one local user's access never exposes a private channel to another local user).
-const REMOTE_EVENT_KINDS = new Set(['message_create', 'message_update', 'message_delete', 'reaction_update']);
+const REMOTE_EVENT_KINDS = new Set(['message_create', 'message_update', 'message_delete', 'reaction_update', 'channel_protection']);
 
 inboxHandlers.remote_channel_event = (peer, payload) => {
   if (!REMOTE_EVENT_KINDS.has(payload.kind) || !Number.isInteger(payload.serverId) || !Number.isInteger(payload.channelId) || !Array.isArray(payload.viewers)) return;
   const viewers = new Set(payload.viewers.filter((v) => typeof v === 'string'));
   const event = { type: 'remote_channel_event', peerId: peer.id, serverId: payload.serverId, channelId: payload.channelId, kind: payload.kind };
+  if (payload.protectFlags !== undefined) event.protectFlags = normalizeFlags(payload.protectFlags);
   if (payload.kind === 'message_delete') {
     if (!Number.isInteger(payload.messageId)) return;
     event.messageId = payload.messageId;
-  } else {
+  } else if (payload.kind !== 'channel_protection') {
     event.message = sanitizeRemoteMessage(payload.message);
     if (!event.message || event.message.channelId !== payload.channelId) return;
   }

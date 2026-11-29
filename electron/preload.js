@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('dismeshClient', {
   retryConnect: () => ipcRenderer.invoke('dismesh:retry-connect'),
   getNetworkInterfaces: () => ipcRenderer.invoke('dismesh:get-network-interfaces'),
   openExternal: (url) => ipcRenderer.invoke('dismesh:open-external', url),
+  setScreenProtection: (on) => ipcRenderer.send('dismesh:set-screen-protection', !!on),
 
   getAppSettings: () => ipcRenderer.invoke('dismesh:get-app-settings'),
   setAppSettings: (settings) => ipcRenderer.invoke('dismesh:set-app-settings', settings),

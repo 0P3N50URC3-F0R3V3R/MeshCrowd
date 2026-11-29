@@ -51,6 +51,7 @@ import { peekInvite } from '../inviteLink.js';
 import { previewText } from '../stickers.mjs';
 import { openScreeningModal } from './onboarding.js';
 import { eventNotice, entryTarget } from '../notifyEvent.mjs';
+import { protect, unprotect, unprotectPrefix, gateOf, gateHtml, channelFlags, isHiddenOutside } from '../protectionDom.js';
 import { serverEventText } from '../eventText.js';
 import { startAutoAway } from '../autoAway.js';
 
@@ -290,7 +291,8 @@ export async function mountShell(root) {
     const title = notice ? notice.title : payload.scopeType === 'dm'
       ? author.displayName
       : `${author.displayName} in #${payload.channelName}${payload.serverName ? ` (${payload.serverName})` : ''}`;
-    const body = notice ? notice.body : previewText({ text: (payload.message.eventType && serverEventText(payload.message)) || payload.message.content, sticker: payload.message.sticker, hasAttachments: !!payload.message.attachments?.length }, noticeLabels);
+    const redacted = !!payload.message.protected;
+    const body = redacted ? t('protection.notificationBody') : notice ? notice.body : previewText({ text: (payload.message.eventType && serverEventText(payload.message)) || payload.message.content, sticker: payload.message.sticker, hasAttachments: !!payload.message.attachments?.length }, noticeLabels);
 
     const target = notice || payload.message.scopeType === 'thread' ? {
       threadId: payload.message.scopeType === 'thread' ? payload.message.scopeId : null, messageId: payload.message.id,
@@ -300,6 +302,7 @@ export async function mountShell(root) {
       kind: notice ? payload.kind : payload.scopeType === 'dm' ? 'dm' : (payload.mentioned ? 'mention' : 'channel'),
       title, body,
       scopeType: payload.scopeType, scopeId: payload.scopeId, serverId: payload.serverId, ...target,
+      protectFlags: payload.protectFlags || 0, protected: redacted,
     });
 
     // The Electron shell keeps its own tray "Recent" list independent of in-page Notification
@@ -320,15 +323,15 @@ export async function mountShell(root) {
   // A message-reminder the user set from the message context menu. Always surfaces: they asked for it.
   function onReminder(payload) {
     if (shouldPlayNotifySound('pinReminder')) notifySound.play();
-    const body = payload.snippet || t('sidebar.sentAnAttachment');
+    const body = payload.protected ? t('protection.notificationBody') : payload.snippet || t('sidebar.sentAnAttachment');
     const title = t('msgMenu.reminderTitle', { name: payload.author?.displayName || '' });
-    toast(`${title}: ${body}`.slice(0, 160));
+    toast(`${title}: ${isHiddenOutside(payload) ? t('protection.placeholder') : body}`.slice(0, 160));
     const target = payload.scopeType === 'dm'
       ? { type: 'dm', dmId: payload.scopeId, jumpToMessageId: payload.messageId }
       : payload.scopeType === 'thread'
         ? { type: 'server', serverId: payload.serverId, channelId: payload.channelId, threadId: payload.scopeId, jumpToMessageId: payload.messageId }
         : { type: 'server', serverId: payload.serverId, channelId: payload.scopeId, jumpToMessageId: payload.messageId };
-    pushActivity({ kind: 'mention', title, body, scopeType: payload.scopeType === 'dm' ? 'dm' : 'channel', scopeId: payload.scopeType === 'dm' ? payload.scopeId : (payload.channelId || payload.scopeId), serverId: payload.serverId });
+    pushActivity({ kind: 'mention', title, body, scopeType: payload.scopeType === 'dm' ? 'dm' : 'channel', scopeId: payload.scopeType === 'dm' ? payload.scopeId : (payload.channelId || payload.scopeId), serverId: payload.serverId, protectFlags: payload.protectFlags || 0, protected: !!payload.protected });
     if (!gridAllows(state.me, 'pinReminder', 'popup') || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
     const n = new Notification(title, { body, tag: `reminder-${payload.reminderId}` });
     n.onclick = () => { window.focus(); bus.emit('ui:navigate', target); n.close(); };
@@ -641,12 +644,13 @@ export async function mountShell(root) {
   // list/nothing) occupies that slot at a time. `panels` is [{btn, mode, mount(onClose) => {destroy}}].
   // `restoreDefault` puts the slot back the way it was (member list for channels/threads,
   // collapsed for DMs) when every panel is closed.
-  function wirePanelToggles(membersEl, scopeType, scopeId, panels, restoreDefault) {
+  function wirePanelToggles(membersEl, scopeType, scopeId, panels, restoreDefault, panelFlags = 0) {
     const isOpen = (mode) => dockedPanel?.mode === mode && dockedPanel.scopeType === scopeType && dockedPanel.scopeId === scopeId;
     const closeAll = () => {
       dockedPanel = null;
       panels.forEach((p) => p.btn.classList.remove('active'));
       restoreDefault();
+      unprotect('panel');
     };
     const open = (mode) => {
       dockedPanel = { mode, scopeType, scopeId };
@@ -654,6 +658,7 @@ export async function mountShell(root) {
       panels.forEach((p) => p.btn.classList.toggle('active', p.mode === mode));
       membersEl.classList.remove('collapsed');
       currentMembers?.destroy?.();
+      protect('panel', membersEl, panelFlags);
       currentMembers = panels.find((p) => p.mode === mode).mount(closeAll);
     };
     const pinBtn = panels.find((p) => p.mode === 'pinned')?.btn;
@@ -822,6 +827,12 @@ export async function mountShell(root) {
     const membersEl = document.getElementById('s-members');
     const view = state.view;
 
+    // Set before the new content is written and in the same task, so the old content stays covered
+    // until it is replaced. The remote view manages its own 'remote' slot.
+    const viewFlags = view.type === 'server' && !view.welcome ? channelFlags(view.serverId, view.channelId) : 0;
+    unprotect('panel');
+    protect('main', mainEl, gateOf(viewFlags) ? 0 : viewFlags);
+
     if (view.type === 'remote') {
       // The remote view renders its own main column (mounted with the sidebar); only the members slot is ours.
       membersEl.classList.add('collapsed');
@@ -979,6 +990,16 @@ export async function mountShell(root) {
       const canModerateVoice = has(chBits, PERMISSIONS.MODERATE_MEMBERS);
       const showInviteBtn = channel.type === 'private' && canManageChannel;
 
+      const gated = gateOf(viewFlags);
+      if (gated) {
+        membersEl.classList.add('collapsed');
+        membersEl.innerHTML = '';
+        mainEl.innerHTML = `
+          <div class="chat-header"><span class="ch-icon">${iconForType(channel.type)}</span><span class="ch-title">${escapeHtml(channel.name)}</span><div class="spacer"></div></div>
+          ${gateHtml(gated)}`;
+        return;
+      }
+
       if (view.threadId) {
         renderThreadInline(detail, channel, view, { canSend, canManage, canEditOthers, canManageChannel, canChecklist });
         return;
@@ -1028,14 +1049,14 @@ export async function mountShell(root) {
         },
         {
           btn: document.getElementById('search-btn'), mode: 'search',
-          mount: (onClose) => mountSearchPanel(membersEl, { kind: 'channel', serverId: view.serverId, channelId: view.channelId, channels: detail.channels }, {
+          mount: (onClose) => mountSearchPanel(membersEl, { kind: 'channel', serverId: view.serverId, channelId: view.channelId, channels: detail.channels, protectFlags: channelFlags(view.serverId, view.channelId) }, {
             onJump: (m) => (m.scopeType === 'thread'
               ? bus.emit('ui:navigate', { type: 'server', serverId: view.serverId, channelId: m.channelId, threadId: m.scopeId, jumpToMessageId: m.id })
               : bus.emit('ui:navigate', { type: 'server', serverId: view.serverId, channelId: m.scopeId, jumpToMessageId: m.id })),
             onClose,
           }),
         },
-      ], restoreMemberList);
+      ], restoreMemberList, viewFlags);
       document.getElementById('toggle-members').addEventListener('click', () => {
         membersEl.classList.toggle('collapsed');
       });
@@ -1194,14 +1215,14 @@ export async function mountShell(root) {
       },
       {
         btn: document.getElementById('search-btn'), mode: 'search',
-        mount: (onClose) => mountSearchPanel(membersEl, { kind: 'channel', serverId: view.serverId, channelId: view.channelId, channels: detail.channels }, {
+        mount: (onClose) => mountSearchPanel(membersEl, { kind: 'channel', serverId: view.serverId, channelId: view.channelId, channels: detail.channels, protectFlags: channelFlags(view.serverId, view.channelId) }, {
           onJump: (m) => (m.scopeType === 'thread'
             ? bus.emit('ui:navigate', { type: 'server', serverId: view.serverId, channelId: m.channelId, threadId: m.scopeId, jumpToMessageId: m.id })
             : bus.emit('ui:navigate', { type: 'server', serverId: view.serverId, channelId: m.scopeId, jumpToMessageId: m.id })),
           onClose,
         }),
       },
-    ], restoreMemberList);
+    ], restoreMemberList, channelFlags(view.serverId, view.channelId));
     document.getElementById('toggle-members').addEventListener('click', () => membersEl.classList.toggle('collapsed'));
 
     const offTitle = bus.on('ws:thread_update', ({ thread }) => {
@@ -1502,6 +1523,7 @@ export async function mountShell(root) {
     });
     window.dismeshClient.onRequestLogout(async () => {
       try { await api.logout(); } catch { /* ignore */ }
+      unprotectPrefix('');
       clearCachedIdentity();
       location.reload();
     });

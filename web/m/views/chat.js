@@ -25,6 +25,7 @@ import { parsePollArgs, parseChecklistArgs } from '../../js/slashLists.mjs';
 import { openEmojiSheet, openStickerSheet, openSoundSheet } from '../components/emojiSheet.js';
 import { stickerRef } from '../../js/stickers.mjs';
 import { playSoundboardAudio } from '../../js/soundboardPrefs.js';
+import { channelFlags } from '../../js/protectionDom.js';
 import { openImageViewer, openSheet, promptSheet, actionSheet, confirmSheet } from '../components/bottomSheet.js';
 import { editPostSheet } from '../components/postSheets.js';
 import { canEditPost, canDeletePost } from '../../js/threadPerms.mjs';
@@ -148,7 +149,8 @@ export function mountChat(el, params) {
   }
 
   // ---------- rendering ----------
-  const ctxFor = (prev) => ({ prev, meId: state.me.id, detail, emojiOf, reactionEmoji: kind === 'dm' ? (r) => emojiForReaction(dmEmoji, r) : undefined, mentionNames: mentionNamesFor(kind === 'dm' ? { dmMembers: [...(dm()?.members || []), state.me] } : { detail }) });
+  const protectFlags = () => (kind === 'dm' ? 0 : channelFlags(params.serverId, params.channelId));
+  const ctxFor = (prev) => ({ prev, protectFlags: protectFlags(), meId: state.me.id, detail, emojiOf, reactionEmoji: kind === 'dm' ? (r) => emojiForReaction(dmEmoji, r) : undefined, mentionNames: mentionNamesFor(kind === 'dm' ? { dmMembers: [...(dm()?.members || []), state.me] } : { detail }) });
   function paint({ keepScroll = false, anchor = false } = {}) {
     const before = msgsEl.scrollHeight;
     const top = msgsEl.scrollTop;
@@ -779,7 +781,7 @@ export function mountChat(el, params) {
     const soundBtn = e.target.closest('[data-sound-src]');
     if (soundBtn) return void playSoundboardAudio(soundBtn.dataset.soundSrc);
     const img = e.target.closest('[data-viewer]');
-    if (img) return openImageViewer(img.dataset.viewer, img.getAttribute('alt') || '');
+    if (img) return openImageViewer(img.dataset.viewer, img.getAttribute('alt') || '', protectFlags());
     const goto = e.target.closest('[data-goto]');
     if (goto) { const id = Number(goto.dataset.goto); if (!scrollToMessage(id)) { params = { ...params, jumpToMessageId: id }; await loadInitial(); } return; }
     const ref = e.target.closest('.channel-ref[data-channel-id]');

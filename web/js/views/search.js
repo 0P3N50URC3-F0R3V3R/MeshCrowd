@@ -1,3 +1,5 @@
+import { shownFlags } from '../protection.mjs';
+import { protect, gateOf } from '../protectionDom.js';
 import { api } from '../api.js';
 import { icons } from '../icons.js';
 import { avatarHtml, formatTimestamp, renderMessageContent, escapeHtml, debounce, apiErrorMessage, renderCompactAttachments, renderCompactPoll, renderCompactSticker } from '../utils.js';
@@ -165,9 +167,14 @@ export function mountSearchPanel(container, scope, { onJump, onClose } = {}) {
     }
   }
 
+  // A result from the searched channel is shown even when it is hidden outside it; only a client
+  // that may not open its channel gets the placeholder.
+  const concealed = (m) => !!(m.protected || gateOf(m.protectFlags));
+
   function renderResults() {
     const host = container.querySelector('#search-results');
-    if (!host) return;
+    if (!host || destroyed) return;
+    protect('panel', container, (scope.protectFlags || 0) | (Array.isArray(results) && !loading ? shownFlags(results, concealed) : 0));
     if (loading) { host.innerHTML = `<div class="panel-loading" style="height:120px"><div class="spinner"></div></div>`; return; }
     if (results === null) { host.innerHTML = `<div class="search-empty">${t('search.typeToSearch')}</div>`; return; }
     if (results.error) { host.innerHTML = `<div class="search-empty">${escapeHtml(results.error)}</div>`; return; }
@@ -179,10 +186,11 @@ export function mountSearchPanel(container, scope, { onJump, onClose } = {}) {
         <div class="sr-body">
           <div class="sr-head"><span class="sr-name">${escapeHtml(m.author.displayName)}</span><span class="sr-time">${formatTimestamp(m.createdAt)}</span></div>
           ${m.channelName ? `<div class="sr-channel">${icons.hash(11)} ${escapeHtml(m.channelName)}</div>` : ''}
+          ${concealed(m) ? `<div class="sr-content"><em>${t('protection.placeholder')}</em></div>` : `
           ${m.content ? `<div class="sr-content">${renderMessageContent(m.content)}</div>` : ''}
           ${renderCompactPoll(m.poll)}
           ${renderCompactSticker(m.sticker, 'sr-attachments')}
-          ${renderCompactAttachments(m.attachments, 'sr-attachments')}
+          ${renderCompactAttachments(m.attachments, 'sr-attachments')}`}
         </div>
       </div>`).join('');
 

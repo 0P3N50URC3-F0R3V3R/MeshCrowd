@@ -55,21 +55,27 @@ function serializeRemoteMessage(row) {
 // `viewers` names exactly those members (by their home-instance username) so the receiving
 // instance never pushes a private channel's content to a different local user of that same
 // instance who has no access here.
-function relayRemoteChannelEvent(channel, kind, data) {
+function relayRemoteChannelEvent(channel, kind, data, { awareOnly = false } = {}) {
   const remoteMembers = db.prepare(
-    `SELECT u.id AS userId, u.home_instance_id AS peerId, u.federated_uid AS uid FROM server_members m JOIN users u ON u.id = m.user_id
+    `SELECT u.id AS userId, u.home_instance_id AS peerId, u.federated_uid AS uid, p.protect_aware AS protectAware
+       FROM server_members m JOIN users u ON u.id = m.user_id JOIN federation_peers p ON p.id = u.home_instance_id
       WHERE m.server_id = ? AND u.home_instance_id IS NOT NULL AND u.federated_uid IS NOT NULL`
   ).all(channel.server_id);
+  const protectFlags = db.prepare('SELECT protect_flags FROM channels WHERE id = ?').get(channel.id)?.protect_flags || 0;
   const viewersByPeer = new Map();
   for (const r of remoteMembers) {
+    if ((awareOnly || protectFlags) && !r.protectAware) continue;
     if (!has(getChannelPermissionBits(channel, r.userId), PERMISSIONS.VIEW_CHANNEL)) continue;
     if (!viewersByPeer.has(r.peerId)) viewersByPeer.set(r.peerId, []);
     viewersByPeer.get(r.peerId).push(r.uid.slice(0, r.uid.lastIndexOf('@')));
   }
   for (const [peerId, viewers] of viewersByPeer) {
-    enqueueEvent(peerId, 'remote_channel_event', { serverId: channel.server_id, channelId: channel.id, kind, viewers, ...data });
+    enqueueEvent(peerId, 'remote_channel_event', { serverId: channel.server_id, channelId: channel.id, kind, viewers, protectFlags, ...data });
   }
 }
+
+// Open views on paired instances follow the owner's switches. Peers too old to know them are left out.
+const relayProtectionChange = (channel) => relayRemoteChannelEvent(channel, 'channel_protection', {}, { awareOnly: true });
 
 // Applied by the RECEIVING instance to anything a peer sent: remote content is hostile input.
 function sanitizeRemoteMessage(m) {
@@ -97,5 +103,5 @@ function sanitizeRemoteMessage(m) {
 }
 
 module.exports = {
-  serializeRemoteMessage, relayRemoteChannelEvent, sanitizeRemoteMessage, remoteIdentity, remoteImageType, REMOTE_ATTACHMENT_MAX_BYTES,
+  serializeRemoteMessage, relayRemoteChannelEvent, relayProtectionChange, sanitizeRemoteMessage, remoteIdentity, remoteImageType, REMOTE_ATTACHMENT_MAX_BYTES,
 };

@@ -6,6 +6,8 @@ import { avatarHtml, escapeHtml, renderMessageContent, formatTimestamp, formatSh
 import { confirmModal } from './modal.js';
 import { openEmojiPicker } from './emojiPicker.js';
 import { t } from '../i18n.js';
+import { canDownload } from '../protection.mjs';
+import { protect, unprotect, gateOf, gateHtml } from '../protectionDom.js';
 
 const CHANNEL_ICON = { public: icons.hash, private: icons.lock, announcement: icons.megaphone, readonly: icons.eye };
 const INFO_TTL_MS = 15_000;
@@ -17,6 +19,12 @@ const infoCache = new Map();
 // Which right-hand panel ('members' | 'threads') stays open while hopping between remote channels.
 let openPanel = null;
 const MAX_FILES = 5;
+
+// Keeps a cached channel list in step with the owner's switches, whether or not its view is open.
+bus.on('ws:remote_channel_event', (ev) => {
+  const cached = infoCache.get(`${ev.peerId}:${ev.serverId}`)?.info.channels.find((c) => c.id === ev.channelId);
+  if (cached && Number.isInteger(ev.protectFlags)) cached.protectFlags = ev.protectFlags;
+});
 
 export function getRemoteInfo(peerId, serverId) {
   return infoCache.get(`${peerId}:${serverId}`)?.info || null;
@@ -65,6 +73,7 @@ export function mountRemoteServer({ sidebarEl, mainEl }, view) {
   let pendingFiles = [];
   const membersEl = document.getElementById('s-members');
   const offs = [];
+  let appliedFlags = 0; // the switches the content on screen was rendered with
 
   load();
 
@@ -101,10 +110,30 @@ export function mountRemoteServer({ sidebarEl, mainEl }, view) {
     }
     renderSidebar();
     renderMain();
-    if (channelId) loadMessages();
+    if (channelId && !gateOf(protectFlags())) loadMessages();
   }
 
   function channel() { return info?.channels.find((c) => c.id === channelId) || null; }
+  // Hoisted: a cached channel list renders before this part of the function has run.
+  function protectFlags() { return channel()?.protectFlags || 0; }
+
+  function followProtection(next) {
+    const current = channel();
+    if (!current || !Number.isInteger(next)) return;
+    current.protectFlags = next;
+    if (next === appliedFlags || !mainEl.querySelector('.chat-header')) return;
+    editingId = null; editDraft = null;
+    renderMain();
+    if (!gateOf(next)) loadMessages();
+  }
+
+  // Events sent while the connection was down are gone, a switch change among them.
+  async function recheckProtection() {
+    try {
+      const fresh = (await api.getRemoteServer(peerId, serverId)).channels.find((c) => c.id === channelId);
+      if (!destroyed && fresh) followProtection(fresh.protectFlags || 0);
+    } catch { /* the next event carries the switches too */ }
+  }
 
   function renderLoading() {
     sidebarEl.innerHTML = `<div class="sidebar-header"><span class="title">${escapeHtml(state.remoteServers.find((s) => s.peerId === peerId && s.serverId === serverId)?.name || '')}</span></div>
@@ -144,6 +173,14 @@ export function mountRemoteServer({ sidebarEl, mainEl }, view) {
 
   function renderMain() {
     const ch = channel();
+    appliedFlags = protectFlags();
+    const gated = gateOf(protectFlags());
+    protect('remote', mainEl, gated ? 0 : protectFlags());
+    if (ch && gated) {
+      if (membersEl) { membersEl.classList.add('collapsed'); membersEl.innerHTML = ''; }
+      mainEl.innerHTML = `<div class="chat-header"><span class="ch-icon">${(CHANNEL_ICON[ch.type] || icons.hash)(20)}</span><span class="ch-title">${escapeHtml(ch.name)}</span></div>${gateHtml(gated)}`;
+      return;
+    }
     if (!ch) {
       mainEl.innerHTML = `<div class="empty-state" style="height:100%"><div class="intro-icon" style="width:96px;height:96px">${icons.globe(48)}</div><h3>${t('remote.noChannels')}</h3></div>`;
       return;
@@ -420,7 +457,13 @@ export function mountRemoteServer({ sidebarEl, mainEl }, view) {
     if (!m.attachments?.length) return '';
     return `<div class="attachments">${m.attachments.map((a) => {
       const url = api.remoteAttachmentUrl(peerId, serverId, m.channelId, a.id);
-      if (isImageMime(a.mimeType)) {
+      const previewable = isImageMime(a.mimeType);
+      if (!canDownload(protectFlags(), previewable)) {
+        return previewable
+          ? `<div class="attachment-image"><img src="${escapeHtml(url)}" alt="${escapeHtml(a.fileName)}" loading="lazy"></div>`
+          : `<div class="attachment-file is-blocked" title="${escapeHtml(t('protection.downloadBlocked'))}"><span class="f-icon">${icons.file(22)}</span><span class="f-meta"><div class="f-name">${escapeHtml(a.fileName)}</div><div class="f-size">${formatBytes(a.sizeBytes)}</div></span></div>`;
+      }
+      if (previewable) {
         return `<a class="attachment-image" href="${escapeHtml(url)}" download="${escapeHtml(a.fileName)}"><img src="${escapeHtml(url)}" alt="${escapeHtml(a.fileName)}" loading="lazy"></a>`;
       }
       return `<a class="attachment-file" href="${escapeHtml(url)}" download="${escapeHtml(a.fileName)}">
@@ -527,7 +570,9 @@ export function mountRemoteServer({ sidebarEl, mainEl }, view) {
   }
 
   offs.push(bus.on('ws:remote_channel_event', (ev) => {
-    if (thread || ev.peerId !== peerId || ev.serverId !== serverId || ev.channelId !== channelId || !mainEl.querySelector('#r-list')) return;
+    if (ev.peerId !== peerId || ev.serverId !== serverId || ev.channelId !== channelId) return;
+    followProtection(ev.protectFlags);
+    if (ev.kind === 'channel_protection' || thread || !mainEl.querySelector('#r-list')) return;
     if (ev.kind === 'message_delete') {
       messages = messages.filter((m) => m.id !== ev.messageId);
       renderList();
@@ -535,11 +580,12 @@ export function mountRemoteServer({ sidebarEl, mainEl }, view) {
       upsertMessage(ev.message);
     }
   }));
-  offs.push(bus.on('ws:open', () => { if (!destroyed && info && channelId) loadMessages(); }));
+  offs.push(bus.on('ws:open', () => { if (!destroyed && info && channelId) { recheckProtection(); loadMessages(); } }));
 
   function destroy() {
     destroyed = true;
     offs.forEach((off) => off());
+    unprotect('remote');
   }
   return { destroy };
 }

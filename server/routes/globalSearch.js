@@ -7,6 +7,7 @@ const { PERMISSIONS, has } = require('../lib/permissions');
 const { getChannelPermissionBits } = require('../lib/channelAccess');
 const { searchMessages } = require('../lib/search');
 const { nsfwBlock } = require('../lib/ageGate');
+const { PROTECT } = require('../lib/protection');
 
 const router = express.Router();
 
@@ -24,7 +25,8 @@ router.get('/', requireAuth, (req, res) => {
 
   const visibleChannels = db.prepare('SELECT * FROM channels WHERE server_id = ?').all(serverId)
     .filter((ch) => has(getChannelPermissionBits(ch, req.user.id), PERMISSIONS.VIEW_CHANNEL))
-    .filter((ch) => !nsfwBlock(ch, req.user.id));
+    .filter((ch) => !nsfwBlock(ch, req.user.id))
+    .filter((ch) => !(ch.protect_flags & PROTECT.outside));
   const channelIds = visibleChannels.map((ch) => ch.id);
   const channelNameById = new Map(visibleChannels.map((ch) => [ch.id, ch.name]));
 
@@ -41,7 +43,8 @@ router.get('/', requireAuth, (req, res) => {
     }),
   ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, Math.min(Number(limit) || 20, 50));
 
-  res.json({ messages });
+  const flagsById = new Map(visibleChannels.map((ch) => [ch.id, ch.protect_flags]));
+  res.json({ messages: messages.map((m) => (flagsById.get(m.channelId) ? { ...m, protectFlags: flagsById.get(m.channelId) } : m)) });
 });
 
 module.exports = router;

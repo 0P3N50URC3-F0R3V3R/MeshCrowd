@@ -39,6 +39,27 @@ Minden meghívókód linkként is működik: `https://a-te-szervered:8443/i/<kó
 
 Csatornát a **Csatornák** melletti **+** gombbal hozhatsz létre, és **kategóriákba** rendezheted húzással. A csatornának lehet ikonja, témája és **lassított módja**. A szöveges csatorna **korhatárosnak** is megjelölhető; lásd: [Moderáció és biztonság](moderation.html).
 
+## Csatornavédelem
+
+A **szerver tulajdonosa** védetté teheti az érzékeny adatokat tartalmazó csatornákat: szerkeszd a csatornát, és használd a **Védelem** részt. Ezeket a kapcsolókat semmilyen szerepkör nem módosíthatja, még az Adminisztrátor sem, és a példány adminisztrátora sem, hacsak nem ő a szerver tulajdonosa. Minden tagra vonatkoznak, a tulajdonosra is. Szöveges, bejelentés, csak olvasható, fórum és jegyzet csatornákon érhetők el, hang- és színpadcsatornákon és privát üzenetekben nem. A védett csatornákat pajzs jelöli a csatornalistában.
+
+![A csatornabeállítások Védelem része](../../assets/img/channel-protection.png)
+
+| Kapcsoló | Mit csinál |
+|---|---|
+| Képernyőkép és képernyőfelvétel tiltása | Android és PC alkalmazások. Androidon a legutóbbi alkalmazások előnézete is üres. A saját képernyőmegosztásodban sem látszik a csatorna. Régebbi alkalmazásverziók nem tudják megnyitni |
+| Értesítés szövegének elrejtése | Az értesítés és az emlékeztető a feladót és a csatornát mutatja, a szöveget és a csatolmányt nem |
+| Másolás és továbbítás tiltása | Nincs szövegkijelölés, másolás, továbbítás és mentés a jegyzetekbe |
+| Csatolmányok letöltésének tiltása | A képek, videók és hangfájlok nem tölthetők le és nem menthetők. Megtekinteni lehet őket |
+| Az előnézet nélküli fájlok tiltása is | A fenti kapcsoló kell hozzá. A dokumentumok, tömörített és egyéb fájlok így egyáltalán nem nyithatók meg |
+| Tartalom elrejtése a csatornán kívül | Kimarad a szerverszintű keresésből, a könyvjelzőkből és a tevékenységlistából. A csatornán belüli keresés működik |
+| Felhasználónév vízjel | A néző felhasználóneve, a dátum és az idő jelenik meg a csatorna fölött |
+| Böngészős hozzáférés tiltása | A csatorna csak az Android és PC alkalmazásokban nyílik meg |
+
+::: note Elrettentés, nem garancia
+Egy második kamera, egy módosított vagy rootolt alkalmazás, illetve a szerver üzemeltetője megkerüli ezeket a kapcsolókat, a böngészős korlátozások pedig kijátszhatók. A képernyőkép tiltása önmagában a böngészőt nem állítja meg: kapcsold be a böngészős hozzáférés tiltását is. Linuxon nincs képernyőkép-tiltás, macOS-en pedig nem minden rögzítő eszközt állít meg. A csatornában lévő botok, webhookok és MI-integrációk továbbra is olvashatják, és egy MI-bot külső szolgáltatónak is elküldheti, amit olvas.
+:::
+
 ::: note A hangminőség a létrehozáskor rögzül
 A hang- és színpadcsatornák létrehozáskor kapnak minőség-előbeállítást (Mobil, Alacsony, Közepes, Magas vagy HD Zene). Módosításához töröld a csatornát és hozz létre egy újat.
 :::

@@ -33,6 +33,8 @@ The panel also shows instance statistics and lets you manage users and servers.
 
 Both need the **Manage Any Server** permission.
 
+[Channel protection](servers-channels.html#channel-protection) belongs to each server's owner. No admin panel permission changes it.
+
 ## Instance profile and MeshSwarm
 
 The **Instance** tab of the Admin Panel gives your server an identity: a **name**, a **description**, a **logo** and a small **icon** (PNG up to 1 MB and 4096 pixels; the server shrinks it to 128x128 pixels and 16 KB itself, JPEG, WebP and GIF are converted by the panel first). The login page shows them together with a badge for the registration mode (open, invite only, closed). They are stored under `instance` in `data/config.json` and in `data/instance/`.

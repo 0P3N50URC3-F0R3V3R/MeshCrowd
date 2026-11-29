@@ -21,8 +21,8 @@ android {
         applicationId = "com.meshcrowd.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 32
-        versionName = "3.29"
+        versionCode = 33
+        versionName = "3.30"
         // Pure Kotlin + WebView: no native libraries, so no ABI filters, one universal APK.
     }
 

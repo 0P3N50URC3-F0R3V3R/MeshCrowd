@@ -39,6 +39,27 @@ Every invite code also works as a link: `https://your-server:8443/i/<code>`. It 
 
 Create channels with the **+** next to **Channels** and organize them into **categories** by dragging. A channel can have an icon, a topic and **slowmode**. A text channel can also be marked **age-restricted**; see [Moderation and safety](moderation.html).
 
+## Channel protection
+
+The **server owner** can protect channels that hold sensitive information: edit the channel and use the **Protection** section. No role, not even Administrator, can change these switches, and the instance admin cannot either unless they own the server. They apply to every member, the owner included. They exist for text, announcement, read-only, forum and notes channels, not for voice, stage or direct messages. A shield marks protected channels in the channel list.
+
+![The Protection section of the channel settings](../assets/img/channel-protection.png)
+
+| Switch | What it does |
+|---|---|
+| Block screenshots and screen recording | Android and PC apps. On Android the recent-apps preview is blank too. Your own screen share does not show the channel either. Older app versions cannot open it |
+| Hide notification text | Notifications and reminders show the sender and channel, not the text or attachments |
+| Block copying and forwarding | No text selection, copying, forwarding or saving to notes |
+| Block attachment download | No download or save for images, video and audio. They can still be viewed |
+| Also block files that can't be previewed | Needs the switch above. Documents, archives and other files can then not be opened at all |
+| Hide content outside the channel | Left out of server-wide search, bookmarks and the activity list. Searching inside the channel still works |
+| Username watermark | The viewer's username, date and time are drawn over the channel |
+| Block browser access | The channel opens only in the Android and PC apps |
+
+::: note A deterrent, not a guarantee
+A second camera, a modified or rooted app, or the person running the server gets around these switches, and the browser ones can be bypassed. Block screenshots alone does not stop a browser: turn on Block browser access as well. Linux has no screenshot blocking and macOS does not stop every capture tool. Bots, webhooks and AI integrations in the channel can still read it, and an AI bot may send what it reads to an external provider.
+:::
+
 ::: note Voice quality is fixed at creation
 Voice and stage channels get a quality preset when they are created (Mobile, Low, Medium, High or HD Music). To change it, delete the channel and create a new one.
 :::

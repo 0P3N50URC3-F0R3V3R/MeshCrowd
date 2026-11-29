@@ -10,10 +10,22 @@ public static class Native
     [DllImport("shell32.dll")] private static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid rfid, uint flags, IntPtr token, out IntPtr path);
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int cmd);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern bool SetWindowDisplayAffinity(IntPtr hwnd, uint affinity);
 
     private const int SwRestore = 9;
     private const int SwShowMinNoActive = 7;
     private const int SwShowNoActivate = 4;
+
+    private const uint WdaNone = 0x00;
+    private const uint WdaMonitor = 0x01;
+    private const uint WdaExcludeFromCapture = 0x11;
+
+    // Exclusion needs Windows 10 2004; older builds refuse it and get the monitor-only mode instead.
+    public static void SetCaptureProtection(IntPtr hwnd, bool on)
+    {
+        if (!on) { SetWindowDisplayAffinity(hwnd, WdaNone); return; }
+        if (!SetWindowDisplayAffinity(hwnd, WdaExcludeFromCapture)) SetWindowDisplayAffinity(hwnd, WdaMonitor);
+    }
 
     public static void StyleCaption(IntPtr hwnd)
     {

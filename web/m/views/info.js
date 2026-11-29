@@ -11,6 +11,8 @@ import { handleError } from '../lib/errors.js';
 import { dmTitle } from '../lib/dmPreview.mjs';
 import { collectItems } from '../lib/infoItems.mjs';
 import { openImageViewer } from '../components/bottomSheet.js';
+import { canDownload } from '../../js/protection.mjs';
+import { channelFlags } from '../../js/protectionDom.js';
 import { openProfileSheet } from './profileSheet.js';
 
 const TABS = [['members', 'm.infoMembers'], ['media', 'm.infoMedia'], ['links', 'm.infoLinks'], ['files', 'm.infoFiles'], ['pins', 'm.infoPins']];
@@ -23,6 +25,7 @@ export function mountInfo(el, params) {
   let items = null;
   let pins = null;
   let members = [];
+  const protectFlags = () => (kind === 'dm' ? 0 : channelFlags(params.serverId, params.channelId));
   const dm = kind === 'dm' ? state.dms.find((d) => d.id === params.dmId) : null;
 
   el.innerHTML = `<div class="m-header"><button class="m-icon-btn" id="m-back">${icons.arrowLeft(22)}</button><h1 id="m-title"></h1></div>
@@ -76,9 +79,15 @@ export function mountInfo(el, params) {
         if (tab === 'media') {
           pane.innerHTML = items.media.length ? `<div class="m-media-grid">${items.media.map((m) => (m.mimeType.startsWith('image/')
             ? `<button class="m-media-cell" data-v="${escapeHtml(m.url)}"><img src="${escapeHtml(m.url)}" alt="" loading="lazy"></button>`
-            : `<a class="m-media-cell" href="${escapeHtml(m.url)}" target="_blank" rel="noopener">${icons.file(24)}</a>`)).join('')}</div>` : none;
+            : !canDownload(protectFlags(), true) ? `<div class="m-media-cell">${icons.file(24)}</div>`
+              : `<a class="m-media-cell" href="${escapeHtml(m.url)}" target="_blank" rel="noopener">${icons.file(24)}</a>`)).join('')}</div>` : none;
         } else if (tab === 'files') {
-          pane.innerHTML = items.files.map((f) => `<a class="m-row" href="${escapeHtml(f.url)}" download="${escapeHtml(f.fileName)}">${icons.file(20)}<span class="m-grow"><b>${escapeHtml(f.fileName)}</b><small>${formatBytes(f.sizeBytes)}</small></span></a>`).join('') || none;
+          pane.innerHTML = items.files.map((f) => {
+            const inner = `${icons.file(20)}<span class="m-grow"><b>${escapeHtml(f.fileName)}</b><small>${formatBytes(f.sizeBytes)}</small></span>`;
+            return canDownload(protectFlags(), (f.mimeType || '').startsWith('audio/'))
+              ? `<a class="m-row" href="${escapeHtml(f.url)}" download="${escapeHtml(f.fileName)}">${inner}</a>`
+              : `<div class="m-row" title="${escapeHtml(t('protection.downloadBlocked'))}">${inner}</div>`;
+          }).join('') || none;
         } else if (tab === 'links') {
           pane.innerHTML = items.links.map((u) => `<a class="m-row" href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer">${icons.link(18)}<span class="m-grow"><b>${escapeHtml(u)}</b></span></a>`).join('') || none;
         }
@@ -92,7 +101,7 @@ export function mountInfo(el, params) {
     const u = e.target.closest('[data-u]');
     if (u) return openProfileSheet(Number(u.dataset.u));
     const v = e.target.closest('[data-v]');
-    if (v) return openImageViewer(v.dataset.v);
+    if (v) return openImageViewer(v.dataset.v, '', protectFlags());
     const q = e.target.closest('[data-q]')?.dataset.q;
     if (q === 'search') nav.push('search', { serverId: params.serverId, channelId: params.channelId, dmId: params.dmId });
     else if (q === 'pins') { tab = 'pins'; paintPane(); }

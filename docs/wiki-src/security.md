@@ -15,6 +15,10 @@ order: 2
 - **Headers and limits**: security headers and a Content-Security-Policy on every response, and rate limiting on sensitive endpoints.
 - **No third parties**: the web client loads nothing from a CDN, and there is no analytics.
 
+## Sensitive channels
+
+A server owner can switch on [channel protection](servers-channels.html#channel-protection) against casual leaks: screenshot blocking in the apps, hidden notification text, no copying or downloading, a username watermark and more. Message text for notifications, search outside the channel, bookmarks, forwarding and paired instances is withheld by the server; the rest is applied by the apps and the web client, so treat it as a deterrent.
+
 ## Security Center
 
 Admin Panel, **Security Center** (site administrators only) holds the tools against bots and floods. It all runs on your server; nothing is sent to a third-party captcha or reputation service.

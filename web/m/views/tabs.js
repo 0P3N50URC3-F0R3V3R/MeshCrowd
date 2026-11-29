@@ -69,5 +69,5 @@ export function mountTabs(el) {
     show('servers');
     return true;
   };
-  return { destroy: () => { delete window.__mcTabBack; delete window.__mcShowTab; offs.forEach((off) => off()); inner?.destroy?.(); }, onShow: paintBar };
+  return { destroy: () => { delete window.__mcTabBack; delete window.__mcShowTab; offs.forEach((off) => off()); inner?.destroy?.(); }, onShow() { paintBar(); inner?.onShow?.(); }, onHide() { inner?.onHide?.(); } };
 }

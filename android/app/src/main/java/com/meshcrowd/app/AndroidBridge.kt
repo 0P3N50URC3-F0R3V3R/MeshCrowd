@@ -64,6 +64,12 @@ class AndroidBridge(private val activity: MainActivity) {
         false
     }
 
+    // The page asks for this while content of a protected channel is on screen.
+    @JavascriptInterface
+    fun setScreenProtection(on: Boolean) {
+        activity.runOnUiThread { activity.setScreenProtection(on) }
+    }
+
     // Joined/left a voice or video call: communication audio mode plus a microphone foreground service.
     @JavascriptInterface
     fun setInCall(on: Boolean) {

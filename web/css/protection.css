@@ -1,0 +1,26 @@
+/* Zero specificity: a positioned host (lightbox, sheet) keeps its own position. */
+:where(.is-watermarked) { position: relative; }
+
+.protect-watermark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  z-index: 50;
+  background-repeat: repeat;
+}
+
+.is-nocopy, .is-nocopy * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.is-nocopy input, .is-nocopy textarea, .is-nocopy [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.protect-gate { height: 100%; padding: 24px; text-align: center; }
+.protect-badge { display: inline-flex; align-items: center; margin-left: 4px; opacity: .7; }
+.attachment-file.is-blocked { cursor: default; opacity: .7; }

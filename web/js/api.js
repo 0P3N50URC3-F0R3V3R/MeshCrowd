@@ -167,6 +167,7 @@ export const api = {
   siteRename: (id, from, to) => post(`/api/sites/${id}/files/rename`, { from, to }),
   siteRemoveFile: (id, path) => del(`/api/sites/${id}/files?path=${encodeURIComponent(path)}`),
   getAuditLog: (id, before) => get(`/api/servers/${id}/audit-log`, before ? { before } : {}),
+  setChannelProtection: (serverId, channelId, flags) => put(`/api/servers/${serverId}/channels/${channelId}/protection`, { flags }),
   setChannelSlowmode: (serverId, channelId, seconds) => put(`/api/servers/${serverId}/channels/${channelId}/slowmode`, { seconds }),
   setMemberRestrictions: (serverId, userId, restrictions) => put(`/api/servers/${serverId}/members/${userId}/restrictions`, { restrictions }),
   timeoutMember: (serverId, userId, minutes) => put(`/api/servers/${serverId}/members/${userId}/timeout`, { minutes }),

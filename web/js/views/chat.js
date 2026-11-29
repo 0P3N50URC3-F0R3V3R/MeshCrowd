@@ -36,6 +36,8 @@ import { openSoundboardPicker } from './soundboardPicker.js';
 import { playSoundboardAudio } from '../soundboardPrefs.js';
 import { canRecordVoice, openRecorderBar, voiceMessageHtml, wireVoicePlayers } from '../voiceMessage.js';
 import { emojiFor, emojiForReaction } from '../dmEmoji.mjs';
+import { PROTECT, canDownload } from '../protection.mjs';
+import { protect, unprotect, channelFlags } from '../protectionDom.js';
 
 const GROUP_WINDOW_MS = 7 * 60 * 1000;
 const maxChars = () => state.config.maxMessageChars || 15000;
@@ -73,6 +75,9 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
 
   let wsQueue = Promise.resolve();
   let dmEmoji = [];
+  const protectFlags = () => (scope.kind === 'dm' ? 0 : channelFlags(scope.serverId, scope.channelId));
+  const copyAllowed = () => !(protectFlags() & PROTECT.copy);
+  let closeLightbox = null;
   // In a DM a message shows its author's server emoji; scope.customEmoji holds our own, for the picker.
   const emojiOf = (userId) => (scope.kind === 'dm' ? emojiFor(dmEmoji, userId) : scope.customEmoji);
 
@@ -566,7 +571,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
             <button class="btn-icon" data-action="emoji-react" title="${t('chat.reactActionTitle')}">${icons.smile(16)}</button>
             ${scope.kind === 'channel' && scope.canSend ? `<button class="btn-icon" data-action="create-thread" title="${t('chat.createThreadActionTitle')}">${icons.messageSquare(16)}</button>` : ''}
             ${canPinHere ? `<button class="btn-icon ${m.pinnedAt ? 'active' : ''}" data-action="pin" title="${m.pinnedAt ? t('chat.unpinMessageTitle') : t('chat.pinMessageTitle')}">${icons.pin(16)}</button>` : ''}
-            <button class="btn-icon" data-action="forward" title="${t('chat.forwardActionTitle')}">${icons.forward(16)}</button>
+            ${copyAllowed() ? `<button class="btn-icon" data-action="forward" title="${t('chat.forwardActionTitle')}">${icons.forward(16)}</button>` : ''}
             ${canEdit ? `<button class="btn-icon" data-action="edit" title="${t('events.editTitle')}">${icons.edit(16)}</button>` : ''}
             ${canDelete ? `<button class="btn-icon danger" data-action="delete" title="${t('admin.deleteButton')}">${icons.trash(16)}</button>` : ''}
           </div>` : ''}
@@ -669,7 +674,15 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     </div>`;
   }
 
+  function blockedFileHtml(a) {
+    return `<div class="attachment-file is-blocked" title="${escapeHtml(t('protection.downloadBlocked'))}">
+      <span class="f-icon">${icons.file(22)}</span>
+      <span class="f-meta"><div class="f-name">${escapeHtml(a.fileName)}</div><div class="f-size">${formatBytes(a.sizeBytes)}</div></span>
+    </div>`;
+  }
+
   function renderAttachment(a) {
+    const noDownload = canDownload(protectFlags(), true) ? '' : ' controlsList="nodownload" disablePictureInPicture';
     if (isImageMime(a.mimeType)) {
       const isGif = /^image\/gif$/i.test(a.mimeType || '');
       // GIFs get a play/pause overlay - <img> has no native pause, so toggling freezes the
@@ -684,12 +697,13 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
       </div>`;
     }
     if (a.voiceMs && (a.mimeType || '').startsWith('audio/')) return voiceMessageHtml(a);
-    if ((a.mimeType || '').startsWith('audio/')) return `<div class="attachment-audio"><audio src="${escapeHtml(a.url)}" controls preload="none"></audio></div>`;
+    if ((a.mimeType || '').startsWith('audio/')) return `<div class="attachment-audio"><audio src="${escapeHtml(a.url)}" controls preload="none"${noDownload}></audio></div>`;
     if (isVideoMime(a.mimeType)) {
       // Native <video controls> — plays inline directly from this instance's own /uploads (no
       // third-party embed/player), and its built-in fullscreen button already covers "large view".
-      return `<div class="attachment-video"><video src="${escapeHtml(a.url)}" poster="${escapeHtml(a.url)}.poster.jpg" controls preload="none"></video></div>`;
+      return `<div class="attachment-video"><video src="${escapeHtml(a.url)}" poster="${escapeHtml(a.url)}.poster.jpg" controls preload="none"${noDownload}></video></div>`;
     }
+    if (!canDownload(protectFlags(), false)) return blockedFileHtml(a);
     // `download` (not target="_blank") so this is a same-window download, not a window-open - in
     // the Electron client, a target="_blank" link gets intercepted by main.js's
     // setWindowOpenHandler and forced out to the system browser instead of downloading in-app.
@@ -869,13 +883,13 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
       { label: t('msgMenu.addReaction'), onClick: () => openReactionPicker(groupEl.querySelector('.body') || groupEl, msg) },
       'sep',
       ...(scope.canSend ? [{ label: t('chat.replyActionTitle'), onClick: () => startReply(msg) }] : []),
-      { label: t('chat.forwardActionTitle'), onClick: () => openForwardModal(msg) },
+      ...(copyAllowed() ? [{ label: t('chat.forwardActionTitle'), onClick: () => openForwardModal(msg) }] : []),
       ...(scope.kind === 'channel' && scope.canSend ? [{ label: t('chat.createThreadActionTitle'), onClick: () => openCreateThreadPrompt(msg) }] : []),
       'sep',
-      ...(selected ? [{ label: t('msgMenu.copySelection'), onClick: () => copyToClipboard(selected, 'msgMenu.textCopiedToast') }] : []),
-      ...(text ? [{ label: t('msgMenu.copyText'), onClick: () => copyToClipboard(text, 'msgMenu.textCopiedToast') }] : []),
+      ...(selected && copyAllowed() ? [{ label: t('msgMenu.copySelection'), onClick: () => copyToClipboard(selected, 'msgMenu.textCopiedToast') }] : []),
+      ...(text && copyAllowed() ? [{ label: t('msgMenu.copyText'), onClick: () => copyToClipboard(text, 'msgMenu.textCopiedToast') }] : []),
       { label: state.bookmarkIds.has(msg.id) ? t('msgMenu.removeBookmark') : t('msgMenu.bookmark'), onClick: () => toggleBookmark(msg) },
-      ...saveToNotesItems(msg),
+      ...(copyAllowed() ? saveToNotesItems(msg) : []),
       { label: t('msgMenu.remindMe'), submenu: REMINDERS.map(([key, minutes]) => ({ label: t(`msgMenu.${key}`), onClick: () => remindMe(msg, minutes) })) },
       { label: t('msgMenu.copyLink'), onClick: () => copyToClipboard(messageLink(msg), 'msgMenu.linkCopiedToast') },
       ...(text ? [{ label: t('msgMenu.readAloud'), onClick: () => readAloud(text) }] : []),
@@ -1120,8 +1134,10 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   function openLightbox(url, fileName) {
     const box = document.createElement('div');
     box.className = 'lightbox';
+    const downloadLink = canDownload(protectFlags(), true)
+      ? `<a class="lb-download" href="${escapeHtml(url)}" download="${escapeHtml(fileName || '')}" title="${t('chat.saveImageTitle')}">${icons.download(20)}</a>` : '';
     box.innerHTML = `
-      <a class="lb-download" href="${escapeHtml(url)}" download="${escapeHtml(fileName || '')}" title="${t('chat.saveImageTitle')}">${icons.download(20)}</a>
+      ${downloadLink}
       <button class="lb-close">${icons.x(20)}</button>
       <img src="${escapeHtml(url)}" alt="">`;
     document.body.appendChild(box);
@@ -1129,7 +1145,11 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     const close = () => {
       box.remove();
       document.removeEventListener('keydown', onKey);
+      unprotect('viewer');
+      if (closeLightbox === close) closeLightbox = null;
     };
+    closeLightbox = close;
+    protect('viewer', box, protectFlags());
     box.addEventListener('click', (e) => {
       if (e.target === box || e.target.closest('.lb-close')) close();
     });
@@ -2084,6 +2104,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   }
 
   function destroy() {
+    closeLightbox?.();
     offUploadProgress(); offUploadDone();
     offEphemeral(); offCreate(); offUpdate(); offDelete(); offTyping(); offConnection(); offWsClose(); offWsOpen(); offProfile(); offDms?.();
     scrollEl.removeEventListener('scroll', onScroll);

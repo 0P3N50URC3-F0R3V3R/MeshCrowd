@@ -141,6 +141,8 @@ const COLUMN_MIGRATIONS = [
   { table: 'users', column: 'name_color', ddl: 'ALTER TABLE users ADD COLUMN name_color TEXT' },
   { table: 'users', column: 'notify_grid', ddl: 'ALTER TABLE users ADD COLUMN notify_grid TEXT' },
   { table: 'users', column: 'notes_quota_mb', ddl: 'ALTER TABLE users ADD COLUMN notes_quota_mb INTEGER' },
+  { table: 'federation_peers', column: 'protect_aware', ddl: 'ALTER TABLE federation_peers ADD COLUMN protect_aware INTEGER NOT NULL DEFAULT 0' },
+  { table: 'channels', column: 'protect_flags', ddl: 'ALTER TABLE channels ADD COLUMN protect_flags INTEGER NOT NULL DEFAULT 0' },
 ];
 for (const { table, column, ddl } of COLUMN_MIGRATIONS) {
   const cols = db.prepare(`PRAGMA table_info(${table})`).all();

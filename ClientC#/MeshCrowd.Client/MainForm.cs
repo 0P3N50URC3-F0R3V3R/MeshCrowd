@@ -98,9 +98,19 @@ public sealed class MainForm : Form
 
     protected override void SetVisibleCore(bool value) => base.SetVisibleCore(value && _allowVisible);
 
+    private bool _captureProtected;
+
+    private void SetCaptureProtection(bool on)
+    {
+        _captureProtected = on;
+        Native.SetCaptureProtection(Handle, on);
+    }
+
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
+        // The affinity belongs to the window handle, which WinForms may recreate.
+        if (_captureProtected) Native.SetCaptureProtection(Handle, true);
         Native.StyleCaption(Handle);
         UpdateMinimumSize();
         UpdateChrome();
@@ -233,6 +243,8 @@ public sealed class MainForm : Form
         core.NavigationCompleted += OnNavigationCompleted;
         core.ContentLoading += (_, _) =>
         {
+            // A new document starts unprotected and asks again. Not raised for in-page navigation, downloads or refused links.
+            SetCaptureProtection(false);
             if (!IsAppUri(core.Source)) _connectTimer.Stop();
         };
         core.NewWindowRequested += (_, e) =>
@@ -685,6 +697,9 @@ public sealed class MainForm : Form
                 break;
             case "dismesh:f11":
                 if (_cfg.GetBool("f11Fullscreen", true)) SetFullscreen(!_fullscreen);
+                break;
+            case "dismesh:set-screen-protection":
+                SetCaptureProtection(arg is JsonValue pv && pv.TryGetValue<bool>(out var protect) && protect);
                 break;
             case "dismesh:push-notification":
                 if (arg is JsonObject n) _tray?.Push((JsonObject)n.DeepClone());

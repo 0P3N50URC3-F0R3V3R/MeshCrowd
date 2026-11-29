@@ -1,3 +1,5 @@
+import { shownFlags } from '../protection.mjs';
+import { protect, unprotect, isHiddenOutside, liveEntry } from '../protectionDom.js';
 import { bus } from '../bus.js';
 import { api } from '../api.js';
 import { state, setFriendVoiceBulk } from '../state.js';
@@ -15,17 +17,21 @@ const KIND_ICON = { mention: icons.reply, dm: icons.messageSquare, channel: icon
 // Typing into the search bar at top replaces this whole feed with matching messages from
 // anywhere the viewer can see (every server channel/thread they're in, plus their DMs), same as
 // Discord's own search-replaces-the-panel behavior.
+let instances = 0;
+
 export function mountActivityPanel(container) {
   let query = '';
   let searchResults = null; // null = not searching; [] = searched, no hits; array = hits
   let searching = false;
 
+  const slot = `activity:${++instances}`;
   render();
   api.friendsVoiceActivity().then((res) => setFriendVoiceBulk(res.activity)).catch(() => {});
 
   const offVoice = bus.on('state:friendVoice', () => { if (!query) render(); });
   const offFeed = bus.on('state:activity', () => { if (!query) render(); });
   const offFriends = bus.on('state:friends', render);
+  const offDetail = bus.on('state:serverDetail', () => { if (!query) render(); });
 
   function friendUser(userId) {
     return state.friends.friends.find((f) => f.user.id === userId)?.user || { id: userId, displayName: `User ${userId}` };
@@ -47,6 +53,8 @@ export function mountActivityPanel(container) {
   }, 300);
 
   function render() {
+    const listed = query ? (Array.isArray(searchResults) && !searching ? searchResults : []) : state.activityFeed.map(liveEntry);
+    protect(slot, container, shownFlags(listed, isHiddenOutside));
     // Only re-focus the search box if it already had focus (i.e. this render was caused by the
     // user typing into it) — a background update (a friend joining voice, a new activity item)
     // must never steal focus from wherever the user actually is, e.g. the chat composer.
@@ -119,7 +127,7 @@ export function mountActivityPanel(container) {
               <span class="afi-icon">${(KIND_ICON[item.kind] || icons.info)(14)}</span>
               <div class="afi-body">
                 <div class="afi-title">${escapeHtml(item.title)}</div>
-                <div class="afi-snippet">${escapeHtml(item.body || '')}</div>
+                <div class="afi-snippet">${escapeHtml(isHiddenOutside(liveEntry(item)) ? t('protection.placeholder') : item.body || '')}</div>
               </div>
               <span class="afi-time">${formatShortTime(item.createdAt)}</span>
             </div>`).join('')}
@@ -145,8 +153,9 @@ export function mountActivityPanel(container) {
             <div class="sr-body">
               <div class="sr-head"><span class="sr-name">${escapeHtml(m.author.displayName)}</span><span class="sr-time">${formatTimestamp(m.createdAt)}</span></div>
               ${m.channelName ? `<div class="sr-channel">${icons.hash(11)} ${escapeHtml(m.channelName)}</div>` : ''}
+              ${isHiddenOutside(m) ? `<div class="sr-content"><em>${t('protection.placeholder')}</em></div>` : `
               <div class="sr-content">${renderMessageContent(m.content)}</div>
-              ${renderCompactSticker(m.sticker, 'sr-attachments')}
+              ${renderCompactSticker(m.sticker, 'sr-attachments')}`}
             </div>
           </div>`).join('')}
       </div>`;
@@ -163,6 +172,6 @@ export function mountActivityPanel(container) {
     }
   }
 
-  function destroy() { offVoice(); offFeed(); offFriends(); }
+  function destroy() { offVoice(); offFeed(); offFriends(); offDetail(); unprotect(slot); }
   return { destroy };
 }

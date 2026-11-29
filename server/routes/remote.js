@@ -10,6 +10,7 @@ const { load: loadConfig } = require('../lib/config');
 const { sanitizeFilename, liveUpload, fixUtf8Filename, effectiveMaxUploadMb } = require('../lib/uploads');
 const { sanitizeRemoteMessage, remoteImageType, REMOTE_ATTACHMENT_MAX_BYTES } = require('../lib/remoteChannelEvents');
 const { readContent } = require('../lib/messageLimits');
+const { normalizeFlags } = require('../lib/protection');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -69,6 +70,7 @@ async function rpc(req, res, type, payload, options) {
     username: req.user.username,
     displayName: req.user.display_name,
     remoteId: req.user.id,
+    protect: 1,
   }, options);
   if (result.ok) return result;
   if (result.error === 'not_member') {
@@ -173,7 +175,7 @@ router.get('/:peerId/:serverId', async (req, res) => {
     domain: req.membership.domain,
     server: { id: req.membership.remote_server_id, name: name || req.membership.name, description: String(result.server?.description ?? '').slice(0, 500) },
     channels: (Array.isArray(result.channels) ? result.channels : []).slice(0, 500).map((c) => ({
-      id: Number(c.id), name: singleLine(String(c.name ?? ''), 100), type: String(c.type), canSend: !!c.canSend,
+      id: Number(c.id), name: singleLine(String(c.name ?? ''), 100), type: String(c.type), canSend: !!c.canSend, protectFlags: normalizeFlags(c.protectFlags),
     })),
     selfUserId: Number(result.selfUserId) || 0,
   });

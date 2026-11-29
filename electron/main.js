@@ -429,6 +429,9 @@ function createWindow() {
   });
 
   mainWindow.webContents.on('did-navigate', (event, url) => {
+    // A new document starts unprotected and asks again. Only committed navigations: a download or a
+    // refused link must not uncover the page that stays on screen.
+    mainWindow.setContentProtection(false);
     if (!url.startsWith('file:')) clearTimeout(connectTimer);
   });
   mainWindow.webContents.on('did-fail-load', (event, errorCode, description, validatedURL, isMainFrame) => {
@@ -788,6 +791,12 @@ ipcMain.on('dismesh:push-notification', (event, n) => {
 
 // Pushed from the renderer whenever the global unread count or the user's own presence status
 // changes (see web/js/views/shell.js pushUnreadBadge) — redraws the tray icon in place.
+// Hides the window from screenshots and screen sharing while the page shows protected content. Linux
+// has no support for this and macOS only partial; the call is harmless there.
+ipcMain.on('dismesh:set-screen-protection', (event, on) => {
+  if (mainWindow && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents) mainWindow.setContentProtection(!!on);
+});
+
 ipcMain.on('dismesh:set-tray-labels', (event, labels) => {
   if (!labels || typeof labels !== 'object') return;
   for (const k of Object.keys(trayLabels)) {
