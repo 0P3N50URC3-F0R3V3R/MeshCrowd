@@ -449,6 +449,7 @@ CREATE TABLE IF NOT EXISTS note_entries (
   edited_at   TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_note_entries_owner ON note_entries(channel_id, user_id, id);
+CREATE INDEX IF NOT EXISTS idx_note_entries_user ON note_entries(user_id);
 
 -- Encrypted attachment blobs for notes (iv || AES-GCM ciphertext, produced client-side; name/type/size
 -- live inside the encrypted note payload). note_id is NULL until the note referencing the upload is saved.
@@ -462,6 +463,7 @@ CREATE TABLE IF NOT EXISTS note_files (
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_note_files_note ON note_files(note_id);
+CREATE INDEX IF NOT EXISTS idx_note_files_user ON note_files(user_id);
 
 CREATE TABLE IF NOT EXISTS messages (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,

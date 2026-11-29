@@ -140,6 +140,7 @@ const COLUMN_MIGRATIONS = [
   { table: 'users', column: 'name_effect', ddl: 'ALTER TABLE users ADD COLUMN name_effect TEXT' },
   { table: 'users', column: 'name_color', ddl: 'ALTER TABLE users ADD COLUMN name_color TEXT' },
   { table: 'users', column: 'notify_grid', ddl: 'ALTER TABLE users ADD COLUMN notify_grid TEXT' },
+  { table: 'users', column: 'notes_quota_mb', ddl: 'ALTER TABLE users ADD COLUMN notes_quota_mb INTEGER' },
 ];
 for (const { table, column, ddl } of COLUMN_MIGRATIONS) {
   const cols = db.prepare(`PRAGMA table_info(${table})`).all();

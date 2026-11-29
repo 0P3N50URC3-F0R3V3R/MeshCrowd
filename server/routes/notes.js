@@ -11,6 +11,7 @@ const { logAudit } = require('../lib/auditLog');
 const { load: loadConfig } = require('../lib/config');
 const { effectiveMaxUploadMb } = require('../lib/uploads');
 const { unlinkNoteFiles, noteFilePath } = require('../lib/noteFiles');
+const quota = require('../lib/noteQuota');
 
 const router = express.Router({ mergeParams: true });
 const config = loadConfig();
@@ -19,7 +20,6 @@ const MAX_CIPHERTEXT = 40 * 1024;
 const MAX_FILES_PER_NOTE = 5;
 const MAX_UNSAVED_UPLOADS = 10;
 const MAX_NOTES_PER_CHANNEL = 5000;
-const MAX_FILE_BYTES_PER_CHANNEL = 1024 * 1024 * 1024;
 const BASE64_RE = /^[A-Za-z0-9+/_-]+={0,2}$/;
 
 function loadNotesChannel(req, res, next) {
@@ -66,6 +66,18 @@ function linkFiles(noteId, ids) {
   for (const id of ids) db.prepare('UPDATE note_files SET note_id = ? WHERE id = ?').run(noteId, id);
 }
 
+const textBytes = (p) => p.nonce.length + p.ciphertext.length;
+
+// How many bytes an edit adds once the files it drops are released.
+function editGrowth(old, payload, fileIds) {
+  let freed = 0;
+  if (fileIds !== undefined) {
+    freed = db.prepare('SELECT id, size FROM note_files WHERE note_id = ?').all(old.id)
+      .filter((f) => !fileIds.includes(f.id)).reduce((sum, f) => sum + f.size, 0);
+  }
+  return textBytes(payload) - textBytes(old) - freed;
+}
+
 function fileIdsOfNotes(where, ...params) {
   return db.prepare(`SELECT f.id FROM note_files f JOIN note_entries n ON n.id = f.note_id WHERE ${where}`).all(...params).map((r) => r.id);
 }
@@ -86,6 +98,7 @@ router.post('/', (req, res) => {
   const fileIds = cleanFileIds(req, null);
   if (!payload || !fileIds) return res.status(400).json({ error: 'invalid note payload' });
   if (db.prepare('SELECT COUNT(*) AS c FROM note_entries WHERE channel_id = ? AND user_id = ?').get(req.channel.id, req.user.id).c >= MAX_NOTES_PER_CHANNEL) return res.status(409).json({ error: 'note limit reached' });
+  if (!quota.fits(req.user.id, textBytes(payload))) return res.status(413).json({ error: 'storage limit reached' });
   const info = db.prepare('INSERT INTO note_entries (channel_id, user_id, nonce, ciphertext) VALUES (?, ?, ?, ?)')
     .run(req.channel.id, req.user.id, payload.nonce, payload.ciphertext);
   linkFiles(info.lastInsertRowid, fileIds);
@@ -112,8 +125,7 @@ router.post('/files', (req, res, next) => express.raw({ type: 'application/octet
   if (!Buffer.isBuffer(body) || body.length < 29) return res.status(400).json({ error: 'encrypted file body required' });
   const unsaved = db.prepare('SELECT COUNT(*) AS c FROM note_files WHERE user_id = ? AND channel_id = ? AND note_id IS NULL').get(req.user.id, req.channel.id).c;
   if (unsaved >= MAX_UNSAVED_UPLOADS) return res.status(429).json({ error: 'too many unsaved uploads' });
-  const used = db.prepare('SELECT COALESCE(SUM(size), 0) AS s FROM note_files WHERE user_id = ? AND channel_id = ?').get(req.user.id, req.channel.id).s;
-  if (used + body.length > MAX_FILE_BYTES_PER_CHANNEL) return res.status(413).json({ error: 'storage limit reached' });
+  if (!quota.fits(req.user.id, body.length)) return res.status(413).json({ error: 'storage limit reached' });
   const token = crypto.randomBytes(16).toString('hex');
   const info = db.prepare('INSERT INTO note_files (channel_id, user_id, file_name, size) VALUES (?, ?, ?, ?)')
     .run(req.channel.id, req.user.id, token, body.length);
@@ -145,9 +157,11 @@ router.patch('/:noteId', (req, res) => {
   const payload = cleanPayload(req.body);
   const fileIds = req.body?.fileIds === undefined ? undefined : cleanFileIds(req, noteId);
   if (!payload || fileIds === null) return res.status(400).json({ error: 'invalid note payload' });
-  const info = db.prepare('UPDATE note_entries SET nonce = ?, ciphertext = ?, edited_at = ? WHERE id = ? AND channel_id = ? AND user_id = ?')
+  const old = db.prepare('SELECT id, nonce, ciphertext FROM note_entries WHERE id = ? AND channel_id = ? AND user_id = ?').get(noteId, req.channel.id, req.user.id);
+  if (!old) return res.status(404).json({ error: 'note not found' });
+  if (!quota.fits(req.user.id, editGrowth(old, payload, fileIds))) return res.status(413).json({ error: 'storage limit reached' });
+  db.prepare('UPDATE note_entries SET nonce = ?, ciphertext = ?, edited_at = ? WHERE id = ? AND channel_id = ? AND user_id = ?')
     .run(payload.nonce, payload.ciphertext, new Date().toISOString(), noteId, req.channel.id, req.user.id);
-  if (!info.changes) return res.status(404).json({ error: 'note not found' });
   if (fileIds !== undefined) linkFiles(noteId, fileIds);
   res.json({ note: shape(db.prepare('SELECT * FROM note_entries WHERE id = ?').get(noteId)) });
 });

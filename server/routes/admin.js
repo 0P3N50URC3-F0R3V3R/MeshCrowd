@@ -11,6 +11,7 @@ const { authAudit } = require('../lib/authAudit');
 const { db, DATA_DIR } = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { SITE_PERMISSIONS, hasSite, hasSiteStrict } = require('../lib/permissions');
+const noteQuota = require('../lib/noteQuota');
 const { getSitePermissionBits } = require('../lib/siteAuth');
 const { destroyAllSessionsForUser } = require('../lib/session');
 const { toPublicUser } = require('../lib/publicUser');
@@ -93,6 +94,8 @@ function adminUserShape(u) {
     isDisabled: !!u.is_disabled,
     authMode: u.auth_mode || 'password',
     createdAt: u.created_at,
+    notesQuotaMb: u.notes_quota_mb ?? null,
+    notesUsedBytes: noteQuota.usedBytes(u.id),
     siteRoleIds: db.prepare('SELECT role_id FROM user_site_roles WHERE user_id = ?').all(u.id).map((r) => r.role_id),
   };
 }
@@ -446,7 +449,7 @@ router.get('/users', requireSitePerm(SITE_PERMISSIONS.MANAGE_USERS), (req, res) 
   // Excludes the reserved webhook-messages placeholder account (db/index.js WEBHOOK_SYSTEM_USER_ID)
   // — it's not a real account, nothing here to manage/disable/edit for it.
   const rows = db.prepare("SELECT * FROM users WHERE username != '__webhook__' AND is_bot = 0 ORDER BY id ASC").all();
-  res.json({ users: rows.map(adminUserShape) });
+  res.json({ users: rows.map(adminUserShape), notesQuotaDefaultMb: noteQuota.defaultQuotaMb() });
 });
 
 router.patch('/users/:id', requireSitePerm(SITE_PERMISSIONS.MANAGE_USERS), (req, res) => {
@@ -457,7 +460,11 @@ router.patch('/users/:id', requireSitePerm(SITE_PERMISSIONS.MANAGE_USERS), (req,
   if (!assertCanGrant(req, getSitePermissionBits(target.id))) {
     return res.status(403).json({ error: 'cannot modify a user with permissions you do not hold' });
   }
-  const { displayName, email, password, authKey, authSalt, isDisabled, bio } = req.body || {};
+  const { displayName, email, password, authKey, authSalt, isDisabled, bio, notesQuotaMb } = req.body || {};
+  if (notesQuotaMb !== undefined && notesQuotaMb !== null
+    && !(Number.isInteger(notesQuotaMb) && notesQuotaMb >= 0 && notesQuotaMb <= noteQuota.MAX_QUOTA_MB)) {
+    return res.status(400).json({ error: 'invalid notes storage limit' });
+  }
 
   let credentialReset = null;
   if (password !== undefined || authKey !== undefined || authSalt !== undefined) {
@@ -502,6 +509,10 @@ router.patch('/users/:id', requireSitePerm(SITE_PERMISSIONS.MANAGE_USERS), (req,
     hub.disconnectUser(target.id);
     authAudit(target.id, target.passport_id, 'admin_reset', true, req, req.user.id);
     log.warn(`${who(req.user)} reset the password of ${who(target)}`);
+  }
+  if (notesQuotaMb !== undefined) {
+    db.prepare('UPDATE users SET notes_quota_mb = ? WHERE id = ?').run(notesQuotaMb, target.id);
+    log.info(`${who(req.user)} set the notes storage limit of ${who(target)} to ${notesQuotaMb === null ? 'the default' : `${notesQuotaMb} MB`}`);
   }
   if (isDisabled !== undefined) {
     const disabled = isDisabled ? 1 : 0;

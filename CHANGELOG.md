@@ -4,6 +4,17 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 
 ### 2026-11-29
 #### Added
+- Personal Notes storage quota: one limit per user across the Notes channels of all servers, counting note text and attached files. The default is 2 GB (`notesQuotaMb` in `config.json`). Needs the server/web deploy and a server restart; no new APK or desktop client.
+- Notes channels show a storage bar on desktop, web, phone UI and Android. Clicking it lists the usage per server and channel, with "Delete all" for each, also for servers you have left or were removed from.
+- Admin Panel > Users > Edit User: "Notes storage limit (MB)" per user, with the current usage. Empty means the default; 0 blocks new notes. Lowering it deletes nothing.
+
+#### Changed
+- The old limit of 1 GB of note files per user and channel is replaced by the quota above.
+- File sizes of 1 GB and more are shown in GB.
+- The service worker cache is now v16.
+
+### 2026-11-29
+#### Added
 - Wiki, Installation: system requirements and sizing from 1 to 12 or more processor cores, with memory, disk, network and client device needs (English and Hungarian).
 - Sites: a button in the Site toolbar shows or hides the side column (new string `sites.toolbarPanel`).
 

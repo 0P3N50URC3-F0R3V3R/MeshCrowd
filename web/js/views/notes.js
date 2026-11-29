@@ -1,12 +1,13 @@
 import { api } from '../api.js';
 import { icons } from '../icons.js';
 import { state } from '../state.js';
-import { escapeHtml, formatTimestamp, apiErrorMessage, toast, refocusInput } from '../utils.js';
+import { escapeHtml, formatTimestamp, apiErrorMessage, toast, refocusInput, formatBytes } from '../utils.js';
 import { confirmModal, promptModal, openModal } from './modal.js';
 import { openRef } from '../saveToNotes.js';
 import { getNotesKey, encryptNote, decryptNote, encryptBytes, decryptBytes, newFileTag, packNote, unpackNote } from '../e2ee/notes.js';
 import { t } from '../i18n.js';
 import { openEmojiPicker } from './emojiPicker.js';
+import { paintMeter, openNotesStorage } from './notesStorage.js';
 import { checklistHtml, openChecklistForm } from '../checklist.js';
 
 const toCard = (n) => ({ id: n.id, items: n.body.checklist.map((i) => ({ id: i.id, label: i.text, checked: !!i.checked })) });
@@ -14,12 +15,6 @@ const noteOpenPanel = ({ title, html, onMount }) => openModal({ title, render(bo
 
 const MAX_FILES = 5;
 const INLINE_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
-
-function formatSize(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
 
 // Personal encrypted notes (channel type 'notes'): each member only ever sees their own entries,
 // decrypted here with a key derived from their Passport seed. The server holds ciphertext only,
@@ -40,6 +35,7 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
 
   container.innerHTML = `
     <div class="notes-view" style="flex:1;display:flex;flex-direction:column;min-height:0">
+      <button type="button" class="notes-quota" id="notes-quota" title="${escapeHtml(t('notes.storageTitle'))}" hidden></button>
       <div class="notes-list" id="notes-list" style="flex:1;overflow-y:auto;padding:16px"></div>
       <div class="notes-composer" id="notes-composer" style="padding:12px 16px;border-top:1px solid var(--border-subtle)">
         <div id="notes-draft-files" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"></div>
@@ -60,10 +56,29 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
   const sendBtn = container.querySelector('#notes-send');
   const fileInput = container.querySelector('#notes-file-input');
   const draftEl = container.querySelector('#notes-draft-files');
+  const quotaEl = container.querySelector('#notes-quota');
+  let usage = null;
+
+  function setUsage(next) {
+    usage = next;
+    if (!destroyed) paintMeter(quotaEl, usage);
+  }
+  const refreshUsage = () => api.notesStorage().then(setUsage).catch(() => {});
+  const discardUpload = (id) => api.deleteNoteFile(serverId, channelId, id).then(refreshUsage).catch(() => {});
+  quotaEl.addEventListener('click', () => openNotesStorage({
+    onPurged(purgedId, next) {
+      setUsage(next);
+      if (purgedId !== channelId || destroyed) return;
+      editingId = null; draftFiles = []; draftChecklist = null; draftChecklistTitle = ''; input.value = '';
+      sendBtn.textContent = t('notes.saveButton');
+      notes = []; hasMore = false; renderDraft(); render();
+    },
+  }));
 
   init();
 
   async function init() {
+    refreshUsage();
     key = await getNotesKey(state.me);
     if (destroyed) return;
     if (!key) {
@@ -196,7 +211,7 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
           const btn = document.createElement('button');
           btn.type = 'button'; btn.className = 'btn btn-secondary btn-sm';
           btn.innerHTML = `${icons.download(14)} `;
-          btn.append(`${f.name} (${formatSize(f.size)})`);
+          btn.append(`${f.name} (${formatBytes(f.size)})`);
           btn.addEventListener('click', () => saveFile(f));
           chip.appendChild(btn);
           filesEl.appendChild(chip);
@@ -206,7 +221,7 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
       el.querySelector('[data-del]').addEventListener('click', () => confirmModal({
         title: t('notes.deleteTitle'), message: t('notes.deleteMessage'), confirmLabel: t('notes.deleteTitle'),
         onConfirm: async () => {
-          try { await api.deleteNote(serverId, channelId, n.id); notes = notes.filter((x) => x.id !== n.id); if (editingId === n.id) cancelEdit(); render(); }
+          try { await api.deleteNote(serverId, channelId, n.id); refreshUsage(); notes = notes.filter((x) => x.id !== n.id); if (editingId === n.id) cancelEdit(); render(); }
           catch (err) { toast(apiErrorMessage(err), { type: 'error' }); }
         },
       }));
@@ -221,6 +236,7 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
       const { note } = await api.updateNote(serverId, channelId, n.id, payload);
       const idx = notes.findIndex((x) => x.id === n.id);
       if (idx !== -1) notes[idx] = { ...note, body: { ...n.body, checklist, checklistTitle: title } };
+      refreshUsage();
       render();
     } catch (err) { toast(apiErrorMessage(err, t('notes.saveError')), { type: 'error' }); }
   }
@@ -267,7 +283,7 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
       const chip = document.createElement('span');
       chip.className = 'pill-static';
       chip.style.cssText = 'display:inline-flex;gap:6px;align-items:center';
-      chip.append(`${f.name} (${formatSize(f.size)})`);
+      chip.append(`${f.name} (${formatBytes(f.size)})`);
       const rm = document.createElement('button');
       rm.type = 'button'; rm.className = 'btn-icon'; rm.innerHTML = icons.x(12);
       rm.addEventListener('click', () => removeDraft(i));
@@ -287,7 +303,7 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
     const [f] = draftFiles.splice(i, 1);
     // Uploaded but never attached: free the server copy right away. Files of a note being edited are
     // only released once the edit is saved.
-    if (f && !f.attached) api.deleteNoteFile(serverId, channelId, f.id).catch(() => {});
+    if (f && !f.attached) discardUpload(f.id);
     renderDraft();
   }
 
@@ -298,6 +314,7 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
     for (const file of picked) {
       if (draftFiles.length >= MAX_FILES) { toast(t('notes.tooManyFiles', { count: MAX_FILES }), { type: 'error' }); break; }
       if (file.size > maxBytes) { toast(t('notes.fileTooLarge', { name: file.name, mb: state.config.maxUploadMb || 25 }), { type: 'error' }); continue; }
+      if (usage && usage.used + file.size > usage.limit) { toast(t('notes.storageNoRoom', { name: file.name, free: formatBytes(Math.max(0, usage.limit - usage.used)) }), { type: 'error' }); continue; }
       const pending = { name: file.name, pct: null };
       pendingFiles.push(pending);
       renderDraft();
@@ -312,6 +329,7 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
         if (destroyed) { api.deleteNoteFile(serverId, channelId, up.id).catch(() => {}); return; }
         draftFiles.push({ id: up.id, name: file.name, type: file.type || 'application/octet-stream', size: file.size, fk });
         renderDraft();
+        await refreshUsage();
       } catch (err) {
         const at = pendingFiles.indexOf(pending);
         if (at >= 0) pendingFiles.splice(at, 1);
@@ -336,14 +354,14 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
 
   function startEdit(n) {
     if (n.body === null) return;
-    for (const f of draftFiles) if (!f.attached) api.deleteNoteFile(serverId, channelId, f.id).catch(() => {});
+    for (const f of draftFiles) if (!f.attached) discardUpload(f.id);
     editingId = n.id; input.value = n.body.text;
     draftFiles = n.body.files.map((f) => ({ ...f, attached: true }));
     draftChecklist = n.body.checklist || null; draftChecklistTitle = n.body.checklistTitle || '';
     renderDraft(); input.focus(); sendBtn.textContent = t('notes.updateButton');
   }
   function cancelEdit() {
-    for (const f of draftFiles) if (!f.attached) api.deleteNoteFile(serverId, channelId, f.id).catch(() => {});
+    for (const f of draftFiles) if (!f.attached) discardUpload(f.id);
     editingId = null; draftFiles = []; draftChecklist = null; draftChecklistTitle = ''; input.value = ''; renderDraft(); sendBtn.textContent = t('notes.saveButton');
   }
 
@@ -370,7 +388,7 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
       }
     } catch (err) {
       toast(apiErrorMessage(err, t('notes.saveError')), { type: 'error' });
-    } finally { sendBtn.disabled = false; refocusInput(input); }
+    } finally { sendBtn.disabled = false; refocusInput(input); refreshUsage(); }
   }
 
   sendBtn.addEventListener('click', submit);

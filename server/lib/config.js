@@ -19,6 +19,8 @@ const DEFAULTS = {
   serverCrt: '',
   serverKey: '',
   maxUploadMb: 25,
+  // Notes storage per user, summed over every Notes channel; admins can override it per user.
+  notesQuotaMb: 2048,
   // Max characters in one plaintext message (100-100000). Restart-only; encrypted DMs keep a fixed 4000.
   maxMessageChars: 15000,
   // Who may create an account: "open" (anyone), "closed" (nobody; admins can still add users) or

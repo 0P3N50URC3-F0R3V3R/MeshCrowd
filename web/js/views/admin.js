@@ -13,7 +13,7 @@ import { renderCallsTab } from './adminCalls.js';
 import { renderInstanceTab } from './adminInstance.js';
 import { renderSecurityTab } from './adminSecurity.js';
 import { renderAdminAi } from './adminAi.js';
-import { t } from '../i18n.js';
+import { t, translateError } from '../i18n.js';
 import { splitCredential } from '../passport/flow.js';
 import { MIN_PASSWORD_LENGTH } from '../e2ee/crypto.mjs';
 
@@ -28,6 +28,7 @@ function buildAdminPanel() {
   let tab = 'overview';
   let stats = null;
   let users = [];
+  let notesQuotaDefaultMb = 2048;
   let siteRoles = [];
   let selectedRoleId = null;
   let settings = null;
@@ -79,7 +80,10 @@ function buildAdminPanel() {
   async function loadAll() {
     const results = await Promise.allSettled([api.adminStats(), api.adminUsers(), api.adminSiteRoles(), api.adminGetSettings(), api.adminReports(reportsStatus)]);
     if (results[0].status === 'fulfilled') stats = results[0].value;
-    if (results[1].status === 'fulfilled') users = results[1].value.users;
+    if (results[1].status === 'fulfilled') {
+      users = results[1].value.users;
+      notesQuotaDefaultMb = results[1].value.notesQuotaDefaultMb ?? notesQuotaDefaultMb;
+    }
     if (results[2].status === 'fulfilled') siteRoles = results[2].value.roles;
     if (results[3].status === 'fulfilled') settings = results[3].value;
     if (results[4].status === 'fulfilled') reports = results[4].value.reports;
@@ -813,6 +817,7 @@ function buildAdminPanel() {
           <div class="field"><label style="display:flex;justify-content:space-between;align-items:baseline">${t('admin.bioLabel')}<span class="hint" id="eu-bio-count" style="margin:0"></span></label><textarea class="textarea" id="eu-bio" maxlength="${BIO_MAX}">${escapeHtml(u.bio || '')}</textarea></div>
           <div class="field"><label>${t('admin.emailLabel')}</label><input class="input" id="eu-email" type="email" value="${escapeHtml(u.email || '')}"></div>
           <div class="field"><label>${t('admin.newPasswordLabel')} <span class="hint">${t('admin.leaveBlankHint')}</span></label><input class="input" id="eu-password" type="password" autocomplete="new-password"><div class="hint">${t('admin.passportResetWarning')}</div>${u.authMode === 'split' ? `<div class="hint">${t('admin.splitResetNote')}</div>` : ''}</div>
+          <div class="field"><label>${t('admin.notesQuotaLabel')}</label><input class="input" id="eu-notes-quota" type="number" min="0" max="1048576" step="1" placeholder="${notesQuotaDefaultMb}" value="${u.notesQuotaMb ?? ''}"><div class="hint">${escapeHtml(t('admin.notesQuotaHint', { used: formatBytes(u.notesUsedBytes || 0), mb: notesQuotaDefaultMb }))}</div></div>
           <div class="error-text" id="eu-err"></div>`;
 
         const bioBox = body.querySelector('#eu-bio'); const bioCount = body.querySelector('#eu-bio-count');
@@ -835,6 +840,11 @@ function buildAdminPanel() {
       if (email && email !== u.email) payload.email = email;
       const bio = m.body.querySelector('#eu-bio').value;
       if (bio !== (u.bio || '')) payload.bio = bio;
+      const quotaBox = m.body.querySelector('#eu-notes-quota');
+      const quotaRaw = quotaBox.value.trim();
+      const quotaMb = quotaRaw === '' ? null : Number(quotaRaw);
+      if (quotaBox.validity.badInput || (quotaMb !== null && !(Number.isInteger(quotaMb) && quotaMb >= 0 && quotaMb <= 1048576))) { errEl.textContent = translateError('invalid notes storage limit'); return; }
+      if (quotaMb !== (u.notesQuotaMb ?? null)) payload.notesQuotaMb = quotaMb;
       if (password && password.length < MIN_PASSWORD_LENGTH) { errEl.textContent = t('auth.passwordTooShort'); return; }
       if (password && !(await confirmPasswordReset(u))) return;
       const label = saveBtn.textContent;

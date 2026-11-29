@@ -4,6 +4,17 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 
 ### 2026-11-29
 #### Hozzáadva
+- Személyes jegyzetek tárhelykvótája: felhasználónként egyetlen korlát az összes szerver Jegyzetek csatornáira együtt, a jegyzetek szövegét és a csatolt fájlokat is számolva. Az alapérték 2 GB (`notesQuotaMb` a `config.json` fájlban). A szerver és a web telepítése, valamint a szerver újraindítása szükséges; új APK vagy asztali kliens nem kell.
+- A Jegyzetek csatornák tárhelysávot mutatnak asztali, webes, telefonos és Android felületen. Rákattintva szerverenként és csatornánként látszik a foglalt hely, mindegyiknél „Összes törlése” gombbal, azoknál a szervereknél is, ahonnan kiléptél vagy eltávolítottak.
+- Adminpanel > Felhasználók > Felhasználó szerkesztése: felhasználónkénti „Jegyzettárhely korlátja (MB)” az aktuális foglaltsággal. Üresen az alapérték érvényes; a 0 letiltja az új jegyzeteket. A korlát csökkentése semmit sem töröl.
+
+#### Módosítva
+- A korábbi, felhasználónként és csatornánként 1 GB-os jegyzetfájl-korlát helyére a fenti kvóta lép.
+- Az 1 GB-os vagy nagyobb fájlméretek GB-ban jelennek meg.
+- A service worker gyorsítótár most v16.
+
+### 2026-11-29
+#### Hozzáadva
 - Wiki, Telepítés: rendszerkövetelmények és méretezés 1-től 12 vagy több processzormagig, memória-, lemez-, hálózati és klienseszköz-igényekkel (angolul és magyarul).
 - Oldalak: az oldal eszköztárán egy gomb megjeleníti vagy elrejti az oldalsó oszlopot (új szöveg: `sites.toolbarPanel`).
 

@@ -386,6 +386,8 @@ export const api = {
     return new Uint8Array(await res.arrayBuffer());
   },
   deleteNoteFile: (serverId, channelId, fileId) => del(`/api/servers/${serverId}/channels/${channelId}/notes/files/${fileId}`),
+  notesStorage: () => get('/api/notes-storage'),
+  purgeNotesStorage: (channelId) => del(`/api/notes-storage/${channelId}`),
   listThreads: (serverId, channelId) => get(`/api/servers/${serverId}/channels/${channelId}/threads`),
   createThread: (serverId, channelId, payload) => post(`/api/servers/${serverId}/channels/${channelId}/threads`, payload),
   getThread: (serverId, channelId, threadId) => get(`/api/servers/${serverId}/channels/${channelId}/threads/${threadId}`),

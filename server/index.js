@@ -172,6 +172,7 @@ app.use('/api/servers/:id/onboarding', require('./routes/onboarding'));
 app.use('/api/servers/:id/reaction-roles', require('./routes/reactionRoles'));
 require('./lib/noteFiles').sweepNoteFiles();
 app.use('/api/servers/:id/channels/:channelId/notes', require('./routes/notes'));
+app.use('/api/notes-storage', require('./routes/noteStorage'));
 app.use('/api/servers/:id/channels/:channelId/threads', require('./routes/threads'));
 app.use('/api/sites', require('./routes/sites'));
 app.use('/api/servers', require('./routes/servers'));
