@@ -183,6 +183,8 @@
   min-width: 0;
 }
 
+.sidebar.site-collapsed { display: none !important; }
+
 .resize-handle {
   position: absolute;
   top: 0;

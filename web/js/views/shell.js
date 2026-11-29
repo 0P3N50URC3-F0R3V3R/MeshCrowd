@@ -782,7 +782,21 @@ export async function mountShell(root) {
   }
   wireSidebarResize();
 
+  // A Site wants the whole width: its column starts closed on every visit and the Site toolbar opens it.
+  let openSiteSidebarId = null;
+  function applySiteSidebar() {
+    const view = state.view;
+    const server = view.type === 'server' ? (getServerDetail(view.serverId)?.server || state.servers.find((s) => s.id === view.serverId)) : null;
+    if (openSiteSidebarId !== null && openSiteSidebarId !== server?.id) openSiteSidebarId = null;
+    document.getElementById('s-sidebar').classList.toggle('site-collapsed', server?.kind === 'site' && openSiteSidebarId !== server.id);
+  }
+  bus.on('ui:toggleSiteSidebar', () => {
+    openSiteSidebarId = openSiteSidebarId === state.view.serverId ? null : state.view.serverId;
+    applySiteSidebar();
+  });
+
   function renderSidebar() {
+    applySiteSidebar();
     currentSidebar?.destroy?.();
     const host = document.getElementById('s-sidebar-content');
     const view = state.view;

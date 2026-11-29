@@ -38,6 +38,7 @@ export function mountSite(container, { server }) {
   container.innerHTML = `
     <div class="site-view">
       <div class="site-toolbar">
+        ${document.getElementById('s-sidebar') ? `<button class="btn-icon" data-act="panel" title="${t('sites.toolbarPanel')}">${icons.menu(18)}</button>` : ''}
         <button class="btn-icon" data-act="back" title="${t('sites.toolbarBack')}">${icons.chevronsLeft(18)}</button>
         <button class="btn-icon" data-act="reload" title="${t('sites.toolbarReload')}">${icons.refresh(18)}</button>
         <div class="spacer"></div>
@@ -52,12 +53,16 @@ export function mountSite(container, { server }) {
   let frame = null;
   let editor = null;
   let destroyed = false;
+  let current = server;
+  const frameConfig = (s) => `${s.site_csp_origins}|${s.site_trusted}`;
+  let loadedConfig = frameConfig(server);
 
   async function showFrame() {
     editor?.destroy?.();
     editor = null;
     body.innerHTML = '';
     frame = null;
+    loadedConfig = frameConfig(current);
     let path; let trusted = false;
     try {
       ({ path, trusted } = await api.siteViewToken(server.id));
@@ -79,7 +84,7 @@ export function mountSite(container, { server }) {
     if (destroyed) return;
     frame = null;
     body.innerHTML = '';
-    editor = mountSiteEditor(body, { server, onClose: showFrame });
+    editor = mountSiteEditor(body, { server: current, onClose: showFrame });
   }
 
   function onMessage(e) {
@@ -94,13 +99,20 @@ export function mountSite(container, { server }) {
     if (act === 'back') frame?.contentWindow.postMessage({ type: 'site-nav-back' }, '*');
     else if (act === 'reload') frame?.contentWindow.postMessage({ type: 'site-nav-reload' }, '*');
     else if (act === 'edit') showEditor();
-    else if (act === 'settings') openSiteSettings(server);
+    else if (act === 'settings') openSiteSettings(current);
+    else if (act === 'panel') bus.emit('ui:toggleSiteSidebar');
+  });
+
+  // The CSP and sandbox are fixed when the frame loads, so a settings change (own or another admin's) needs a new frame.
+  const offServers = bus.on('state:servers', () => {
+    current = state.servers.find((s) => s.id === server.id) || current;
+    if (!editor && frameConfig(current) !== loadedConfig) showFrame();
   });
 
   const offAction = bus.on('ui:siteAction', ({ serverId, action }) => {
     if (serverId !== server.id) return;
     if (action === 'edit' && editable) showEditor();
-    if (action === 'settings' && editable) openSiteSettings(server);
+    if (action === 'settings' && editable) openSiteSettings(current);
   });
 
   if (editable) {
@@ -116,6 +128,7 @@ export function mountSite(container, { server }) {
       destroyed = true;
       window.removeEventListener('message', onMessage);
       offAction?.();
+      offServers?.();
       editor?.destroy?.();
     },
   };

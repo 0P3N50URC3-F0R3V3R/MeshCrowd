@@ -2,6 +2,20 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-11-29
+#### Added
+- Wiki, Installation: system requirements and sizing from 1 to 12 or more processor cores, with memory, disk, network and client device needs (English and Hungarian).
+- Sites: a button in the Site toolbar shows or hides the side column (new string `sites.toolbarPanel`).
+
+#### Changed
+- Sites: the side column is now closed by default, for admins and users alike, so the page gets the full width.
+- The service worker cache is now v15.
+
+#### Fixed
+- Sites: a change to the allowed cross-origin addresses or to Trusted mode now reloads the open page at once, also for other people viewing it, and Site settings shows the saved values without a refresh.
+- Phone UI and Android app: Sites showed in a tiny rectangle because the Site stylesheet was not loaded. They now fill the screen. Needs the server/web deploy only.
+- Android app 3.29: the permanent notification stayed on "connected" while the server was down. The app now asks the server itself (about every 20 seconds) and shows "offline" with the reason: the server cannot be reached, or there is no internet connection.
+
 ### 2026-11-26
 #### Changed
 - Android app 3.28: the "MeshCrowd is connected" notification now stays up while the app is open, not only in the background.
@@ -42,7 +56,7 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 - Desktop clients (Electron and C#): Settings, Desktop App has a new "Clear cache" button that deletes the HTTP cache, IndexedDB, CacheStorage, service workers, filesystem and WebSQL data to free disk space. Cookies and localStorage are kept, so you stay logged in and keep your settings (the custom notification sound lives in IndexedDB and must be set again). Electron shows how many MB were freed. New `dismesh:clear-cache` bridge message.
 - Sites: new "Available on mobile" switch in the create-site form and in the site settings (default on). When off, the phone UI and the Android app do not list or open that site; it stays available on PC. Needs a server restart (new `site_mobile` column, added automatically) and a web deploy; no APK rebuild.
 - Instance profile: Admin Panel has a new Instance tab with the instance name, description, logo and a small icon (auto-shrunk to 128x128 and 16 KB). The login page shows the logo, name, description and a registration badge (open, invite only, closed). Stored in `data/config.json` (`instance`) and `data/instance/`.
-- MeshSwarm advertising (off by default): the same tab has an Advertise switch and an editable tracker list. When on, the server announces a signed advert (name, description, icon, address, registration state) to every tracker, and the login page lists the public servers the trackers return, with last online and last updated times. Clicking a name opens that server. When off, nothing is sent and the list is hidden. An unreachable tracker never affects the server. The trackers themselves are a separate app (MeshSwarm).
+- MeshSwarm advertising (off by default): the same tab has an Advertise switch and an editable tracker list (none by default, you add your own). When on, the server announces a signed advert (name, description, icon, address, registration state) to every tracker, and the login page lists the public servers the trackers return, with last online and last updated times. Clicking a name opens that server. When off, nothing is sent and the list is hidden. An unreachable tracker never affects the server. The trackers themselves are a separate app (MeshSwarm).
 - Desktop clients (Electron and C#): they remember the servers you have used (name and icon from the server) and list them on the connect screen with one-click connect and remove. The connect screen can also show the public MeshSwarm server list; it is off by default (asking trackers shows them your IP), the tracker list is editable, and each row shows registration state, last online and last updated. Clicking a server on a login page's public list switches the client to it after a native confirmation. After you sign in, the client asks per server whether to stay signed in on this device or for this session only (a session-only login is dropped when the app closes). Passwords are never stored. New bridge channels `get-known-servers`, `forget-known-server`, `set-swarm-settings`, `switch-server`. Needs the new client exes and a web deploy for the login page link.
 - Android (3.25): the app remembers the servers you have used (name, icon, trusted certificate) and lists them on the setup screen (tap to reconnect, long-press to remove). The setup screen can also show the public MeshSwarm server list, off by default (asking trackers shows them your IP), with an editable tracker list; adverts are verified in the app (Ed25519 implemented in Kotlin, works on every supported Android version). Clicking a server on a login page's public list switches the app to it after a native confirmation and the usual setup check. After you sign in, the app asks per server whether to stay signed in or keep the login for this session only (a session-only login is removed when you leave that server or after the app process restarts). Passwords are never stored. Notifications and push still follow the one active server. Web part needs a server+web deploy; APK built (`AndroidReleases/MeshCrowd-3.25.apk`), not uploaded.
 

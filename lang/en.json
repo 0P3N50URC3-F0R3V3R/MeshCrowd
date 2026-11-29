@@ -2462,6 +2462,7 @@
     "toolbarBack": "Back",
     "toolbarReload": "Reload",
     "toolbarEdit": "Edit",
+    "toolbarPanel": "Show or hide the site panel",
     "toolbarSettings": "Site settings",
     "settingsButton": "Site settings",
     "editButton": "Edit site",

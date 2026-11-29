@@ -21,14 +21,16 @@ class ConnectionService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
-    @Volatile private var online = true
+    private val status = ConnectionStatus()
+    private var shown = ConnectionStatus.State.CONNECTED
+    @Volatile private var running = false
+    private var probe: Thread? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         NotificationHelper.createChannels(this)
-        online = hasInternet(getSystemService(ConnectivityManager::class.java))
-        val n = buildNotification(online)
+        val n = buildNotification(shown)
         if (Build.VERSION.SDK_INT >= 34) startForeground(SERVICE_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         else startForeground(SERVICE_ID, n)
         if (wakeLock == null) {
@@ -41,45 +43,74 @@ class ConnectionService : Service() {
                 .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "meshcrowd:connection").apply { setReferenceCounted(false); acquire() }
         }
         watchNetwork()
+        startProbing()
         return START_NOT_STICKY
     }
 
-    private fun buildNotification(online: Boolean): Notification = NotificationCompat.Builder(this, NotificationHelper.CHANNEL_SERVICE)
+    private fun buildNotification(state: ConnectionStatus.State): Notification {
+        val (title, text) = when (state) {
+            ConnectionStatus.State.CONNECTED -> R.string.connection_title to R.string.connection_text
+            ConnectionStatus.State.NO_SERVER -> R.string.connection_offline_title to R.string.connection_noserver_text
+            ConnectionStatus.State.NO_NETWORK -> R.string.connection_offline_title to R.string.connection_offline_text
+        }
+        return NotificationCompat.Builder(this, NotificationHelper.CHANNEL_SERVICE)
         .setSmallIcon(R.drawable.ic_notification)
-        .setContentTitle(getString(if (online) R.string.connection_title else R.string.connection_offline_title))
-        .setContentText(getString(if (online) R.string.connection_text else R.string.connection_offline_text))
+        .setContentTitle(getString(title))
+        .setContentText(getString(text))
         .setOngoing(true)
         .setShowWhen(false)
         .setPriority(NotificationCompat.PRIORITY_LOW)
         .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         .setContentIntent(NotificationHelper.openAppIntent(this, null, 4713))
         .build()
-
-    // The notification must follow the real network: "connected" only while the default network can actually reach the internet.
-    private fun hasInternet(cm: ConnectivityManager): Boolean {
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
-    private fun refresh(cm: ConnectivityManager) {
-        val now = hasInternet(cm)
-        if (now == online) return
-        online = now
-        getSystemService(NotificationManager::class.java).notify(SERVICE_ID, buildNotification(now))
+    private fun hasNetwork(cm: ConnectivityManager): Boolean {
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    private fun serverAnswers(): Boolean {
+        val settings = SettingsStore(this)
+        val origin = settings.origin ?: return false
+        return try {
+            val conn = Net.open("$origin/instance/icon", settings.pin, timeoutMs = PROBE_TIMEOUT_MS)
+            try { ConnectionStatus.isServerAnswer(conn.responseCode) } finally { conn.disconnect() }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    // The notification must follow the server, not just the phone's network, so the server is asked directly.
+    private fun startProbing() {
+        if (running) { probe?.interrupt(); return }
+        running = true
+        val cm = getSystemService(ConnectivityManager::class.java)
+        probe = Thread {
+            while (running) {
+                val now = status.report(serverAnswers(), hasNetwork(cm))
+                if (running && now != shown) {
+                    shown = now
+                    getSystemService(NotificationManager::class.java).notify(SERVICE_ID, buildNotification(now))
+                }
+                try { Thread.sleep(if (status.failing) RETRY_MS else PROBE_MS) } catch (_: InterruptedException) { /* network changed or stopping */ }
+            }
+        }.also { it.isDaemon = true; it.start() }
     }
 
     private fun watchNetwork() {
         if (networkCallback != null) return
         val cm = getSystemService(ConnectivityManager::class.java)
         val cb = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) = refresh(cm)
-            override fun onLost(network: Network) = refresh(cm)
-            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = refresh(cm)
+            override fun onAvailable(network: Network) { probe?.interrupt() }
+            override fun onLost(network: Network) { probe?.interrupt() }
         }
         try { cm.registerDefaultNetworkCallback(cb); networkCallback = cb } catch (_: Exception) { /* keep the static notification */ }
     }
 
     override fun onDestroy() {
+        running = false
+        probe?.interrupt()
         networkCallback?.let { try { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } catch (_: Exception) { /* already gone */ } }
         networkCallback = null
         wakeLock?.let { if (it.isHeld) it.release() }
@@ -89,5 +120,10 @@ class ConnectionService : Service() {
         super.onDestroy()
     }
 
-    private companion object { const val SERVICE_ID = 4713 }
+    private companion object {
+        const val SERVICE_ID = 4713
+        const val PROBE_MS = 20_000L
+        const val RETRY_MS = 5_000L
+        const val PROBE_TIMEOUT_MS = 6000
+    }
 }

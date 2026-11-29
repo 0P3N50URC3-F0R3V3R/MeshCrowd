@@ -3,13 +3,13 @@
 // Speeds up repeat launches (notably the Android app on mobile networks): static files are answered
 // from the cache at once and refreshed in the background, so code and assets stop depending on the
 // network. API calls, the websocket, federation and private attachments are never touched.
-const CACHE = 'mc-static-v14';
+const CACHE = 'mc-static-v15';
 const MAX_ENTRIES = 700;
 const CACHEABLE = [
   /^\/m\/(?!.*\/api\/)/, /^\/css\//, /^\/js\//, /^\/vendor\//, /^\/lang\//, /^\/assets\//,
   /^\/uploads\/(avatars|servericons|channelicons|roleicons|foldericons|emoji|stickers|sounds)\//,
 ];
-const PRECACHE = ['/m/', '/css/base.css', '/css/auth.css', '/css/chat.css', '/css/modals.css', '/m/css/m.css', '/m/main.js', '/m/boot.js'];
+const PRECACHE = ['/m/', '/css/base.css', '/css/auth.css', '/css/chat.css', '/css/modals.css', '/css/sites.css', '/m/css/m.css', '/m/main.js', '/m/boot.js'];
 
 function cacheable(url) {
   return url.origin === self.location.origin && CACHEABLE.some((re) => re.test(url.pathname));
