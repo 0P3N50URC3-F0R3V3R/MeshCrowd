@@ -47,6 +47,14 @@
   .badge.open { color: #23a55a; } .badge.invite { color: #f0b232; } .badge.closed { color: #f23f43; }
   .toggle { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; text-transform: none; font-weight: 400; color: #dbdee1; margin: 0; }
   .toggle input { margin-top: 3px; }
+  .toggle input {
+    appearance: none; display: inline-grid; place-content: center; flex: none; width: 18px; height: 18px; padding: 0;
+    background: #1e1f22; border: 2px solid #949ba4; border-radius: 5px; cursor: pointer;
+  }
+  .toggle input::after { content: ""; width: 5px; height: 10px; margin-top: -2px; border: solid #fff; border-width: 0 2px 2px 0; transform: scale(0); }
+  .toggle input:checked { background: #0d9488; border-color: #0d9488; }
+  .toggle input:checked::after { transform: rotate(45deg) scale(1); }
+  .toggle input:focus-visible { outline: 2px solid #2db5a6; outline-offset: 2px; }
   .tracker { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 4px; }
   .tracker code { flex: 1; overflow-wrap: anywhere; color: #b5bac1; }
   .add { display: flex; gap: 8px; margin-top: 8px; }

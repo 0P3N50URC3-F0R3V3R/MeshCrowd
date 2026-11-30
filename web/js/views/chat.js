@@ -1360,12 +1360,13 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
       if (files.length) addFiles(files);
     });
 
-    composerWrap.addEventListener('dragover', (e) => e.preventDefault());
-    composerWrap.addEventListener('drop', (e) => {
+    // composerWrap outlives re-renders: assign, so handlers cannot stack and attach a file twice.
+    composerWrap.ondragover = (e) => e.preventDefault();
+    composerWrap.ondrop = (e) => {
       e.preventDefault();
       const files = [...(e.dataTransfer?.files || [])];
       if (files.length) addFiles(files);
-    });
+    };
 
     renderUploadTray();
     autoGrow(input);

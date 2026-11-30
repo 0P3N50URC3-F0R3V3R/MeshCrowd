@@ -2,6 +2,17 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-11-30
+#### Javítva
+- Az üzenetmezőre húzott fájl kétszer vagy többször is csatolódhatott, leginkább a privát üzeneteknél. Az asztali és webes csevegést érintette, a párosított szerverekről megosztott csatornákat is.
+- Android és mobilweb: a Szerverek fül mostantól az utoljára megnyitott szerveren nyílik meg, az alkalmazás bezárása után is. Az Oldalakat nem jegyzi meg; egy Oldal megtekintése után az utolsó csevegőszerver jön vissza.
+- Az Oldalak már nem számítanak közös szervernek a profilokon, és a „Meghívás szerverre” menü sem kínálja fel őket.
+
+#### Módosítva
+- A jelölőnégyzetek és választógombok új stílust kaptak a webes, a mobil- és a PC-s kliensben, a PC-s csatlakozási képernyőn is.
+
+A szerver/web telepítése és a szerver újraindítása szükséges. Új APK nem kell. A PC-s csatlakozási képernyő új jelölőnégyzetéhez új PC alkalmazások kellenek.
+
 ### 2026-11-29
 #### Biztonság
 - Csak a „Bármely szerver kezelése” jogosultsággal rendelkező oldaladminisztrátorok (a tulajdonos, és akinek a tulajdonos megadja) állíthatják be, hogy egy szerver automatikusan felvegyen minden új fiókot. Eddig ezt bármely felhasználó megtehette nyilvános szerver létrehozásakor vagy a beállításaiban. A többiek elől az opció mostantól rejtve van. Ahol már be van kapcsolva, ott megmarad; a szerver kezelői kikapcsolhatják. A szerver/web telepítése és a szerver újraindítása szükséges; új APK vagy asztali kliens nem.

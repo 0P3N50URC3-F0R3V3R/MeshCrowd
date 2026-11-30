@@ -389,7 +389,8 @@ router.get('/:id', requireAuth, (req, res) => {
     shaped.mutualServers = db.prepare(
       `SELECT s.id, s.name, s.icon_path FROM servers s
         JOIN server_members mine ON mine.server_id = s.id AND mine.user_id = ?
-        JOIN server_members theirs ON theirs.server_id = s.id AND theirs.user_id = ?`
+        JOIN server_members theirs ON theirs.server_id = s.id AND theirs.user_id = ?
+        WHERE s.kind != 'site'`
     ).all(req.user.id, user.id);
     shaped.mutualFriends = db.prepare(
       `SELECT u.* FROM users u WHERE u.id != ? AND u.id != ?

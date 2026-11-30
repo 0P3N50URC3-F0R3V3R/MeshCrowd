@@ -325,12 +325,12 @@ export function mountRemoteServer({ sidebarEl, mainEl }, view) {
       const files = [...(e.clipboardData?.files || [])];
       if (files.length) addFiles(files);
     });
-    wrap.addEventListener('dragover', (e) => e.preventDefault());
-    wrap.addEventListener('drop', (e) => {
+    wrap.ondragover = (e) => e.preventDefault();
+    wrap.ondrop = (e) => {
       e.preventDefault();
       const files = [...(e.dataTransfer?.files || [])];
       if (files.length) addFiles(files);
-    });
+    };
     wrap.querySelector('#r-attach').addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', () => { addFiles([...fileInput.files]); fileInput.value = ''; });
     wrap.querySelector('#r-send').addEventListener('click', () => send(input));

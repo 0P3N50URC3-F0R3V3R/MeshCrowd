@@ -123,7 +123,7 @@ export function confirmRemoveFriend(user) {
 }
 
 export function inviteSubmenu(user, excludeServerIds = new Set()) {
-  const servers = state.servers.filter((s) => !excludeServerIds.has(s.id));
+  const servers = state.servers.filter((s) => s.kind !== 'site' && !excludeServerIds.has(s.id));
   if (!servers.length) return [{ label: t('userMenu.noServersToInvite'), disabled: true }];
   return servers.map((s) => ({
     label: s.name,

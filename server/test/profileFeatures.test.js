@@ -160,3 +160,16 @@ test('thread unread: other people\'s messages count until the thread is read', a
   assert.equal(unreadThreads(ids.pf_b).length, 0);
   assert.equal((await call('PUT', '/api/read-state/thread/999999', { messageId: 1 }, 'pf_b')).status, 403);
 });
+
+test('sites are not listed as mutual servers', async () => {
+  const mk = (name, kind) => {
+    const id = Number(db.prepare('INSERT INTO servers (name, owner_id, invite_code, kind) VALUES (?, ?, ?, ?)').run(name, ids.pf_a, `pf-mutual-${kind}`, kind).lastInsertRowid);
+    for (const u of [ids.pf_a, ids.pf_b]) db.prepare('INSERT INTO server_members (server_id, user_id) VALUES (?, ?)').run(id, u);
+    return id;
+  };
+  const chat = mk('Mutual chat', 'chat');
+  const site = mk('Mutual site', 'site');
+  const listed = (await call('GET', `/api/users/${ids.pf_b}`, null, 'pf_a')).body.user.mutualServers.map((s) => s.id);
+  assert.ok(listed.includes(chat));
+  assert.equal(listed.includes(site), false);
+});

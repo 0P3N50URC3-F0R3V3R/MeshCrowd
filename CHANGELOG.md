@@ -2,6 +2,17 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-11-30
+#### Fixed
+- Dropping a file on the message box could attach it two or more times, most visibly in DMs. This affected the desktop and web chat, including channels shared from paired servers.
+- Android and phone web: the Servers tab now reopens on the last server you had open, also after closing the app. Sites are not remembered; after viewing one, the last chat server comes back.
+- Sites no longer count as mutual servers on profiles, and are no longer offered in "Invite to server".
+
+#### Changed
+- Checkboxes and radio buttons have a new style in the web, phone and PC clients, including the PC connect screen.
+
+Needs the server/web deploy and a server restart. No new APK. The styled checkbox on the PC connect screen needs new PC apps.
+
 ### 2026-11-29
 #### Security
 - Only site staff with the "Manage any server" permission (the owner, and anyone the owner grants it to) can make a server add every new account automatically. Before, any user could do this when creating a public server or in its settings. The option is now hidden from everyone else. Servers that already have it on keep it; their managers can turn it off. Needs the server/web deploy and a server restart; no new APK or desktop client.

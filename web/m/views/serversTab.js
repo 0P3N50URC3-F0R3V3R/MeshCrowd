@@ -42,7 +42,8 @@ export async function copyText(text) {
 const screeningShown = new Set(); // servers whose rules prompt was already offered this session
 
 export function mountServersTab(host) {
-  let sid = phoneServers().some((s) => s.id === state.lastServerId) ? state.lastServerId : (phoneServers()[0]?.id ?? null);
+  const wanted = state.lastServerId ?? Number(getPref('lastServer', 0));
+  let sid = phoneServers().some((s) => s.id === wanted) ? wanted : (phoneServers()[0]?.id ?? null);
   let destroyed = false;
   host.innerHTML = '<div class="m-servers"><div class="m-rail" id="m-rail"></div><div class="m-chanpane" id="m-chanpane"></div></div>';
   const rail = host.querySelector('#m-rail');
@@ -65,6 +66,7 @@ export function mountServersTab(host) {
     const server = phoneServers().find((s) => s.id === sid);
     if (!server) { pane.innerHTML = `<div class="m-empty">${t('m.noServers')}</div>`; return; }
     state.lastServerId = sid;
+    if (server.kind !== 'site') setPref('lastServer', sid);
     pane.innerHTML = `<div class="m-header"><button class="m-icon-btn" id="m-rail-toggle" aria-label="${t('m.toggleServerList')}">${icons.menu(20)}</button><h1>${escapeHtml(server.name)}</h1>
       <button class="m-icon-btn" id="m-srv-search" aria-label="${t('m.searchAction')}">${icons.search(20)}</button>
       <button class="m-icon-btn" id="m-srv-menu" aria-label="${t('m.notifLevel')}">${icons.chevronDown(20)}</button></div>
