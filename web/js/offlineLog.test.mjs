@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyLog, heartbeat, connected, wasOffline, GRACE_MS, KEEP_MS } from './offlineLog.mjs';
+import { emptyLog, heartbeat, connected, returned, wasOffline,GRACE_MS, KEEP_MS } from './offlineLog.mjs';
 
 test('first ever connect records no window', () => {
   assert.deepEqual(connected(emptyLog(), 1000), { alive: 1000, windows: [] });
@@ -15,6 +15,12 @@ test('a reconnect after a long gap records the offline window', () => {
 test('a short blip is not offline', () => {
   const log = connected(heartbeat(emptyLog(), 5000), 5000 + GRACE_MS);
   assert.deepEqual(log.windows, []);
+});
+
+test('time spent in the background is a window however short', () => {
+  const log = returned(heartbeat(emptyLog(), 5000), 7000);
+  assert.deepEqual(log.windows, [[5000, 7000]]);
+  assert.equal(log.alive, 7000);
 });
 
 test('wasOffline is true only inside a window', () => {

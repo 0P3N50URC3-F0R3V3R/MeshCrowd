@@ -12,7 +12,16 @@ export function heartbeat(log, now) {
 
 // A gap shorter than GRACE_MS is a reconnect blip, not being offline.
 export function connected(log, now) {
-  const windows = log.alive && now - log.alive > GRACE_MS ? [...log.windows, [log.alive, now]] : log.windows;
+  return close(log, now, GRACE_MS);
+}
+
+// Back from the background: nothing was seen meanwhile, so even a short absence counts.
+export function returned(log, now) {
+  return close(log, now, 0);
+}
+
+function close(log, now, grace) {
+  const windows = log.alive && now - log.alive > grace ? [...log.windows, [log.alive, now]] : log.windows;
   return { alive: now, windows: windows.filter(([, to]) => now - to < KEEP_MS).slice(-MAX_WINDOWS) };
 }
 

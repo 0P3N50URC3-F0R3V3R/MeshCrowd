@@ -121,6 +121,11 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   let pinBottom = false;
   const releasePin = () => { pinBottom = false; };
   for (const ev of ['wheel', 'touchstart', 'mousedown', 'keydown']) scrollEl.addEventListener(ev, releasePin, { passive: true });
+  // The app's own scrolling must not count as the user reaching the end of the new messages.
+  let userScrolled = false;
+  for (const ev of ['wheel', 'touchmove', 'keydown']) scrollEl.addEventListener(ev, () => { userScrolled = true; }, { passive: true });
+  // A press on the scroll container itself is the scrollbar.
+  scrollEl.addEventListener('mousedown', (e) => { if (e.target === scrollEl) userScrolled = true; });
   const pinObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (pinBottom) scrollEl.scrollTop = scrollEl.scrollHeight; }) : null;
   pinObserver?.observe(listEl);
   function pinToBottomBriefly() {
@@ -293,12 +298,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
           (anchor || listEl.lastElementChild)?.scrollIntoView({ block: 'start' });
         } else { scrollToBottom(); pinToBottomBriefly(); }
         paintJumpLatest();
-        // Short backlog: everything is already (nearly) on screen, so the unread line has been "reached".
-        requestAnimationFrame(() => {
-          if (isNearBottom() && !hasNewer && listEl.querySelector('.unread-divider')) {
-            bannerDismissed = true; unreadAfterId = 0; renderKeepingPosition();
-          }
-        });
+        userScrolled = false;
         if (messages.length) markRead(messages[messages.length - 1].id);
       }
     } catch (err) {
@@ -329,7 +329,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     if (scrollEl.scrollTop < 80) maybeLoadMore();
     else if (isNearBottom()) {
       maybeLoadNewer();
-      if (!hasNewer && !loading && listEl.querySelector('.unread-divider')) { bannerDismissed = true; unreadAfterId = 0; renderKeepingPosition(); }
+      if (userScrolled && !hasNewer && !loading && listEl.querySelector('.unread-divider')) { bannerDismissed = true; unreadAfterId = 0; renderKeepingPosition(); }
     }
   }
 

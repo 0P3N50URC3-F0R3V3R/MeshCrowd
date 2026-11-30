@@ -4,6 +4,8 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 
 ### 2026-11-30
 #### Fixed
+- Android and phone web: no red "new messages" line for messages that arrived while the app was in the background. The app stays connected there, so it counted as online; a hidden app now counts as offline, including a conversation that was left open.
+- All clients: the red "new messages" line could disappear the moment the conversation opened, because the app's own scrolling counted as reading to the end. It now stays until you scroll to the bottom yourself or leave the conversation.
 - Dropping a file on the message box could attach it two or more times, most visibly in DMs. This affected the desktop and web chat, including channels shared from paired servers.
 - Android and phone web: the Servers tab now reopens on the last server you had open, also after closing the app. Sites are not remembered; after viewing one, the last chat server comes back.
 - Sites no longer count as mutual servers on profiles, and are no longer offered in "Invite to server".

@@ -60,8 +60,10 @@ export function mountChat(el, params) {
   // Only messages already there when the chat opened can get the line; later arrivals are seen live.
   let unreadUpTo = 0;
   let unreadUpToSet = false;
-  const offlineAtOpen = offlineWindows();
+  let offlineAtOpen = offlineWindows();
   const unreadOk = (m) => unreadEligible({ upToId: unreadUpTo, always: prefs.unreadAlways === 'on', windows: offlineAtOpen })(m);
+  // The app's own scrolling must not count as the user reaching the end of the new messages.
+  let userScrolled = false;
   let firstLoad = true;
   let messages = [];
   const deleted = new Set(); // ids deleted over the websocket, so a racing create cannot bring them back
@@ -207,6 +209,7 @@ export function mountChat(el, params) {
     const anchorAt = anchorIndex(at, prefs.unreadContext);
     const node = anchorAt === at ? msgsEl.querySelector('.m-unread-divider') : msgsEl.querySelector(`[data-id="${messages[anchorAt].id}"]`);
     if (!node) return false;
+    userScrolled = false;
     node.scrollIntoView({ block: 'start' });
     follow = null;
     // Short chats can't scroll that far — then the bottom is already in view and counts as read.
@@ -221,6 +224,7 @@ export function mountChat(el, params) {
   let follow = null;
   const scrollBottom = () => { msgsEl.scrollTop = msgsEl.scrollHeight; stickToBottom = true; jumpEl.hidden = true; follow = 'bottom'; };
   for (const ev of ['touchstart', 'wheel']) msgsEl.addEventListener(ev, () => { follow = null; }, { passive: true });
+  for (const ev of ['touchmove', 'wheel']) msgsEl.addEventListener(ev, () => { userScrolled = true; }, { passive: true });
   const refollow = () => {
     if (follow === 'bottom') { if (isLatest) scrollBottom(); } else if (follow !== null) msgsEl.querySelector(`[data-id="${follow}"]`)?.scrollIntoView({ block: 'center' });
   };
@@ -325,7 +329,7 @@ export function mountChat(el, params) {
     stickToBottom = nearBottom && isLatest;
     jumpEl.hidden = nearBottom && isLatest;
     if (nearBottom) markReadSoon();
-    if (nearBottom && isLatest && msgsEl.querySelector('.m-unread-divider')) { bannerDismissed = true; unreadAfterId = 0; paint({ anchor: true }); }
+    if (userScrolled && nearBottom && isLatest && msgsEl.querySelector('.m-unread-divider')) { bannerDismissed = true; unreadAfterId = 0; paint({ anchor: true }); }
     if (msgsEl.scrollTop < 120) loadOlder();
     else if (nearBottom && !isLatest) loadNewer();
   });
@@ -413,7 +417,22 @@ export function mountChat(el, params) {
     if (stickToBottom) scrollBottom();
   });
   offs.push(bus.on('state:connection', (ok) => { if (ok) refetchLatest(); }));
-  offs.push(bus.on('m:resume', refetchLatest));
+  // A chat left open while the app was in the background gets the line for what arrived meanwhile.
+  offs.push(bus.on('m:resume', () => {
+    const seen = kind === 'thread' || prefs.unreadLine === 'off' ? 0 : (state.readState.get(scopeKey) || 0);
+    refetchLatest();
+    enqueue(async () => {
+      if (destroyed || !isLatest || !messages.length) return;
+      const upToId = messages[messages.length - 1].id;
+      const windows = offlineWindows();
+      const eligible = unreadEligible({ upToId, always: prefs.unreadAlways === 'on', windows });
+      if (firstUnreadIndex(messages, seen, (m) => m.author.id === state.me.id, eligible) < 0) return;
+      unreadAfterId = seen; unreadUpTo = upToId; offlineAtOpen = windows; bannerDismissed = false;
+      paint();
+      if (!scrollToFirstUnread()) scrollBottom();
+      markReadSoon();
+    });
+  }));
   function paintTyping() {
     const now = Date.now();
     const names = [...typing].filter(([, until]) => until > now).map(([id]) => getKnownUser(id)).filter(Boolean).map((u) => nameFor(u));
