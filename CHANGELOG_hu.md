@@ -4,6 +4,8 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 
 ### 2026-11-30
 #### Javítva
+- Android és mobilweb: nem jelent meg a piros „új üzenetek” vonal azoknál az üzeneteknél, amelyek akkor érkeztek, amikor az alkalmazás a háttérben volt. Az alkalmazás ilyenkor is kapcsolatban marad, ezért online-nak számított; a rejtett alkalmazás mostantól offline-nak számít, a nyitva hagyott beszélgetésben is.
+- Minden kliens: a piros „új üzenetek” vonal a beszélgetés megnyitásakor azonnal eltűnhetett, mert az alkalmazás saját görgetése olvasásnak számított. Mostantól megmarad, amíg te magad le nem görgetsz az aljára, vagy el nem hagyod a beszélgetést.
 - Az üzenetmezőre húzott fájl kétszer vagy többször is csatolódhatott, leginkább a privát üzeneteknél. Az asztali és webes csevegést érintette, a párosított szerverekről megosztott csatornákat is.
 - Android és mobilweb: a Szerverek fül mostantól az utoljára megnyitott szerveren nyílik meg, az alkalmazás bezárása után is. Az Oldalakat nem jegyzi meg; egy Oldal megtekintése után az utolsó csevegőszerver jön vissza.
 - Az Oldalak már nem számítanak közös szervernek a profilokon, és a „Meghívás szerverre” menü sem kínálja fel őket.

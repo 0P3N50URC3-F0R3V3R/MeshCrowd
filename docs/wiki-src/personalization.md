@@ -46,9 +46,10 @@ Under **Settings, Appearance** choose what the app shows at start: the Home scre
 
 ## Unread messages
 
-When you open a channel or DM that has messages you have not read, a red line with the date and a **New** badge marks the first unread message, and the view jumps there instead of to the bottom. The line stays while the chat is open and is gone the next time you open it. Four settings under **Settings, Appearance** tune it:
+When you open a channel or DM that has messages which arrived while this device was offline, a red line with the date and a **New** badge marks the first unread message, and the view jumps there instead of to the bottom. On a phone, the time the app spends in the background counts as offline, and a chat you left open gets the line when you come back. The line stays until you scroll to the bottom yourself or leave the chat, and is gone the next time you open it. Five settings under **Settings, Appearance** tune it:
 
 - **The "new messages" line**: show or hide it.
+- **Always show the new-messages line**: only for messages that arrived while you were offline (the default), or for any unread messages.
 - **When opening a chat with unread messages**: jump to the first unread message, or stay at the latest one.
 - **Messages shown above the line** (0 to 50): how much context stays visible above the first unread message when you jump.
 - **Messages loaded when opening a chat** (20 to 100): how many of the latest messages are fetched. If more messages than that are unread, the line sits at the top of the loaded page and you scroll up for the rest.

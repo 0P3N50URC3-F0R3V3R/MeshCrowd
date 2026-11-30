@@ -46,9 +46,10 @@ A **Beállítások, Megjelenés** alatt választhatod, mit mutasson az alkalmaz�
 
 ## Olvasatlan üzenetek
 
-Ha olyan csatornát vagy privát beszélgetést nyitsz meg, amelyben olvasatlan üzenetek vannak, egy piros vonal a dátummal és egy **Új** jelvénnyel jelöli az első olvasatlan üzenetet, és a nézet az aljára helyett oda ugrik. A vonal addig marad, amíg a csevegés nyitva van, és legközelebb már nem jelenik meg. Négy beállítás finomhangolja a **Beállítások, Megjelenés** alatt:
+Ha olyan csatornát vagy privát beszélgetést nyitsz meg, amelyben az eszköz offline ideje alatt érkezett üzenetek vannak, egy piros vonal a dátummal és egy **Új** jelvénnyel jelöli az első olvasatlan üzenetet, és a nézet az aljára helyett oda ugrik. Telefonon az az idő, amíg az alkalmazás a háttérben van, offline-nak számít, és a nyitva hagyott csevegés is megkapja a vonalat, amikor visszatérsz. A vonal addig marad, amíg te magad le nem görgetsz az aljára, vagy el nem hagyod a csevegést, és legközelebb már nem jelenik meg. Öt beállítás finomhangolja a **Beállítások, Megjelenés** alatt:
 
 - **Az „új üzenetek” vonal**: megjelenítés vagy elrejtés.
+- **Az új üzenetek vonalának mindig megjelenítése**: csak az offline állapotomban érkezett üzeneteknél (ez az alapérték), vagy minden olvasatlan üzenetnél.
 - **Olvasatlan üzenetekkel rendelkező csevegés megnyitásakor**: ugrás az első olvasatlan üzenethez, vagy maradás a legutóbbinál.
 - **A vonal fölött látható üzenetek** (0-tól 50-ig): mennyi környezet marad látható az első olvasatlan üzenet fölött az ugrásnál.
 - **Megnyitáskor betöltött üzenetek** (20-tól 100-ig): hány legutóbbi üzenetet tölt be. Ha ennél több az olvasatlan, a vonal a betöltött oldal tetején jelenik meg, a többihez felfelé görgetsz.
