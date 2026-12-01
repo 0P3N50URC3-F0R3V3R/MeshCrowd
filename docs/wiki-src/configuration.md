@@ -63,6 +63,20 @@ A Passport proof is signed for the server's origin, and the server only accepts 
 
 So a LAN or domain setup must set `publicHost` to the address users type, or list the exact origin (scheme, host and port, no path) in `passportOrigins`.
 
+## Changing the server address
+
+The address is the scheme, host name and port together. Moving from `http` to `https`, to another domain or to another port all count as a change.
+
+::: warn Existing Personal Notes will not open at the new address
+Notes and their attachments are encrypted so that they only open at the address they were saved under. At the new address they show as undecryptable. Signing in again or clearing the cache does **not** bring them back. Before the change, tell everyone to copy the text of their notes and download the attachments, then save them again afterwards.
+:::
+
+1. Warn your users, and give them time to save their notes elsewhere.
+2. Set `publicHost` to the new address, or add the new origin to `passportOrigins` (see [Passport origins](#passport-origins)).
+3. After the change, every user has to start clean: sign out, clear the cache and site data of the browser or app, connect to the new address and sign in again.
+
+Do not delete notes that show as undecryptable if you may still need them. They are unchanged on the server, and they open again if the server is reached at the old address.
+
 ## STUN and TURN
 
 Chat and call signaling always go through your MeshCrowd server. Only the audio and video between people needs STUN or TURN, and only when two of them cannot reach each other directly. On one network calls just work. Across routers and NAT a **STUN** server tells each browser its public address, and behind strict NAT a **TURN** relay carries the media.

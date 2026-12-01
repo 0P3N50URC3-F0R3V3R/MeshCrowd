@@ -101,6 +101,8 @@ Nyisd meg a csatorna beállításait, és engedélyezz vagy tiltsz jogosultságo
 
 A **Jegyzet** csatorna minden tagnak privát jegyzetfüzetet ad a szerveren belül, szöveggel és jegyzetenként legfeljebb öt melléklettel. Minden a böngészőben, az Útleveledből származtatott kulccsal titkosított, így az adatbázis és az adminok nem tudják elolvasni. Az adminok csak egy dátumnál régebbi jegyzeteket törölhetnek. A jegyzetek nem kereshetők, nem továbbíthatók és nem alakíthatók más csatornatípussá, az Útlevél elvesztése pedig a jegyzetek elvesztését jelenti. A jegyzet [ellenőrzőlistát](messaging.html) is tartalmazhat, amely a titkosított jegyzeten belül tárolódik. A jegyzetek szövege kijelölhető és másolható, és bármely üzenetre jobb kattintva a **Mentés a Jegyzetekbe** is elérhető (asztali gépen). Nagy fájl csatolásakor titkosítási lépés, majd feltöltési folyamatjelző látszik a piszkozatban; a Mentés megvárja a feltöltés végét.
 
+A jegyzetek a szerver címéhez is kötődnek. Mielőtt a szervert másik domainre vagy portra költözteted, olvasd el: [A szerver címének megváltoztatása](configuration.html#a-szerver-c-m-nek-megv-ltoztat-sa).
+
 ![Kattints jobb gombbal egy üzenetre, és válaszd a Mentés a jegyzetekbe parancsot](../assets/img/msg-menu-notes.jpg)
 
 ### A jegyzetek tárhelykorlátja

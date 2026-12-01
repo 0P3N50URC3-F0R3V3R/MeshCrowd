@@ -101,6 +101,8 @@ Open a channel's settings to allow or deny permissions for a role or a single me
 
 A **Notes** channel gives every member a private notebook inside the server, with text and up to five attachments per note. Everything is encrypted in the browser with a key derived from your Passport, so the database and the admins cannot read it. Admins can only delete notes older than a date. Notes cannot be searched, forwarded or converted to another channel type, and losing your Passport means losing your notes. A note can also hold a [checklist](messaging.html), stored inside the encrypted note. Note text can be selected and copied, and right-clicking any message offers **Save to Notes** (desktop). Attaching a large file shows an encrypting step and then an upload progress bar in the draft; Save waits until the upload has finished.
 
+Notes are also tied to the server address. Read [Changing the server address](configuration.html#changing-the-server-address) before you move a server to another domain or port.
+
 ![Right-click a message and choose Save to Notes](../assets/img/msg-menu-notes.jpg)
 
 ### Notes storage limit

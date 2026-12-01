@@ -6,6 +6,9 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 #### Biztonság
 - Android: a szerver gépének másik portjára, vagy a szervercímmel kezdődő hasonló gépnévre mutató hivatkozás az alkalmazáson belül nyílt meg. Mostantól a böngészőben nyílik meg. Android 3.31 szükséges.
 
+#### Dokumentáció
+- Wiki: új „A szerver címének megváltoztatása” szakasz. A régi címen mentett személyes jegyzetek az új domainen, sémán vagy porton nem nyílnak meg, újbóli bejelentkezés után sem.
+
 #### Javítva
 - Személyes jegyzetek: fájlokat nem lehetett jegyzetcsatornára húzni. A ráejtett fájlok most a jegyzethez csatolódnak, a csatolás gombbal azonos korlátokkal. Szerver/web telepítés szükséges.
 - Android: egy Site új lapon nyíló hivatkozása az egész alkalmazást egy navigáció nélküli oldalra cserélte. A saját szerver Site-oldalaira mutató hivatkozások most a Site nézetben, az eszköztár alatt nyílnak meg. Szerver/web telepítés szükséges.

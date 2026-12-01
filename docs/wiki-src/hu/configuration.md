@@ -63,6 +63,20 @@ Az Útlevél-igazolást a szerver eredetére írják alá, és a szerver csak ol
 
 Egy LAN-os vagy domainnel működő beállításban tehát a `publicHost` értékét arra a címre kell állítani, amit a felhasználók begépelnek, vagy a pontos eredetet (séma, hoszt és port, útvonal nélkül) fel kell venni a `passportOrigins` közé.
 
+## A szerver címének megváltoztatása
+
+A cím a séma, a gépnév és a port együtt. A `http`-ről `https`-re váltás, az új domain és az új port is címváltozásnak számít.
+
+::: warn A meglévő személyes jegyzetek nem nyílnak meg az új címen
+A jegyzetek és mellékleteik úgy vannak titkosítva, hogy csak azon a címen nyílnak meg, amelyen mentették őket. Az új címen visszafejthetetlenként jelennek meg. Az újbóli bejelentkezés és a gyorsítótár törlése **nem** hozza vissza őket. A váltás előtt szólj mindenkinek, hogy másolja ki a jegyzetei szövegét és töltse le a mellékleteket, majd utána mentse el őket újra.
+:::
+
+1. Figyelmeztesd a felhasználókat, és adj nekik időt a jegyzeteik máshová mentésére.
+2. Állítsd a `publicHost` értékét az új címre, vagy vedd fel az új eredetet a `passportOrigins` közé (lásd: [Útlevél-eredetek](#tlev-l-eredetek)).
+3. A váltás után minden felhasználónak tisztán kell indulnia: jelentkezzen ki, törölje a böngésző vagy az alkalmazás gyorsítótárát és webhelyadatait, csatlakozzon az új címhez, és jelentkezzen be újra.
+
+Ne töröld a visszafejthetetlenként megjelenő jegyzeteket, ha még szükséged lehet rájuk. A szerveren változatlanul megvannak, és újra megnyílnak, ha a szervert a régi címen éred el.
+
 ## STUN és TURN
 
 A csevegés és a hívások jelzései mindig a MeshCrowd szerveren mennek át. Csak az emberek közötti hang és videó igényel STUN-t vagy TURN-t, és csak akkor, ha ketten nem érik el közvetlenül egymást. Egy hálózaton a hívás magától működik. Routereken és NAT-on át a **STUN**-szerver megmondja a böngészőnek a nyilvános címét, szigorú NAT mögött pedig egy **TURN**-átjátszó viszi a médiát.

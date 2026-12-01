@@ -6,6 +6,9 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 #### Security
 - Android: a link to another port on your server's host, or to a look-alike host name that starts with your server address, opened inside the app. It now opens in the browser. Needs Android 3.31.
 
+#### Documentation
+- Wiki: new "Changing the server address" section. Personal Notes saved under the old address do not open at a new domain, scheme or port, also not after signing in again.
+
 #### Fixed
 - Android: a Site link that opens a new tab replaced the whole app with a page that had no navigation. Links to Site pages on your server now open inside the Site view, below its toolbar. Needs the server/web deploy.
 - Personal Notes: files could not be dragged and dropped onto a notes channel. Dropped files are now attached to the note, with the same limits as the attach button. Needs the server/web deploy.
