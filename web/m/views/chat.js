@@ -10,7 +10,7 @@ import { nav } from '../router.js';
 import { ensureServerDetail } from '../data.js';
 import { handleError } from '../lib/errors.js';
 import { onLongPress } from '../lib/longPress.js';
-import { getPref, setPref } from '../lib/prefs.js';
+import { getPref } from '../lib/prefs.js';
 import { readMessages, writeMessages, deleteMessages } from '../lib/stateCache.js';
 import { androidBridge } from '../lib/androidBridge.js';
 import { mergeMessages, applyUpdate, applyDelete, reconcileLatest, dropMatchingPending, windowReachesLatest } from '../lib/messageList.mjs';
@@ -108,8 +108,6 @@ export function mountChat(el, params) {
   const msgsEl = el.querySelector('#m-msgs');
   wireVoicePlayers(msgsEl);
   if (androidBridge() && getPref('chatStyle', 'plain') === 'bubbles') msgsEl.classList.add('m-bubbles');
-  const lastChat = { kind, serverId: params.serverId, channelId: params.channelId, threadId: params.threadId, dmId: params.dmId };
-  setPref('lastChat', JSON.stringify(lastChat));
   const jumpEl = el.querySelector('#m-jump');
   const unreadBannerEl = el.querySelector('#m-unread-banner');
   el.querySelector('#m-back').addEventListener('click', () => nav.back());

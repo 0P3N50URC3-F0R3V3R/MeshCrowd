@@ -32,6 +32,7 @@ stack.subscribe(({ kind, top, depth }) => {
 
 export const nav = {
   depth: () => stack.depth(),
+  onChange: (fn) => stack.subscribe(() => fn(stack.all())),
   push(name, params = {}) {
     closeTopSheet();
     stack.push({ name, params });

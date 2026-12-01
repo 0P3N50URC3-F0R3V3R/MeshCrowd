@@ -1007,7 +1007,11 @@ export function openUserSettings(initialTab = 'account') {
         const value = e.target.value;
         const prev = landingView;
         landingView = value;
-        try { await api.setUiPrefs({ landingView: value }); }
+        try {
+          await api.setUiPrefs({ landingView: value });
+          if (state.uiPrefs) state.uiPrefs.landingView = value;
+          bus.emit('ui:landingView', value);
+        }
         catch (err) { landingView = prev; e.target.value = prev; toast(apiErrorMessage(err), { type: 'error' }); }
       });
       inner.querySelector('#f-friends-tab')?.addEventListener('change', async (e) => {

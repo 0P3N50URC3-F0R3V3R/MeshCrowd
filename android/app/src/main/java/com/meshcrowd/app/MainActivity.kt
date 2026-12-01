@@ -109,7 +109,9 @@ class MainActivity : AppCompatActivity() {
                 if (offlineShown) { moveTaskToBack(true); return }
                 // The page owns its own back stack (sheets, screens); it answers whether it used the press.
                 webView.evaluateJavascript("(function(){return window.__mcBack ? window.__mcBack() : false;})()") { handled ->
-                    if (handled != "true") moveTaskToBack(true)
+                    if (handled == "true") return@evaluateJavascript
+                    // A page outside the phone UI (a Site or file link) has no way back of its own.
+                    if (strayPage()) loadApp(null) else moveTaskToBack(true)
                 }
             }
         })
@@ -118,6 +120,12 @@ class MainActivity : AppCompatActivity() {
         val sameServer = invite != null && InviteLink.sameServer(invite, settings.origin)
         loadApp(intent?.getStringExtra(NotificationHelper.EXTRA_DEEP_LINK) ?: if (sameServer) InviteLink.hash(invite!!) else null)
         if (invite != null && !sameServer) confirmSwitchServer(invite)
+    }
+
+    private fun strayPage(): Boolean {
+        val url = webView.url ?: return false
+        val origin = settings.origin ?: return false
+        return ServerUrl.sameOrigin(url, origin) && Uri.parse(url).path?.startsWith("/m/") != true
     }
 
     private fun isShare(intent: Intent?) = intent?.action == Intent.ACTION_SEND || intent?.action == Intent.ACTION_SEND_MULTIPLE
@@ -392,7 +400,7 @@ class MainActivity : AppCompatActivity() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url
             val origin = settings.origin ?: return false
-            val sameOrigin = url.toString().startsWith(origin)
+            val sameOrigin = ServerUrl.sameOrigin(url.toString(), origin)
             if (sameOrigin || url.scheme == "file" || url.scheme == "blob") return false
             if (url.scheme == "http" || url.scheme == "https" || url.scheme == "mailto" || url.scheme == "tel") {
                 try { startActivity(Intent(Intent.ACTION_VIEW, url)) } catch (_: Exception) { /* no app to handle it */ }

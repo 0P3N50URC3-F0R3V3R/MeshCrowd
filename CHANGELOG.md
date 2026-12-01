@@ -2,6 +2,15 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-01
+#### Security
+- Android: a link to another port on your server's host, or to a look-alike host name that starts with your server address, opened inside the app. It now opens in the browser. Needs Android 3.31.
+
+#### Fixed
+- Android: a Site link that opens a new tab replaced the whole app with a page that had no navigation. Links to Site pages on your server now open inside the Site view, below its toolbar. Needs the server/web deploy.
+- Android: Back on any other page that replaced the app now returns to MeshCrowd. Needs Android 3.31.
+- Android and phone web: the profile setting "Resume where I left off" was ignored, so the app opened on Messages. It now applies until you pick a "Start screen" on the You tab; whichever of the two you changed last wins. Resuming restores the tab you were on and the open chat, forum, notes channel or Site, and no longer reopens a chat you had closed. Calls are not rejoined. Needs the server/web deploy.
+
 ### 2026-11-30
 #### Fixed
 - Android and phone web: no red "new messages" line for messages that arrived while the app was in the background. The app stays connected there, so it counted as online; a hidden app now counts as offline, including a conversation that was left open.

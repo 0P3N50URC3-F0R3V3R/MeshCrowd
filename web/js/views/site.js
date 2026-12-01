@@ -6,6 +6,7 @@ import { escapeHtml, toast, apiErrorMessage } from '../utils.js';
 import { confirmModal } from './modal.js';
 import { openSiteSettings } from './siteSettings.js';
 import { t } from '../i18n.js';
+import { staysInSiteFrame } from '../siteLink.mjs';
 
 export const canEditSite = (server) => server.owner_id === state.me.id || !!state.me.canManageSites;
 
@@ -90,7 +91,10 @@ export function mountSite(container, { server }) {
   function onMessage(e) {
     if (!frame || e.source !== frame.contentWindow) return;
     const d = e.data;
-    if (d && d.type === 'site-open-external' && typeof d.url === 'string') openExternal(d.url);
+    if (!d || d.type !== 'site-open-external' || typeof d.url !== 'string') return;
+    // The Android WebView has no tabs: a new window would replace the whole app.
+    if (window.MeshCrowdAndroid && staysInSiteFrame(d.url, location.origin)) frame.src = d.url;
+    else openExternal(d.url);
   }
   window.addEventListener('message', onMessage);
 

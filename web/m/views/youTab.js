@@ -8,6 +8,7 @@ import { handleError } from '../lib/errors.js';
 import { openEditProfile } from '../lib/editProfile.js';
 import { androidBridge } from '../lib/androidBridge.js';
 import { getPref, setPref } from '../lib/prefs.js';
+import { resolveStartView } from '../lib/startPlace.mjs';
 import { actionSheet, openSheet } from '../components/bottomSheet.js';
 import { openUserSettings } from '../../js/views/userSettings.js';
 import { openBookmarksModal } from '../../js/views/bookmarks.js';
@@ -42,7 +43,7 @@ export function mountYouTab(host) {
       ${row('saved', icons.bookmark(20), t('bookmarks.title'))}
       ${row('scheduled', icons.clock ? icons.clock(20) : icons.bell(20), t('scheduled.listTitle'))}
       ${me.isSiteAdmin ? row('admin', icons.shield(20), t('userSettings.adminPanelNav')) : ''}
-      ${row('startView', icons.home(20), t('m.startView'), t(START_VIEWS.find(([v]) => v === getPref('startView', 'messages'))?.[1] || 'm.tabMessages'))}
+      ${row('startView', icons.home(20), t('m.startView'), t(START_VIEWS.find(([v]) => v === resolveStartView(getPref('startView', null), state.uiPrefs?.landingView))?.[1] || 'm.tabMessages'))}
       ${bridge ? row('chatStyle', icons.messageSquare(20), t('m.chatStyle'), t(getPref('chatStyle', 'plain') === 'bubbles' ? 'm.chatStyleBubbles' : 'm.chatStylePlain')) : ''}
       ${row('notifyGrid', icons.bell(20), t('userSettings.notificationSoundStatusLabel'))}
       ${row('unreadAlways', icons.messageSquare(20), t('userSettings.unreadAlwaysLabel'), t(state.uiPrefs.unreadAlways === 'on' ? 'userSettings.unreadAlwaysOn' : 'userSettings.unreadAlwaysOff'))}

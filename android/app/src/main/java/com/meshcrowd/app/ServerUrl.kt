@@ -21,5 +21,18 @@ object ServerUrl {
         return if (hasScheme) listOf("$scheme://$host$port") else listOf("https://$host$port", "http://$host$port")
     }
 
+    // Only the authority is parsed: paths in real links often hold characters java.net.URI rejects.
+    fun sameOrigin(url: String, origin: String): Boolean {
+        fun key(value: String): String? {
+            val m = Regex("""^(https?)://([^/?#\\]*)""", RegexOption.IGNORE_CASE).find(value) ?: return null
+            val scheme = m.groupValues[1].lowercase()
+            val authority = m.groupValues[2].lowercase()
+            if ('@' in authority) return null
+            return "$scheme://" + authority.removeSuffix(if (scheme == "https") ":443" else ":80")
+        }
+        val a = key(url) ?: return false
+        return a == key(origin)
+    }
+
     fun isCleartext(origin: String) = origin.startsWith("http://", ignoreCase = true)
 }

@@ -8,6 +8,7 @@ export function createNavStack(root) {
   return {
     top: () => stack[stack.length - 1],
     depth: () => stack.length,
+    all: () => [...stack],
     push(screen) { stack.push(screen); emit('push'); },
     pop() { if (stack.length <= 1) return false; stack.pop(); emit('pop'); return true; },
     popTo(depth) { if (depth < 1 || depth >= stack.length) return false; stack.length = depth; emit('pop'); return true; },

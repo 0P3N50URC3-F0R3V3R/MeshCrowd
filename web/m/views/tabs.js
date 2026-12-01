@@ -2,7 +2,8 @@ import { bus } from '../../js/bus.js';
 import { icons } from '../../js/icons.js';
 import { t } from '../../js/i18n.js';
 import { state, isUnread, isChannelMuted, getUnreadDmCount } from '../../js/state.js';
-import { getPref } from '../lib/prefs.js';
+import { getPref, setPref } from '../lib/prefs.js';
+import { resolveStartView } from '../lib/startPlace.mjs';
 import { mountServersTab } from './serversTab.js';
 import { mountMessagesTab } from './messagesTab.js';
 import { mountNotificationsTab } from './notificationsTab.js';
@@ -34,7 +35,8 @@ function badgeFor(id) {
 }
 
 export function mountTabs(el) {
-  const startPref = getPref('startView', 'messages');
+  const choice = resolveStartView(getPref('startView', null), state.uiPrefs?.landingView);
+  const startPref = choice === 'last' ? getPref('lastTab', 'messages') : choice;
   let active = TABS.some((x) => x.id === startPref) ? startPref : 'messages';
   let inner = null;
   el.innerHTML = '<div class="m-tab-body" id="m-tab-body"></div><nav class="m-tabbar" id="m-tabbar"></nav>';
@@ -52,6 +54,7 @@ export function mountTabs(el) {
   function show(id) {
     inner?.destroy?.();
     active = id;
+    setPref('lastTab', id);
     if (id === 'notifications') seenActivity = state.activityFeed.length;
     body.innerHTML = '';
     inner = TABS.find((x) => x.id === id).mount(body) || {};

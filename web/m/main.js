@@ -18,7 +18,8 @@ import { installKeyboardSupport } from './lib/keyboard.js';
 import { mountCallBar } from './components/callBar.js';
 import { initShare } from './components/sharePicker.js';
 import { initCallSession } from './lib/callSession.js';
-import { getPref } from './lib/prefs.js';
+import { getPref, setPref } from './lib/prefs.js';
+import { resolveStartView, restorablePlace, canRestore } from './lib/startPlace.mjs';
 import { installReauthGate } from './lib/reauth.js';
 import './views/index.js';
 
@@ -90,7 +91,14 @@ async function boot() {
   document.getElementById('m-conn').textContent = t('m.offline');
   wireRealtime();
   startAutoAway();
+  const resume = resolveStartView(getPref('startView', null), state.uiPrefs?.landingView) === 'last';
+  let lastPlace = null;
+  try { lastPlace = JSON.parse(getPref('lastPlace', 'null')); } catch { /* stale value */ }
   initRouter(document.getElementById('m-host'));
+  nav.onChange((stack) => {
+    const place = restorablePlace(stack);
+    setPref('lastPlace', place && JSON.stringify(place));
+  });
   initCallSession();
   mountCallBar(document.getElementById('m-callbar'));
   const pushChat = (target) => {
@@ -117,15 +125,20 @@ async function boot() {
     pushChat(target);
   };
   window.addEventListener('hashchange', openLink);
+  const linked = !!(parseInviteHash(location.hash) || parseDeepLink(location.hash));
   openLink();
+  const restore = () => {
+    if (!canRestore(lastPlace, state)) return false;
+    nav.push(lastPlace.name, lastPlace.params);
+    return true;
+  };
+  const pending = !linked && resume && !restore() && !!lastPlace;
+  if (!resume) setPref('lastPlace', null);
   initShare();
-  if (!parseDeepLink(location.hash) && getPref('startView', 'messages') === 'last') {
-    try {
-      const last = JSON.parse(getPref('lastChat', 'null'));
-      if (last && (last.kind !== 'dm' || state.dms.some((d) => d.id === last.dmId))) pushChat(last);
-    } catch { /* stale value */ }
-  }
-  if (revalidating) revalidate(mePromise, dataPromise);
+  if (!revalidating) return;
+  await revalidate(mePromise, dataPromise);
+  // A server or DM first used last session is not in the cached start-up data yet.
+  if (pending && nav.depth() === 1) restore();
 }
 
 function registerServiceWorker() {
@@ -139,6 +152,12 @@ function registerServiceWorker() {
     } catch { /* no secure context, or the certificate is not accepted for workers */ }
   });
 }
+
+// The cached start-up data still holds the old profile choice.
+bus.on('ui:landingView', () => {
+  setPref('startView', null);
+  clearSnapshot();
+});
 
 let reloading = false;
 bus.on('m:unauthorized', async () => {

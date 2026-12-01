@@ -1,10 +1,20 @@
 package com.meshcrowd.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ServerUrlTest {
+    @Test fun sameOriginComparesSchemeHostAndPort() {
+        assertTrue(ServerUrl.sameOrigin("https://chat.example/m/#open=dm:1", "https://chat.example"))
+        assertTrue(ServerUrl.sameOrigin("https://CHAT.example:443/x?q=a b", "https://chat.example"))
+        assertFalse(ServerUrl.sameOrigin("https://chat.example:9000/", "https://chat.example"))
+        assertFalse(ServerUrl.sameOrigin("https://chat.example.evil.test/", "https://chat.example"))
+        assertFalse(ServerUrl.sameOrigin("https://chat.example@evil.test/", "https://chat.example"))
+        assertFalse(ServerUrl.sameOrigin("http://chat.example/", "https://chat.example"))
+    }
+
     @Test fun bareHostTriesHttpsThenHttp() {
         assertEquals(listOf("https://chat.example.com", "http://chat.example.com"), ServerUrl.candidates("chat.example.com"))
     }

@@ -2,6 +2,15 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-01
+#### Biztonság
+- Android: a szerver gépének másik portjára, vagy a szervercímmel kezdődő hasonló gépnévre mutató hivatkozás az alkalmazáson belül nyílt meg. Mostantól a böngészőben nyílik meg. Android 3.31 szükséges.
+
+#### Javítva
+- Android: egy Site új lapon nyíló hivatkozása az egész alkalmazást egy navigáció nélküli oldalra cserélte. A saját szerver Site-oldalaira mutató hivatkozások most a Site nézetben, az eszköztár alatt nyílnak meg. Szerver/web telepítés szükséges.
+- Android: ha más oldal váltja fel az alkalmazást, a Vissza gomb visszahozza a MeshCrowdot. Android 3.31 szükséges.
+- Android és mobil web: az alkalmazás figyelmen kívül hagyta a profil „Folytatás onnan, ahol abbahagytam” beállítását, ezért mindig az Üzenetek lapon indult. A beállítás most érvényes, amíg a Te lapon nem választasz „Kezdőképernyőt”; a kettő közül a később módosított számít. A folytatás visszaállítja az aktív lapot és a nyitva hagyott csevegést, fórumot, jegyzetcsatornát vagy Site-ot, a bezárt csevegést pedig már nem nyitja újra. Hívásba nem lép vissza. Szerver/web telepítés szükséges.
+
 ### 2026-11-30
 #### Javítva
 - Android és mobilweb: nem jelent meg a piros „új üzenetek” vonal azoknál az üzeneteknél, amelyek akkor érkeztek, amikor az alkalmazás a háttérben volt. Az alkalmazás ilyenkor is kapcsolatban marad, ezért online-nak számított; a rejtett alkalmazás mostantól offline-nak számít, a nyitva hagyott beszélgetésben is.
