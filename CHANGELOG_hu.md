@@ -7,6 +7,7 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 - Android: a szerver gépének másik portjára, vagy a szervercímmel kezdődő hasonló gépnévre mutató hivatkozás az alkalmazáson belül nyílt meg. Mostantól a böngészőben nyílik meg. Android 3.31 szükséges.
 
 #### Javítva
+- Személyes jegyzetek: fájlokat nem lehetett jegyzetcsatornára húzni. A ráejtett fájlok most a jegyzethez csatolódnak, a csatolás gombbal azonos korlátokkal. Szerver/web telepítés szükséges.
 - Android: egy Site új lapon nyíló hivatkozása az egész alkalmazást egy navigáció nélküli oldalra cserélte. A saját szerver Site-oldalaira mutató hivatkozások most a Site nézetben, az eszköztár alatt nyílnak meg. Szerver/web telepítés szükséges.
 - Android: ha más oldal váltja fel az alkalmazást, a Vissza gomb visszahozza a MeshCrowdot. Android 3.31 szükséges.
 - Android és mobil web: az alkalmazás figyelmen kívül hagyta a profil „Folytatás onnan, ahol abbahagytam” beállítását, ezért mindig az Üzenetek lapon indult. A beállítás most érvényes, amíg a Te lapon nem választasz „Kezdőképernyőt”; a kettő közül a később módosított számít. A folytatás visszaállítja az aktív lapot és a nyitva hagyott csevegést, fórumot, jegyzetcsatornát vagy Site-ot, a bezárt csevegést pedig már nem nyitja újra. Hívásba nem lép vissza. Szerver/web telepítés szükséges.

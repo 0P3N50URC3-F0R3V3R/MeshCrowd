@@ -8,6 +8,7 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 
 #### Fixed
 - Android: a Site link that opens a new tab replaced the whole app with a page that had no navigation. Links to Site pages on your server now open inside the Site view, below its toolbar. Needs the server/web deploy.
+- Personal Notes: files could not be dragged and dropped onto a notes channel. Dropped files are now attached to the note, with the same limits as the attach button. Needs the server/web deploy.
 - Android: Back on any other page that replaced the app now returns to MeshCrowd. Needs Android 3.31.
 - Android and phone web: the profile setting "Resume where I left off" was ignored, so the app opened on Messages. It now applies until you pick a "Start screen" on the You tab; whichever of the two you changed last wins. Resuming restores the tab you were on and the open chat, forum, notes channel or Site, and no longer reopens a chat you had closed. Calls are not rejoined. Needs the server/web deploy.
 

@@ -316,9 +316,23 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
     renderDraft();
   }
 
-  fileInput.addEventListener('change', async () => {
+  fileInput.addEventListener('change', () => {
     const picked = [...fileInput.files];
     fileInput.value = '';
+    addFiles(picked);
+  });
+
+  // Text drags keep the browser default, so they can still be dropped into the textarea.
+  const viewEl = container.querySelector('.notes-view');
+  const hasFiles = (e) => !!e.dataTransfer?.types?.includes('Files');
+  viewEl.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+  viewEl.addEventListener('drop', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    if (key) addFiles([...e.dataTransfer.files]);
+  });
+
+  async function addFiles(picked) {
     const maxBytes = (state.config.maxUploadMb || 25) * 1024 * 1024;
     for (const file of picked) {
       if (draftFiles.length >= MAX_FILES) { toast(t('notes.tooManyFiles', { count: MAX_FILES }), { type: 'error' }); break; }
@@ -346,7 +360,7 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
         toast(apiErrorMessage(err, t('notes.fileError')), { type: 'error' });
       }
     }
-  });
+  }
   container.querySelector('#notes-attach').addEventListener('click', () => fileInput.click());
   container.querySelector('#notes-checklist').addEventListener('click', () => {
     openChecklistForm({ openPanel: noteOpenPanel, mode: 'local', items: draftChecklist || [], title: draftChecklistTitle, onSave: (items, title) => { draftChecklist = items; draftChecklistTitle = title; renderDraft(); } });
