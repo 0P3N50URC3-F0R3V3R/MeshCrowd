@@ -54,7 +54,7 @@ export function mountServersTab(host) {
   function paintRail() {
     rail.innerHTML = phoneServers().map((s) => `
       <button class="m-rail-item${s.id === sid ? ' active' : ''}" data-sid="${s.id}" aria-label="${escapeHtml(s.name)}">
-        ${serverIconHtml(s, 44)}${serverUnread(s.id) && s.id !== sid ? '<i class="m-rail-dot"></i>' : ''}
+        ${serverIconHtml(s, 44, s.id === sid)}${serverUnread(s.id) && s.id !== sid ? '<i class="m-rail-dot"></i>' : ''}
       </button>`).join('')
       + state.remoteServers.map((r) => `
       <button class="m-rail-item m-rail-remote${r.reachable === false ? ' offline' : ''}" data-remote="${r.peerId}:${r.serverId}" aria-label="${escapeHtml(r.name)}">

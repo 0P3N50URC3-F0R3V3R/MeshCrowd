@@ -31,7 +31,7 @@ export function openSiteSettings(server) {
             <input type="color" class="theme-color-input" id="ss-icon-color" title="${t('serverSettings.iconBackgroundColor')}">
             <button class="btn btn-secondary" id="ss-icon-remove" type="button">${t('sites.settings.iconRemove')}</button>
           </div>
-          <input type="file" id="ss-icon-input" class="hidden" accept="image/png,image/jpeg,image/gif,image/webp">
+          <input type="file" id="ss-icon-input" class="hidden" accept="image/png,image/apng,image/jpeg,image/gif,image/webp">
         </div>
         <div class="field">
           <label>${t('sites.nameLabel')}</label>
@@ -67,7 +67,7 @@ export function openSiteSettings(server) {
       const hasPicture = () => !!pendingFile || (!!server.icon_path && !removeIcon);
       const repaint = () => {
         const preview = { ...server, icon_path: pendingUrl || (removeIcon ? null : server.icon_path), icon_bg: bgOn ? 1 : 0, icon_bg_color: bgColor };
-        body.querySelector('#ss-icon').querySelector('img, span, svg').outerHTML = serverIconHtml(preview, 80);
+        body.querySelector('#ss-icon').querySelector('img, span, svg').outerHTML = serverIconHtml(preview, 80, true);
         bgBox.checked = bgOn;
         colorInput.value = bgColor || '#2b2d31';
         colorInput.style.display = bgOn ? '' : 'none';

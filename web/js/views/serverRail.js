@@ -90,7 +90,7 @@ export function mountServerRail(container) {
       <div class="rail-item ${active ? 'active' : ''} ${unread ? 'unread' : ''} ${insideFolder ? 'in-folder' : ''}"
            data-server="${s.id}" data-name="${escapeHtml(s.name)}" draggable="true">
         <div class="rail-pill"></div>
-        <div class="rail-icon">${serverIconHtml(s, 48)}</div>
+        <div class="rail-icon">${serverIconHtml(s, 48, active)}</div>
       </div>`;
   }
 

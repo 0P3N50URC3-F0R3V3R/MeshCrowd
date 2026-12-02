@@ -496,7 +496,7 @@ router.delete('/:id/welcome-channels/:wcId', requireMember, requirePerm(PERMISSI
   res.json({ ok: true });
 });
 
-const ICON_ALLOWED = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+const ICON_ALLOWED = new Set(['image/png', 'image/apng', 'image/jpeg', 'image/gif', 'image/webp']);
 
 // Shared shape for both server icons and channel icons: same size cap, same allowed mime types,
 // same "<ownerId>-<random>.png" naming — only the destination folder and id source differ.

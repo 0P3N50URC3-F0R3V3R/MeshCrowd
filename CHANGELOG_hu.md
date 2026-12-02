@@ -3,6 +3,15 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-02
+#### Változott
+- Az animált szerverikonok állnak, és csak a megnyitott szervernél, illetve amíg az egér fölöttük van, játszódnak le. A szerver- és Site-beállítások ikonelőnézete továbbra is animál. Szerver/web telepítés szükséges.
+- A videók előnézeti képei mostantól egyenként készülnek, így egy sok videót tartalmazó csatorna megnyitása már nem lassítja le a szervert. Szerver-újraindítás szükséges.
+
+#### Javítva
+- Szerver- és Site-ikonok: az .apng kiterjesztésű fájlt a feltöltés elutasította. Szerver-újraindítás szükséges.
+- Az animált GIF szerverikonok állóképnek számítottak, mert a feltöltések .png néven tárolódnak. Szerver/web telepítés szükséges.
+- A témák nem érték el a bal alsó felhasználói sávot (és a fölötte lévő hívássávot sem); most mindkettő követi az oldalsáv színét és színátmenetét, a név pedig világos témán is olvasható marad. Szerver/web telepítés szükséges.
+
 #### Új
 - Tizenkét új téma a Beállítások > Megjelenés alatt, többségük színátmenettel: Aurora, Ocean Deep, Ember, Rose Dusk, Dusk Horizon, Synthwave, Graphite, Nord Frost, Matrix (fix szélességű betű), Mint Light, Sky Light és Parchment (talpas betű). A szöveg kontrasztját minden előbeállításnál teszt ellenőrzi.
 - A téma külön színátmenetet adhat a szerversávnak és az oldalsávnak (kezdő- és végszín, szög), a háttér-színátmenettől függetlenül. Része az exportált téma CSS-nek. Szerver/web telepítés kell hozzá.

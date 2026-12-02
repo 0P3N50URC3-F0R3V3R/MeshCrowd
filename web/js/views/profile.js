@@ -93,7 +93,7 @@ export async function openProfileModal(userId, { serverId, anchor, asStranger = 
           ${mutualServers.length ? `
             <div class="pp-mutual" title="${escapeHtml(mutualServers.map((s) => s.name).join(', '))}">
               ${icons.users(13)} ${mutualServers.length} ${mutualServers.length === 1 ? t('profile.mutualServerSingular') : t('profile.mutualServerPlural')}
-              <span class="pp-ms-icons">${mutualServers.slice(0, 8).map((s) => `<button type="button" class="pp-ms" data-ms="${s.id}" title="${escapeHtml(s.name)}">${s.icon_path ? `<img src="${escapeHtml(s.icon_path)}" alt="" draggable="false">` : escapeHtml(initials(s.name))}</button>`).join('')}${mutualServers.length > 8 ? `<span class="pp-ms-more">+${mutualServers.length - 8}</span>` : ''}</span>
+              <span class="pp-ms-icons">${mutualServers.slice(0, 8).map((s) => `<button type="button" class="pp-ms" data-ms="${s.id}" title="${escapeHtml(s.name)}">${s.icon_path ? `<img class="anim-hover" src="${escapeHtml(s.icon_path)}" alt="" draggable="false">` : escapeHtml(initials(s.name))}</button>`).join('')}${mutualServers.length > 8 ? `<span class="pp-ms-more">+${mutualServers.length - 8}</span>` : ''}</span>
             </div>` : ''}
           ${user.bio !== undefined ? `<div class="pp-bio">${cardBioHtml(user, restr)}</div>` : ''}
         </div>

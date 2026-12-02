@@ -358,14 +358,14 @@ function buildServerSettings(serverId, opts) {
       <h2>${t('serverSettings.serverOverviewTitle')}</h2>
       <div class="settings-avatar-row">
         <div class="avatar-edit" id="icon-edit" style="border-radius:50%;overflow:hidden;background:var(--bg-active);display:flex;align-items:center;justify-content:center;width:80px;height:80px">
-          ${serverIconHtml(previewIcon(d.server), 80)}
+          ${serverIconHtml(previewIcon(d.server), 80, true)}
           <div class="overlay-hint">${t('serverSettings.changeIconHint')}</div>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px">
           ${d.server.icon_path ? `<label class="checkbox-row"><input type="checkbox" id="f-icon-bg" ${pendingIconBg ? 'checked' : ''}><span>${t('serverSettings.iconBackgroundLabel')}</span></label>` : ''}
           <input type="color" class="theme-color-input" id="f-icon-bg-color" style="${d.server.icon_path && !pendingIconBg ? 'display:none' : ''}" value="${pendingIconBgColor || '#2b2d31'}" title="${t('serverSettings.iconBackgroundColor')}">
         </div>
-        <input type="file" id="icon-input" class="hidden" accept="image/png,image/jpeg,image/gif,image/webp">
+        <input type="file" id="icon-input" class="hidden" accept="image/png,image/apng,image/jpeg,image/gif,image/webp">
         <div style="font-weight:700;font-size:18px">${escapeHtml(d.server.name)}</div>
       </div>
       <div class="field">
@@ -424,14 +424,14 @@ function buildServerSettings(serverId, opts) {
         await api.uploadServerIcon(serverId, file);
         await refresh();
       } catch (err) {
-        box.querySelector('img, span').outerHTML = serverIconHtml(previewIcon(d.server), 80);
+        box.querySelector('img, span').outerHTML = serverIconHtml(previewIcon(d.server), 80, true);
         toast(apiErrorMessage(err, t('serverSettings.couldNotUploadIconError')), { type: 'error' });
       } finally { URL.revokeObjectURL(localUrl); }
     });
 
     const repaintIcon = () => {
       const box = inner.querySelector('#icon-edit');
-      box.querySelector('img, span').outerHTML = serverIconHtml(previewIcon(d.server), 80);
+      box.querySelector('img, span').outerHTML = serverIconHtml(previewIcon(d.server), 80, true);
     };
     inner.querySelector('#f-icon-bg')?.addEventListener('change', (e) => {
       pendingIconBg = e.target.checked;

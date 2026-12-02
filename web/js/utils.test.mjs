@@ -117,3 +117,11 @@ test('mentions are styled only when they resolve', () => {
   assert.equal(renderMessageContent('hi @mara'), 'hi @mara');
   assert.equal(renderMessageContent('hi @mara', { mentionNames: names, remote: true }), 'hi @mara');
 });
+
+test('server icons stay frozen until hovered unless asked to animate', async () => {
+  const { serverIconHtml } = await import('./utils.js');
+  for (const server of [{ icon_path: '/uploads/servericons/a.gif' }, { icon_path: '/uploads/servericons/a.gif', icon_bg: 0 }]) {
+    assert.match(serverIconHtml(server, 48), /class="[^"]*anim-hover/);
+    assert.doesNotMatch(serverIconHtml(server, 48, true), /anim-hover/);
+  }
+});

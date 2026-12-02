@@ -275,7 +275,7 @@ export function avatarHtml(user, size = 40, animate = false) {
   const style = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.4)}px`;
   if (user?.avatarPath) {
     const bgStyle = user.avatarBackground ? `;background:${escapeHtml(user.avatarBgColor || colorForId(user.id))}` : '';
-    return `<img class="avatar${animate ? '' : ' anim-still'}" style="${style}${bgStyle}" src="${escapeHtml(user.avatarPath)}" alt="" draggable="false">`;
+    return `<img class="avatar${animate ? '' : ' anim-hover'}" style="${style}${bgStyle}" src="${escapeHtml(user.avatarPath)}" alt="" draggable="false">`;
   }
   const bg = colorForId(user?.id);
   return `<div class="avatar avatar-fallback" style="${style};background:${bg}">${escapeHtml(initials(user?.displayName || user?.username))}</div>`;
@@ -300,7 +300,8 @@ export function cardStyle(user) {
   return '';
 }
 
-export function serverIconHtml(server, size = 48) {
+// Animated icons play for the opened server, in the icon editor (animate=true) and under the pointer.
+export function serverIconHtml(server, size = 48, animate = false) {
   const style = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.4)}px`;
   const iconPath = server?.icon_path || server?.iconPath;
   const color = server?.icon_bg_color ?? server?.iconBgColor ?? '';
@@ -312,9 +313,9 @@ export function serverIconHtml(server, size = 48) {
   if (iconPath) {
     // Without a background the transparent parts of the image show the rail, so the .srv-nobg marker
     // lets CSS clear the wrapper's own background too.
-    if (!bgOn) return `<img class="srv-nobg" style="${style};width:100%;height:100%;object-fit:cover" src="${escapeHtml(iconPath)}" alt="" draggable="false">`;
+    if (!bgOn) return `<img class="srv-nobg${animate ? '' : ' anim-hover'}" style="${style};width:100%;height:100%;object-fit:cover" src="${escapeHtml(iconPath)}" alt="" draggable="false">`;
     const bg = color ? `;background:${escapeHtml(color)}` : '';
-    return `<img style="${style};width:100%;height:100%;object-fit:cover${bg}" src="${escapeHtml(iconPath)}" alt="" draggable="false">`;
+    return `<img${animate ? '' : ' class="anim-hover"'} style="${style};width:100%;height:100%;object-fit:cover${bg}" src="${escapeHtml(iconPath)}" alt="" draggable="false">`;
   }
   const fill = color ? `;background:${escapeHtml(color)};color:#fff` : '';
   return `<span style="width:100%;height:100%;display:flex;align-items:center;justify-content:center${fill}">${escapeHtml(serverInitials(server?.name))}</span>`;

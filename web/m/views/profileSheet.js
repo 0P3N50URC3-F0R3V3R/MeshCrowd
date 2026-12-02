@@ -76,7 +76,7 @@ export async function openProfileSheet(userId, { asStranger = false, serverId = 
             ${customStatusLabel(user) ? `<div class="pp-username">${escapeHtml(customStatusLabel(user))}</div>` : ''}
             ${rank ? `<div class="pp-rank" ${rank.color ? `style="color:${rank.color}"` : ''}>${icons.shield(12)} ${escapeHtml(rank.label)}</div>` : ''}
             ${mutualServers.length ? `<div class="pp-mutual">${icons.users(13)} ${mutualServers.length} ${mutualServers.length === 1 ? t('profile.mutualServerSingular') : t('profile.mutualServerPlural')}
-              <span class="pp-ms-icons">${mutualServers.slice(0, 8).map((s) => `<span class="pp-ms" title="${escapeHtml(s.name)}">${s.icon_path ? `<img src="${escapeHtml(s.icon_path)}" alt="">` : escapeHtml(initials(s.name))}</span>`).join('')}${mutualServers.length > 8 ? `<span class="pp-ms-more">+${mutualServers.length - 8}</span>` : ''}</span></div>` : ''}
+              <span class="pp-ms-icons">${mutualServers.slice(0, 8).map((s) => `<span class="pp-ms" title="${escapeHtml(s.name)}">${s.icon_path ? `<img class="anim-hover" src="${escapeHtml(s.icon_path)}" alt="">` : escapeHtml(initials(s.name))}</span>`).join('')}${mutualServers.length > 8 ? `<span class="pp-ms-more">+${mutualServers.length - 8}</span>` : ''}</span></div>` : ''}
             ${user.bio !== undefined ? `<div class="pp-bio">${cardBioHtml(user, restr)}</div>` : ''}
           </div>
         </div>

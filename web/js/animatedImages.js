@@ -1,7 +1,7 @@
 // Keeps animated GIF/APNG/WebP stickers from all animating at once (dozens of decoding animations
 // stall the page). Opt in by class on an <img>:
 //   anim-hover — frozen on its first frame, plays only while the pointer is over it (or its
-//                nearest button/.list-row ancestor): sticker picker, sticker editors.
+//                nearest button/.list-row/.rail-item ancestor): sticker picker and editors, server icons.
 //   anim-still — always frozen on its first frame: avatars outside the profile panel.
 //   anim-limit — plays only if it is among the MAX_PLAYING newest on-screen ones (or hovered);
 //                the rest show their first frame: chat messages.
@@ -14,11 +14,23 @@ const info = new Map(); // url -> Promise<{ animated: boolean, still: string|nul
 const visible = new Set();
 const hovered = new WeakSet();
 
-async function sniffAnimated(url) {
+// The animation control chunk precedes the first image data, but a colour profile or metadata may push it far in.
+function isApng(buf) {
+  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  for (let p = 8; p + 8 <= buf.length; p += 12 + view.getUint32(p)) {
+    const type = String.fromCharCode(...buf.subarray(p + 4, p + 8));
+    if (type === 'acTL') return true;
+    if (type === 'IDAT') break;
+  }
+  return false;
+}
+
+export async function sniffAnimated(url) {
   if (/\.gif(\?|#|$)/i.test(url)) return true;
   const buf = new Uint8Array(await (await fetch(url)).arrayBuffer());
   const head = new TextDecoder('latin1').decode(buf.subarray(0, Math.min(buf.length, 4096)));
-  if (buf[0] === 0x89) return head.includes('acTL'); // PNG: animation control chunk precedes IDAT
+  if (head.startsWith('GIF8')) return true; // server icons are saved as .png whatever the upload was
+  if (buf[0] === 0x89) return isApng(buf);
   return head.includes('ANIM'); // WebP
 }
 
@@ -89,7 +101,7 @@ async function setup(img) {
   img.dataset.animSrc = url;
   img.dataset.animStill = still;
   if (img.classList.contains('anim-still')) { setPlaying(img, false); return; }
-  const target = img.closest('button, .list-row') || img;
+  const target = img.closest('button, .list-row, .rail-item') || img;
   const hover = img.classList.contains('anim-hover');
   target.addEventListener('mouseenter', () => { hovered.add(img); setPlaying(img, true); });
   target.addEventListener('mouseleave', () => {

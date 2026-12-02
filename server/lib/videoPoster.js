@@ -10,6 +10,8 @@ const VIDEO_EXT = new Set(Object.keys(DEMUXER));
 const pending = new Map();
 const BUNDLED = path.join(__dirname, '..', '..', 'runtime', 'ffmpeg', process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg');
 let ffmpegMissing = false;
+// A channel full of videos asks for all its posters at once; parallel ffmpeg runs stall the server.
+let queue = Promise.resolve();
 
 function ffmpegBin() {
   return fs.existsSync(BUNDLED) ? BUNDLED : 'ffmpeg';
@@ -18,7 +20,7 @@ function ffmpegBin() {
 function extract(src, dest) {
   if (pending.has(dest)) return pending.get(dest);
   const tmp = `${dest}.${process.pid}.tmp.jpg`;
-  const p = new Promise((resolve) => {
+  const p = queue.then(() => new Promise((resolve) => {
     execFile(ffmpegBin(), ['-y', '-v', 'error', '-protocol_whitelist', 'file', '-f', DEMUXER[path.extname(src).toLowerCase()], '-ss', '0.1', '-i', src, '-frames:v', '1', '-vf', 'scale=640:-2', '-q:v', '5', tmp],
       { timeout: 15000, windowsHide: true }, (err) => {
         if (err) {
@@ -28,7 +30,8 @@ function extract(src, dest) {
         }
         fs.rename(tmp, dest, (e) => resolve(!e));
       });
-  }).finally(() => pending.delete(dest));
+  })).finally(() => pending.delete(dest));
+  queue = p;
   pending.set(dest, p);
   return p;
 }

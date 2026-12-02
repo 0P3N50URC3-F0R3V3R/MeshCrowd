@@ -3,6 +3,15 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-02
+#### Changed
+- Animated server icons stay still and play only for the server you have opened, or while the mouse is over them. Icon previews in server and Site settings still animate. Needs the server/web deploy.
+- Video preview images are now generated one video at a time, so opening a channel with many videos no longer slows the server down. Needs a server restart.
+
+#### Fixed
+- Server and Site icons: a file with the .apng extension was rejected on upload. Needs a server restart.
+- Animated GIF server icons counted as still images, because uploads are stored with a .png name. Needs the server/web deploy.
+- Themes did not reach the user bar at the bottom left (nor the call bar above it); both now follow the sidebar colour and gradient, and the name stays readable on light themes. Needs the server/web deploy.
+
 #### Added
 - Twelve new themes under Settings > Appearance, most with gradients: Aurora, Ocean Deep, Ember, Rose Dusk, Dusk Horizon, Synthwave, Graphite, Nord Frost, Matrix (monospace), Mint Light, Sky Light and Parchment (serif). Text contrast is checked by a test for every preset.
 - Themes can now give the server rail and sidebar their own gradient (start, end, angle), separate from the background gradient. It is part of the exported theme CSS. Needs the server/web deploy.

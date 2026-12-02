@@ -101,7 +101,7 @@ router.get('/:id', loadSite, (req, res) => {
   res.json({ server: req.site, canEdit: req.canEdit, origins: JSON.parse(req.site.site_csp_origins || '[]') });
 });
 
-const ICON_ALLOWED = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+const ICON_ALLOWED = new Set(['image/png', 'image/apng', 'image/jpeg', 'image/gif', 'image/webp']);
 const uploadIcon = multer({
   storage: multer.diskStorage({
     destination: path.join(DATA_DIR, 'servericons'),
