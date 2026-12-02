@@ -12,11 +12,11 @@ const CHAT_FONT_KEYS = new Set([...FONT_KEYS, 'arial', 'tahoma', 'trebuchet', 'c
 const CHAT_SIZE_MIN = 12;
 const CHAT_SIZE_MAX = 28;
 
-const COLOR_FIELDS = ['brand', 'bgRail', 'bgSidebar', 'bgPrimary', 'bgFloating', 'textPrimary', 'textSecondary', 'gradFrom', 'gradTo'];
+const COLOR_FIELDS = ['brand', 'bgRail', 'bgSidebar', 'bgPrimary', 'bgFloating', 'textPrimary', 'textSecondary', 'gradFrom', 'gradTo', 'sbFrom', 'sbTo'];
 
 const DEFAULT_THEME = Object.freeze({
   brand: '', bgRail: '', bgSidebar: '', bgPrimary: '', bgFloating: '', textPrimary: '', textSecondary: '', font: 'default',
-  gradFrom: '', gradTo: '', gradAngle: 135, chatFont: 'default', chatSize: 0,
+  gradFrom: '', gradTo: '', gradAngle: 135, sbFrom: '', sbTo: '', sbAngle: 180, chatFont: 'default', chatSize: 0,
 });
 
 // Validates/normalizes a client-submitted theme down to a known-safe shape: every color field is
@@ -34,6 +34,7 @@ function sanitizeTheme(input) {
     if (v === '' || (typeof v === 'string' && HEX_RE.test(v))) out[field] = v;
   }
   if (Number.isInteger(input.gradAngle) && input.gradAngle >= 0 && input.gradAngle <= 360) out.gradAngle = input.gradAngle;
+  if (Number.isInteger(input.sbAngle) && input.sbAngle >= 0 && input.sbAngle <= 360) out.sbAngle = input.sbAngle;
   if (typeof input.font === 'string' && FONT_KEYS.has(input.font)) out.font = input.font;
   if (typeof input.chatFont === 'string' && CHAT_FONT_KEYS.has(input.chatFont)) out.chatFont = input.chatFont;
   if (Number.isInteger(input.chatSize) && input.chatSize >= CHAT_SIZE_MIN && input.chatSize <= CHAT_SIZE_MAX) out.chatSize = input.chatSize;

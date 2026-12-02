@@ -21,7 +21,7 @@ import { soundboardPrefs } from '../soundboardPrefs.js';
 import { statusEmojiFieldHtml, bindStatusEmojiField } from './statusEmojiField.js';
 import { startMicMeter } from '../micMeter.js';
 import { notifySound, CUSTOM_MAX_BYTES, CUSTOM_MAX_SECONDS } from '../notifySound.js';
-import { COLOR_FIELDS, GRADIENT_FIELDS, FONT_LABELS, CHAT_FONT_LABELS, CHAT_SIZE_MIN, CHAT_SIZE_MAX, PRESETS, DEFAULT_THEME, generateCss, parseCss, applyTheme } from '../theme.js';
+import { COLOR_FIELDS, GRADIENT_FIELDS, SIDEBAR_GRADIENT_FIELDS, FONT_LABELS, CHAT_FONT_LABELS, CHAT_SIZE_MIN, CHAT_SIZE_MAX, PRESETS, DEFAULT_THEME, generateCss, parseCss, applyTheme } from '../theme.js';
 import { t } from '../i18n.js';
 import { unreadPrefs as unreadPrefsOf } from '../unreadLine.mjs';
 import { mountNotifyGridEditor } from './notifyGridEditor.js';
@@ -896,7 +896,7 @@ export function openUserSettings(initialTab = 'account') {
           <div class="theme-preset-grid">
             ${PRESETS.map((p) => `
               <button type="button" class="theme-preset-btn" data-preset="${escapeHtml(p.name)}">
-                <span class="theme-preset-swatch" style="background:${p.theme.brand || '#0d9488'}"></span>${escapeHtml(p.name)}
+                <span class="theme-preset-swatch" style="background:${p.theme.gradFrom ? `linear-gradient(135deg, ${p.theme.gradFrom}, ${p.theme.gradTo})` : (p.theme.brand || '#0d9488')};border:2px solid ${p.theme.brand || '#0d9488'}"></span>${escapeHtml(p.name)}
               </button>`).join('')}
           </div>
         </div>
@@ -924,6 +924,23 @@ export function openUserSettings(initialTab = 'account') {
           <div style="display:flex;align-items:center;gap:8px">
             <input type="range" min="0" max="360" step="5" id="f-grad-angle" value="${Number.isInteger(pending.gradAngle) ? pending.gradAngle : 135}">
             <span id="f-grad-angle-val">${Number.isInteger(pending.gradAngle) ? pending.gradAngle : 135}°</span>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="field"><label>${t('userSettings.sidebarGradientHeading')}</label><div style="color:var(--text-muted);font-size:13px">${t('userSettings.sidebarGradientHint')}</div></div>
+        ${SIDEBAR_GRADIENT_FIELDS.map((f) => `
+          <div class="field theme-color-row">
+            <label>${t(f.key === 'sbFrom' ? 'userSettings.sidebarGradientStartLabel' : 'userSettings.sidebarGradientEndLabel')}</label>
+            <div style="display:flex;align-items:center;gap:8px">
+              <input type="color" class="theme-color-input" id="f-color-${f.key}" value="${pending[f.key] || f.default}">
+              <button type="button" class="btn-icon" data-clear="${f.key}" title="${t('userSettings.resetToDefaultTitle')}">${icons.x(14)}</button>
+            </div>
+          </div>`).join('')}
+        <div class="field theme-color-row">
+          <label>${t('userSettings.sidebarGradientAngleLabel')}</label>
+          <div style="display:flex;align-items:center;gap:8px">
+            <input type="range" min="0" max="360" step="5" id="f-sb-angle" value="${Number.isInteger(pending.sbAngle) ? pending.sbAngle : 180}">
+            <span id="f-sb-angle-val">${Number.isInteger(pending.sbAngle) ? pending.sbAngle : 180}°</span>
           </div>
         </div>
         <div class="divider"></div>
@@ -970,7 +987,7 @@ export function openUserSettings(initialTab = 'account') {
         colorInput.addEventListener('change', () => save());
         inner.querySelector(`[data-clear="${f.key}"]`).addEventListener('click', () => { pending[f.key] = ''; save(); paint(); });
       }
-      for (const f of GRADIENT_FIELDS) {
+      for (const f of [...GRADIENT_FIELDS, ...SIDEBAR_GRADIENT_FIELDS]) {
         const colorInput = inner.querySelector(`#f-color-${f.key}`);
         colorInput.addEventListener('input', () => { pending[f.key] = colorInput.value; preview(); });
         colorInput.addEventListener('change', () => save());
@@ -983,6 +1000,13 @@ export function openUserSettings(initialTab = 'account') {
         preview();
       });
       angleInput.addEventListener('change', () => save());
+      const sbAngleInput = inner.querySelector('#f-sb-angle');
+      sbAngleInput.addEventListener('input', () => {
+        pending.sbAngle = Number(sbAngleInput.value);
+        inner.querySelector('#f-sb-angle-val').textContent = `${sbAngleInput.value}°`;
+        preview();
+      });
+      sbAngleInput.addEventListener('change', () => save());
       inner.querySelector('#f-font').addEventListener('change', (e) => { pending.font = e.target.value; save(); });
       inner.querySelector('#f-chat-font').addEventListener('change', (e) => { pending.chatFont = e.target.value; save(); });
       const chatSizeInput = inner.querySelector('#f-chat-size');

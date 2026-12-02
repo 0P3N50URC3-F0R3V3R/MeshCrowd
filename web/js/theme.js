@@ -46,9 +46,14 @@ export const GRADIENT_FIELDS = [
   { key: 'gradTo', label: 'Gradient End', default: '#1e1f22' },
 ];
 
+export const SIDEBAR_GRADIENT_FIELDS = [
+  { key: 'sbFrom', default: '#2b2d31' },
+  { key: 'sbTo', default: '#1e1f22' },
+];
+
 export const DEFAULT_THEME = {
   brand: '', bgRail: '', bgSidebar: '', bgPrimary: '', bgFloating: '', textPrimary: '', textSecondary: '', font: 'default',
-  gradFrom: '', gradTo: '', gradAngle: 135, chatFont: 'default', chatSize: 0,
+  gradFrom: '', gradTo: '', gradAngle: 135, sbFrom: '', sbTo: '', sbAngle: 180, chatFont: 'default', chatSize: 0,
 };
 
 // One-click starting points. "MeshCrowd Dark" is just DEFAULT_THEME (the app's own built-in look
@@ -61,6 +66,18 @@ export const PRESETS = [
   { name: 'Forest', theme: { brand: '#2f9e5c', bgRail: '#101a14', bgSidebar: '#16261c', bgPrimary: '#1b2e22', bgFloating: '#0c140f', textPrimary: '#e7f5ec', textSecondary: '#a3c4ae', font: 'default' } },
   { name: 'Sunset', theme: { brand: '#f2683f', bgRail: '#1f1512', bgSidebar: '#2b1c17', bgPrimary: '#33221c', bgFloating: '#180f0c', textPrimary: '#fcece5', textSecondary: '#d9ab97', font: 'default' } },
   { name: 'High Contrast', theme: { brand: '#ffcc00', bgRail: '#000000', bgSidebar: '#000000', bgPrimary: '#000000', bgFloating: '#000000', textPrimary: '#ffffff', textSecondary: '#ffffff', font: 'default' } },
+  { name: 'Aurora', theme: { brand: '#34d399', bgRail: '#0b1620', bgSidebar: '#10222c', bgPrimary: '#12262f', bgFloating: '#08121a', textPrimary: '#eafff6', textSecondary: '#a6d6c7', font: 'default', gradFrom: '#0f3b3a', gradTo: '#1b2a5a', gradAngle: 135, sbFrom: '#0a2a2c', sbTo: '#0b1b33', sbAngle: 180 } },
+  { name: 'Ocean Deep', theme: { brand: '#38bdf8', bgRail: '#07121f', bgSidebar: '#0c1d33', bgPrimary: '#0f2540', bgFloating: '#050d18', textPrimary: '#eaf6ff', textSecondary: '#a3c2de', font: 'default', gradFrom: '#0b3a66', gradTo: '#0f1f3d', gradAngle: 160, sbFrom: '#082a4d', sbTo: '#06121f', sbAngle: 180 } },
+  { name: 'Ember', theme: { brand: '#ff7a3c', bgRail: '#1a0d0a', bgSidebar: '#2a1410', bgPrimary: '#301813', bgFloating: '#120807', textPrimary: '#fff1ea', textSecondary: '#e6baa9', font: 'default', gradFrom: '#5a1e12', gradTo: '#2a0f1f', gradAngle: 135, sbFrom: '#3d160f', sbTo: '#1a0a0a', sbAngle: 180 } },
+  { name: 'Rose Dusk', theme: { brand: '#f472b6', bgRail: '#1a0f1a', bgSidebar: '#26152a', bgPrimary: '#2b1830', bgFloating: '#120912', textPrimary: '#fff0fa', textSecondary: '#dfb2d3', font: 'default', gradFrom: '#4a1d4f', gradTo: '#2a1840', gradAngle: 145, sbFrom: '#3a1640', sbTo: '#170b1d', sbAngle: 180 } },
+  { name: 'Dusk Horizon', theme: { brand: '#fb923c', bgRail: '#150d1f', bgSidebar: '#1f1230', bgPrimary: '#261638', bgFloating: '#0d0715', textPrimary: '#fff3e8', textSecondary: '#e3bfa6', font: 'default', gradFrom: '#4a1f5e', gradTo: '#6b2a2a', gradAngle: 120, sbFrom: '#2d1445', sbTo: '#15091f', sbAngle: 180 } },
+  { name: 'Synthwave', theme: { brand: '#ff4fd8', bgRail: '#120a22', bgSidebar: '#1b0f33', bgPrimary: '#221240', bgFloating: '#0b0618', textPrimary: '#fdeeff', textSecondary: '#cdb0ec', font: 'default', gradFrom: '#3a0f5c', gradTo: '#0f2a5c', gradAngle: 135, sbFrom: '#2a0b4a', sbTo: '#0f0a2a', sbAngle: 180 } },
+  { name: 'Graphite', theme: { brand: '#94a3b8', bgRail: '#0e0f11', bgSidebar: '#17181b', bgPrimary: '#1c1d21', bgFloating: '#08090a', textPrimary: '#f1f2f4', textSecondary: '#b1b5bd', font: 'default', gradFrom: '#26282e', gradTo: '#14151a', gradAngle: 135, sbFrom: '#202228', sbTo: '#0e0f11', sbAngle: 180 } },
+  { name: 'Nord Frost', theme: { brand: '#88c0d0', bgRail: '#242933', bgSidebar: '#2e3440', bgPrimary: '#3b4252', bgFloating: '#1f242d', textPrimary: '#eceff4', textSecondary: '#bcc5d6', font: 'default', gradFrom: '#3b4252', gradTo: '#2e3440', gradAngle: 135, sbFrom: '#2e3440', sbTo: '#242933', sbAngle: 180 } },
+  { name: 'Matrix', theme: { brand: '#22ff88', bgRail: '#000000', bgSidebar: '#020b05', bgPrimary: '#03130a', bgFloating: '#000000', textPrimary: '#d6ffe6', textSecondary: '#7fd9a3', font: 'mono', gradFrom: '#031a0e', gradTo: '#000000', gradAngle: 160, sbFrom: '#04200f', sbTo: '#000000', sbAngle: 180 } },
+  { name: 'Mint Light', theme: { brand: '#0b7d60', bgRail: '#d9efe8', bgSidebar: '#e8f6f1', bgPrimary: '#f6fffb', bgFloating: '#ffffff', textPrimary: '#07251d', textSecondary: '#3c5f55', font: 'default', gradFrom: '#e6fbf3', gradTo: '#d4eef7', gradAngle: 135, sbFrom: '#cdeee3', sbTo: '#b9dcea', sbAngle: 180 } },
+  { name: 'Sky Light', theme: { brand: '#2563eb', bgRail: '#dbe6f7', bgSidebar: '#e8f0fb', bgPrimary: '#f7faff', bgFloating: '#ffffff', textPrimary: '#0a1830', textSecondary: '#44546f', font: 'default', gradFrom: '#eaf2ff', gradTo: '#e8e3fb', gradAngle: 135, sbFrom: '#cfe0fa', sbTo: '#d9d2f5', sbAngle: 180 } },
+  { name: 'Parchment', theme: { brand: '#8a4f0f', bgRail: '#e6d8b8', bgSidebar: '#efe3c6', bgPrimary: '#f6edd6', bgFloating: '#fbf6e8', textPrimary: '#2b1d0e', textSecondary: '#5c4a30', font: 'serif', gradFrom: '#f6edd6', gradTo: '#eadcb8', gradAngle: 150, sbFrom: '#e2d2ac', sbTo: '#d4c294', sbAngle: 180 } },
 ];
 
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
@@ -111,6 +128,10 @@ export function generateCss(theme) {
     const angle = Number.isInteger(t.gradAngle) && t.gradAngle >= 0 && t.gradAngle <= 360 ? t.gradAngle : 135;
     lines.push(`  --bg-gradient: linear-gradient(${angle}deg, ${t.gradFrom}, ${t.gradTo});`);
   }
+  if (t.sbFrom && HEX_RE.test(t.sbFrom) && t.sbTo && HEX_RE.test(t.sbTo)) {
+    const angle = Number.isInteger(t.sbAngle) && t.sbAngle >= 0 && t.sbAngle <= 360 ? t.sbAngle : 180;
+    lines.push(`  --sidebar-gradient: linear-gradient(${angle}deg, ${t.sbFrom}, ${t.sbTo});`);
+  }
   if (t.font && t.font !== 'default' && FONT_STACKS[t.font]) {
     lines.push(`  --font-stack: ${FONT_STACKS[t.font]};`);
   }
@@ -140,6 +161,10 @@ export function parseCss(cssText) {
   const gradMatch = String(cssText || '').match(/--bg-gradient\s*:\s*linear-gradient\((\d{1,3})deg,\s*(#[0-9a-fA-F]{6}),\s*(#[0-9a-fA-F]{6})\)\s*;/);
   if (gradMatch && Number(gradMatch[1]) <= 360) {
     theme.gradAngle = Number(gradMatch[1]); theme.gradFrom = gradMatch[2]; theme.gradTo = gradMatch[3];
+  }
+  const sbMatch = String(cssText || '').match(/--sidebar-gradient\s*:\s*linear-gradient\((\d{1,3})deg,\s*(#[0-9a-fA-F]{6}),\s*(#[0-9a-fA-F]{6})\)\s*;/);
+  if (sbMatch && Number(sbMatch[1]) <= 360) {
+    theme.sbAngle = Number(sbMatch[1]); theme.sbFrom = sbMatch[2]; theme.sbTo = sbMatch[3];
   }
   const chatFontMatch = String(cssText || '').match(/--chat-font-stack\s*:\s*([^;]+);/);
   if (chatFontMatch) {

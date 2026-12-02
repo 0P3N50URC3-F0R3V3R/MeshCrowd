@@ -2,6 +2,14 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-02
+#### Added
+- Twelve new themes under Settings > Appearance, most with gradients: Aurora, Ocean Deep, Ember, Rose Dusk, Dusk Horizon, Synthwave, Graphite, Nord Frost, Matrix (monospace), Mint Light, Sky Light and Parchment (serif). Text contrast is checked by a test for every preset.
+- Themes can now give the server rail and sidebar their own gradient (start, end, angle), separate from the background gradient. It is part of the exported theme CSS. Needs the server/web deploy.
+
+#### Fixed
+- Android: with no network (or a server that does not answer), the app opens from what it loaded before instead of "Can't reach the server", and it reloads by itself when the network returns. Needs Android 3.31 (rebuilt APK).
+
 ### 2026-12-01
 #### Security
 - Android: a link to another port on your server's host, or to a look-alike host name that starts with your server address, opened inside the app. It now opens in the browser. Needs Android 3.31.

@@ -489,6 +489,10 @@
 /* Per-user theme gradient (--bg-gradient, set only when both colors are chosen in Settings >
    Appearance). Fixed attachment makes one gradient span the whole window across the panels. */
 .main-col, .sidebar, .member-list, .app-topbar { background-image: var(--bg-gradient, none); background-attachment: fixed; }
+/* Optional separate gradient for the rail + sidebar (--sidebar-gradient); the sidebar falls back to the main one. */
+.rail, .sidebar { background-attachment: fixed; }
+.rail { background-image: var(--sidebar-gradient, none); }
+.sidebar { background-image: var(--sidebar-gradient, var(--bg-gradient, none)); }
 
 /* ---------------- servers owned by a paired instance ---------------- */
 .rail-badge {

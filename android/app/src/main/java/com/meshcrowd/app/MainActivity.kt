@@ -31,6 +31,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.http.SslCertificate
 import android.widget.FrameLayout
 
@@ -42,6 +45,9 @@ class MainActivity : AppCompatActivity() {
     private var pendingAppUrl: String? = null
     private var loadedOrigin: String? = null
     private var launchedByShare = false
+    private var serverFailed = false
+    private var cacheFirst = false
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     private val pickFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val data = result.data
@@ -103,6 +109,7 @@ class MainActivity : AppCompatActivity() {
             WindowInsetsCompat.CONSUMED
         }
         configureWebView()
+        watchNetwork()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -245,6 +252,8 @@ class MainActivity : AppCompatActivity() {
         NotificationPoller.openScope = null
         setScreenProtection(false)
         offlineShown = false
+        serverFailed = false
+        applyCacheMode()
         // The server picks the mobile UI from the user agent; /m/ is requested directly to skip a redirect.
         // A local loading screen shows instantly while the (possibly slow) network request is in flight.
         pendingAppUrl = origin + "/m/" + (deepLink ?: "")
@@ -356,7 +365,37 @@ class MainActivity : AppCompatActivity() {
         askMedia.launch((missing + bluetoothIfWanted(req)).toTypedArray())
     }
 
+    private fun hasNetwork(): Boolean {
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return true
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
+
+    private fun applyCacheMode() {
+        cacheFirst = OfflineCache.preferCache(hasNetwork(), serverFailed)
+        webView.settings.cacheMode = if (cacheFirst) WebSettings.LOAD_CACHE_ELSE_NETWORK else WebSettings.LOAD_DEFAULT
+    }
+
+    // Offline the page runs from the WebView cache; when the network is back the normal mode returns, and a
+    // "can't reach the server" screen retries by itself.
+    private fun watchNetwork() {
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            private fun changed() = runOnUiThread {
+                if (isDestroyed || !::webView.isInitialized) return@runOnUiThread
+                val wasOffline = cacheFirst
+                applyCacheMode()
+                if (offlineShown && wasOffline && !cacheFirst && settings.configured) loadApp(null)
+            }
+            override fun onAvailable(network: Network) = changed()
+            override fun onLost(network: Network) = changed()
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = changed()
+        }
+        try { cm.registerDefaultNetworkCallback(cb); networkCallback = cb } catch (_: Exception) { /* cache mode then follows page loads only */ }
+    }
+
     override fun onDestroy() {
+        networkCallback?.let { try { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(it) } catch (_: Exception) { /* already gone */ } }
         if (inCall) setInCall(false)
         if (::webView.isInitialized) {
             (webView.parent as? android.view.ViewGroup)?.removeView(webView)
@@ -415,6 +454,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (request.isForMainFrame && !offlineShown && !cacheFirst) {
+                serverFailed = true
+                applyCacheMode()
+                view.loadUrl(request.url.toString())
+                return
+            }
             if (request.isForMainFrame && !offlineShown) {
                 offlineShown = true
                 view.loadUrl("file:///android_asset/offline.html")

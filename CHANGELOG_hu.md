@@ -2,6 +2,14 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-02
+#### Új
+- Tizenkét új téma a Beállítások > Megjelenés alatt, többségük színátmenettel: Aurora, Ocean Deep, Ember, Rose Dusk, Dusk Horizon, Synthwave, Graphite, Nord Frost, Matrix (fix szélességű betű), Mint Light, Sky Light és Parchment (talpas betű). A szöveg kontrasztját minden előbeállításnál teszt ellenőrzi.
+- A téma külön színátmenetet adhat a szerversávnak és az oldalsávnak (kezdő- és végszín, szög), a háttér-színátmenettől függetlenül. Része az exportált téma CSS-nek. Szerver/web telepítés kell hozzá.
+
+#### Javítva
+- Android: hálózat nélkül (vagy ha a szerver nem válaszol) az alkalmazás a korábban betöltött tartalomból nyílik meg a „Nem érhető el a szerver” oldal helyett, és a hálózat visszatértekor magától újratölt. Android 3.31 kell hozzá (újraépített APK).
+
 ### 2026-12-01
 #### Biztonság
 - Android: a szerver gépének másik portjára, vagy a szervercímmel kezdődő hasonló gépnévre mutató hivatkozás az alkalmazáson belül nyílt meg. Mostantól a böngészőben nyílik meg. Android 3.31 szükséges.
