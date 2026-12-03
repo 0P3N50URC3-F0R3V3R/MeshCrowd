@@ -64,6 +64,8 @@ Settings and admin screens use the same pages as the desktop app, laid out as a 
 
 ## Notifications without Google services
 
+Prefer Google push anyway, with your own Firebase project? See [Your own Google push build](google-push.md). It is not part of the published APK.
+
 The app polls your server itself, so it needs no Firebase or Google Play Services. There are three modes, all selectable under **You, Android app**:
 
 | Mode | How it works | Battery |

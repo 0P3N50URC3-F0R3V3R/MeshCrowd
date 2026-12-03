@@ -3,3 +3,8 @@ Launcher/bin/
 Launcher/obj/
 Launcher/dist/
 /Launcher.exe
+
+# Google push build: your own Firebase files and server key, never commit them
+android/team/google-services.json
+fcm-service-account.json
+AndroidReleases/

@@ -58,7 +58,7 @@ android {
     }
 }
 
-// -Pteam builds the private team variant from android/team/; without it that folder is ignored.
+// -Pteam builds the Google push variant from android/team/; without it that folder is ignored.
 val team = project.hasProperty("team")
 if (team) apply(from = rootProject.file("team/team.gradle"))
 else android.sourceSets.getByName("main").java.srcDir("src/stock/java")

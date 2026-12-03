@@ -64,6 +64,8 @@ A beállítási és admin képernyők ugyanazok az oldalak, mint az asztali alka
 
 ## Értesítések Google-szolgáltatások nélkül
 
+Mégis Google push-t szeretnél a saját Firebase-projekteddel? Lásd: [Saját Google push build](google-push.md). A közzétett APK ezt nem tartalmazza.
+
 Az alkalmazás maga kérdezi le a szerveredet, ezért nincs szüksége Firebase-re vagy Google Play Szolgáltatásokra. Három mód van, mind a **Te, Android-alkalmazás** alatt választható:
 
 | Mód | Hogyan működik | Akkumulátor |

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your own Google push build - MeshCrowd Wiki</title>
+<meta name="description" content="Build the Android app with Google push through your own Firebase project, and give your server its key.">
+<meta name="theme-color" content="#1e1f22">
+<link rel="icon" href="../assets/img/logo.png">
+<link rel="stylesheet" href="../assets/css/site.css">
+<link rel="alternate" hreflang="en" href="google-push.html">
+<link rel="alternate" hreflang="hu" href="../hu/wiki/google-push.html">
+<script>try{var d=document.documentElement,t=localStorage.getItem('mc-theme');if(t&&t!=='dark')d.setAttribute('data-theme',t);var l=d.lang,w=localStorage.getItem('mc-lang');if(!w&&l==='en'){var n=(navigator.languages&&navigator.languages[0])||navigator.language||'';if(/^hu/i.test(n))w='hu'}if(w&&w!==l){var a=document.querySelector('link[rel="alternate"][hreflang="'+w+'"]');if(a)location.replace(a.getAttribute('href'))}}catch(e){}</script>
+</head>
+<body data-root=".." data-base=".." data-page="wiki" data-wiki>
+<main>
+<div class="container wiki-layout">
+  <div>
+    <button class="btn btn-ghost btn-sm wiki-mobile-toggle" id="wiki-toggle" type="button">Wiki pages</button>
+    <nav class="wiki-nav" id="wiki-nav" aria-label="Wiki"></nav>
+  </div>
+  <div class="wiki-main">
+    <article>
+      <div class="crumbs"><a href="../index.html">Home</a> / <a href="index.html">Wiki</a> / Using MeshCrowd</div>
+      <h1>Your own Google push build</h1>
+      <p class="summary">Build the Android app with Google push through your own Firebase project, and give your server its key.</p>
+<p>The published APK uses no Google services. If your people want notifications that work without installing or configuring anything else, also on phones with aggressive battery savers, you can build your own variant that Google push wakes up. You use <strong>your own</strong> Firebase project and keys; nobody else can send to your phones.</p>
+<p>Only a fixed wake-up goes through Google. The app then fetches the notification from your server itself, so no message text passes through Google. Google does see each phone's push token, the time of every wake-up and your server's IP address.</p>
+<h2 id="what-you-need">What you need</h2>
+<ul><li>A Google account (Firebase Cloud Messaging is free).</li><li>JDK 17 and the Android SDK (platform 35 and build-tools 35).</li><li>The source from <a href="https://github.com/0P3N50URC3-F0R3V3R/MeshCrowd" rel="noopener" target="_blank">GitHub</a>.</li><li>Phones with Google Play Services.</li><li>A server that can reach <code>oauth2.googleapis.com</code> and <code>fcm.googleapis.com</code> over HTTPS.</li></ul>
+<div class="callout warn"><strong>Two files you must keep to yourself</strong><p><code>google-services.json</code> belongs to your build and <code>fcm-service-account.json</code> is a <strong>secret key</strong>. Never commit them, publish them or send them in chat.</p></div>
+<h2 id="1-create-the-firebase-project">1. Create the Firebase project</h2>
+<ol><li>Open <a href="https://console.firebase.google.com" rel="noopener" target="_blank">console.firebase.google.com</a> and choose <strong>Create a project</strong>. Google Analytics is not needed.</li><li>On the project overview choose <strong>Add app</strong>, then <strong>Android</strong>.</li><li>Enter a package name of your own, for example <code>com.yourcompany.meshcrowd</code>. Do not use <code>com.meshcrowd.app</code>, which is the published app. The nickname is free, SHA-1 stays empty.</li><li><strong>Register app</strong>, download <code>google-services.json</code> and save it as <code>android/<wbr>team/<wbr>google-services.json</code>. Skip the remaining wizard steps.</li><li>Under <strong>Project settings, Cloud Messaging</strong> check that <strong>Firebase Cloud Messaging API (V1)</strong> is enabled.</li></ol>
+<h2 id="2-create-the-server-key">2. Create the server key</h2>
+<ol><li>Open <strong>Project settings, Service accounts</strong>.</li><li>With <strong>Firebase Admin SDK</strong> selected choose <strong>Generate new private key</strong>.</li><li>Rename the downloaded file to <code>fcm-service-account.json</code> and put it in your server's <code>data</code> folder.</li><li>Delete the copy in your Downloads folder.</li></ol>
+<p>If the key ever leaks, delete it in the Google Cloud Console under <strong>IAM &amp; Admin, Service Accounts, Keys</strong> and generate a new one.</p>
+<h2 id="3-create-a-signing-key">3. Create a signing key</h2>
+<p>Android installs only signed apps. In the <code>android</code> folder run:</p>
+<pre><code>keytool -genkeypair -v -keystore meshcrowd.jks -alias meshcrowd -keyalg RSA -keysize 2048 -validity 10000</code></pre>
+<p>Then create <code>android/keystore.properties</code> with your values:</p>
+<pre><code>storeFile=meshcrowd.jks
+storePassword=your-password
+keyAlias=meshcrowd
+keyPassword=your-password</code></pre>
+<p><strong>Back up both files.</strong> An update must be signed with the same key.</p>
+<h2 id="4-build-the-apk">4. Build the APK</h2>
+<p>Set the SDK path in <code>android/local.properties</code> (<code>sdk.dir=C:/path/to/android-sdk</code>), then:</p>
+<pre><code>cd android
+./gradlew collectApk -Pteam</code></pre>
+<p>On Windows use <code>gradlew.bat</code>. The result is <code>AndroidReleases/<wbr>MeshCrowd-&lt;version&gt;-private.apk</code>. Without <code>-Pteam</code> you get the normal build with no Google libraries.</p>
+<p>The package name is read from your <code>google-services.json</code>. If the file lists several apps, pick one with <code>-PteamPackage=your.package.name</code>. The app is called <strong>MeshCrowd Team</strong>; change <code>app_name</code> in <code>android/<wbr>team/<wbr>res/<wbr>values/<wbr>strings.xml</code> and <code>values-hu/strings.xml</code> if you like.</p>
+<h2 id="5-prepare-the-server">5. Prepare the server</h2>
+<p>The server needs the file <code>server/lib/team/fcm.js</code> (part of the source) and the key from step 2 in <code>data</code>. If your server copy does not have that file, update the server from the repository, then restart it. One server can serve the published app and your build at the same time.</p>
+<h2 id="6-install-and-check">6. Install and check</h2>
+<ol><li>Install the APK, connect to your server and sign in. Google push registers by itself.</li><li>Open <strong>You, Android app</strong>. Under <strong>Push notifications</strong> you should see <strong>Google</strong> selected and <em>On. Your phone is registered with the server.</em></li><li>Close the app and send yourself a message from another account.</li></ol>
+<p>If you had the published app installed, uninstall it, or you get every notification twice.</p>
+<h2 id="how-it-behaves">How it behaves</h2>
+<table><thead><tr><th>Setting</th><th>Wake-up</th><th>Permanent notification</th></tr></thead><tbody><tr><td>Google (default)</td><td>Google push</td><td>None</td></tr><tr><td>UnifiedPush</td><td>Your distributor app, for example ntfy</td><td>As in the published app</td></tr><tr><td>Off</td><td>Periodic check or fast mode</td><td>As in the published app</td></tr></tbody></table>
+<p>The periodic check keeps running as a safety net. Turning on <strong>Fast mode</strong> with Google selected brings the permanent notifications back. If Google push does not work on a phone or the server refuses it, the app returns to its usual background behaviour.</p>
+<div class="callout"><strong>Xiaomi and similar phones</strong><p>Allow <strong>Autostart</strong> for the app and exempt it from battery optimisation. A force-stopped app is not woken by any push service.</p></div>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<table><thead><tr><th>What you see</th><th>Likely cause</th></tr></thead><tbody><tr><td><em>The server did not accept Google push</em></td><td>The key file is missing, misnamed or not in the server's <code>data</code> folder, or the server lacks <code>server/lib/team/fcm.js</code></td></tr><tr><td><em>Google push is not available on this phone</em></td><td>No Google Play Services</td></tr><tr><td>Server log: <code>Google push failed: fetch failed</code></td><td>The server cannot reach Google: check DNS, ad blockers, the <code>hosts</code> file and the firewall</td></tr><tr><td>Server log: <code>Google refused the service account</code></td><td>The key was deleted, or the server clock is wrong</td></tr><tr><td>Server log: <code>Google push refused: 403</code></td><td>The Cloud Messaging API is disabled, or the key and <code>google-services.json</code> come from different projects</td></tr></tbody></table>
+    </article>
+    <div class="pager" id="wiki-pager"></div>
+  </div>
+  <aside class="toc" aria-label="On this page"><h4>On this page</h4><div id="wiki-toc"></div></aside>
+</div>
+</main>
+<script src="../assets/js/wiki-data.js"></script>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>
