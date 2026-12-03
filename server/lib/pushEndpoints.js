@@ -14,13 +14,25 @@ const config = loadConfig();
 // `allowPrivate` is read at send time so tests (and a config change after restart) can flip it.
 const settings = { allowPrivate: !!config.pushAllowPrivateEndpoints, coalesceMs: COALESCE_MS };
 
+// Optional add-on that handles `fcm:<token>` addresses; builds without it refuse them.
+let fcm = null;
+try { fcm = require('./team/fcm'); } catch (err) { if (!(err.code === 'MODULE_NOT_FOUND' && err.message.includes('./team/fcm'))) throw err; }
+
 class PushError extends Error {
   constructor(status, message) { super(message); this.name = 'PushError'; this.status = status; }
 }
 
+const isFcm = (address) => address.startsWith('fcm:');
+
 function validateEndpoint(raw) {
+  const text = String(raw ?? '').trim();
+  if (isFcm(text)) {
+    if (!fcm?.available()) throw new PushError(400, 'this server does not support Google push');
+    if (!fcm.validToken(text)) throw new PushError(400, 'invalid endpoint URL');
+    return text;
+  }
   let u;
-  try { u = new URL(String(raw ?? '').trim()); } catch { throw new PushError(400, 'invalid endpoint URL'); }
+  try { u = new URL(text); } catch { throw new PushError(400, 'invalid endpoint URL'); }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new PushError(400, 'the endpoint must be http or https');
   if (!u.hostname || u.username || u.password || u.hash) throw new PushError(400, 'invalid endpoint URL');
   const out = u.toString();
@@ -34,6 +46,8 @@ function register(userId, endpoint, label) {
   if (!existing && db.prepare('SELECT COUNT(*) AS n FROM push_endpoints WHERE user_id = ?').get(userId).n >= MAX_PER_USER) {
     throw new PushError(409, `at most ${MAX_PER_USER} push endpoints per account`);
   }
+  // A Google token names one phone, so it only ever belongs to the account signed in on it now.
+  if (isFcm(url)) db.prepare('DELETE FROM push_endpoints WHERE endpoint = ? AND user_id <> ?').run(url, userId);
   db.prepare('INSERT INTO push_endpoints (user_id, endpoint, label) VALUES (?, ?, ?) ON CONFLICT(user_id, endpoint) DO UPDATE SET failures = 0, label = excluded.label')
     .run(userId, url, String(label ?? '').slice(0, 60));
   return list(userId).find((e) => e.endpoint === url);
@@ -49,24 +63,31 @@ function list(userId) {
     .map((r) => ({ id: r.id, endpoint: r.endpoint, label: r.label, failures: r.failures, lastOkAt: r.last_ok_at, createdAt: r.created_at }));
 }
 
-async function send(row) {
+async function post(address) {
+  if (isFcm(address)) return fcm ? fcm.send(address) : 'failed';
   try {
-    const res = await aiRequest(row.endpoint, {
+    const res = await aiRequest(address, {
       method: 'POST', body: '{"t":"wake"}', allowPrivate: settings.allowPrivate,
       headers: { 'user-agent': 'MeshCrowd-Push/1' }, signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     try { await readBody(res, 4096); } catch { /* the answer is not used */ }
-    if (res.statusCode >= 200 && res.statusCode < 300) {
-      db.prepare("UPDATE push_endpoints SET failures = 0, last_ok_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?").run(row.id);
-      return 'ok';
-    }
-    // The distributor says the endpoint is gone: forget it.
-    if (res.statusCode === 404 || res.statusCode === 410) { db.prepare('DELETE FROM push_endpoints WHERE id = ?').run(row.id); return 'gone'; }
-  } catch { /* counted below */ }
-  const failures = row.failures + 1;
-  if (failures >= MAX_FAILURES) db.prepare('DELETE FROM push_endpoints WHERE id = ?').run(row.id);
-  else db.prepare('UPDATE push_endpoints SET failures = ? WHERE id = ?').run(failures, row.id);
+    if (res.statusCode >= 200 && res.statusCode < 300) return 'ok';
+    if (res.statusCode === 404 || res.statusCode === 410) return 'gone';
+  } catch { /* counted as a failure */ }
   return 'failed';
+}
+
+async function send(row) {
+  const result = await post(row.endpoint);
+  if (result === 'ok') {
+    db.prepare("UPDATE push_endpoints SET failures = 0, last_ok_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?").run(row.id);
+    return result;
+  }
+  // The distributor says the endpoint is gone: forget it.
+  const failures = row.failures + 1;
+  if (result === 'gone' || failures >= MAX_FAILURES) db.prepare('DELETE FROM push_endpoints WHERE id = ?').run(row.id);
+  else db.prepare('UPDATE push_endpoints SET failures = ? WHERE id = ?').run(failures, row.id);
+  return result;
 }
 
 const timers = new Map(); // userId -> pending timer

@@ -58,6 +58,11 @@ android {
     }
 }
 
+// -Pteam builds the private team variant from android/team/; without it that folder is ignored.
+val team = project.hasProperty("team")
+if (team) apply(from = rootProject.file("team/team.gradle"))
+else android.sourceSets.getByName("main").java.srcDir("src/stock/java")
+
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
@@ -74,7 +79,7 @@ tasks.register<Copy>("collectApk") {
     dependsOn("assembleRelease")
     from(layout.buildDirectory.dir("outputs/apk/release")) {
         include("*.apk")
-        rename { "MeshCrowd-${android.defaultConfig.versionName}.apk" }
+        rename { "MeshCrowd-${android.defaultConfig.versionName}${if (team) "-private" else ""}.apk" }
     }
     into(rootProject.file("../AndroidReleases"))
 }

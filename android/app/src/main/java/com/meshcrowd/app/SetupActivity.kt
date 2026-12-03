@@ -291,7 +291,10 @@ class SetupActivity : AppCompatActivity() {
 
     private fun accept(origin: String, pin: String?, name: String?, icon: String?) {
         settings.knownServers = KnownServers.setSignIn(KnownServers.upsert(settings.knownServers, origin, name, icon, pin, System.currentTimeMillis()), origin, "keep")
-        if (settings.origin != origin) settings.lastNotificationId = 0
+        if (settings.origin != origin) {
+            PushControl.releaseGoogle(this)
+            settings.lastNotificationId = 0
+        }
         settings.origin = origin
         settings.pin = pin
         busy(false)

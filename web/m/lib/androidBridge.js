@@ -26,5 +26,9 @@ export function androidBridge() {
     pushDistributors() { try { return JSON.parse(b.pushDistributors()); } catch { return []; } },
     pushEnable(id) { return !!b.pushEnable(id || ''); },
     pushDisable() { b.pushDisable(); },
+    // Google push: only builds that include it answer googleSupported in getSettings().
+    pushUseGoogle() { b.pushUseGoogle(); },
+    pushSync() { if (typeof b.pushSync === 'function') b.pushSync(); },
+    pushRelease() { if (typeof b.pushRelease === 'function') b.pushRelease(); },
   };
 }

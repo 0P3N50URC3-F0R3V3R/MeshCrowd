@@ -292,6 +292,7 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         NotificationPoller.appVisible = true
         NotificationHelper.cancelMessages(this)
+        if (settings.configured) PushControl.syncGoogle(this)
         // The connection notification stays up while the app is open as well as in the background.
         if (settings.configured) {
             try { ContextCompat.startForegroundService(this, Intent(this, ConnectionService::class.java)) } catch (_: Exception) { /* not allowed right now; retried on the next start */ }

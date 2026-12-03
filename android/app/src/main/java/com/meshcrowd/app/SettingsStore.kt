@@ -31,6 +31,23 @@ class SettingsStore(context: Context) {
         get() = prefs.getString("pushEndpoint", null)
         set(value) = prefs.edit().putString("pushEndpoint", value).apply()
 
+    // The push method the user picked (see PushChoice); null = never picked.
+    var pushProvider: String?
+        get() = prefs.getString("pushProvider", null)
+        set(value) = prefs.edit().putString("pushProvider", value).apply()
+
+    // The Google address the server currently holds for this phone.
+    var googleAddress: String?
+        get() = prefs.getString("googleAddress", null)
+        set(value) = prefs.edit().putString("googleAddress", value).apply()
+
+    // Why Google push is not working: "" (fine), "device" or "server".
+    var pushError: String
+        get() = prefs.getString("pushError", "").orEmpty()
+        set(value) = prefs.edit().putString("pushError", value).apply()
+
+    val pushChoice: String get() = PushChoice.effective(pushProvider, GooglePushImpl.supported, pushEnabled)
+
     // Highest outbox id already turned into a notification; 0 = never polled.
     var lastNotificationId: Long
         get() = prefs.getLong("lastNotificationId", 0L)

@@ -22,6 +22,10 @@ class AndroidBridge(private val activity: MainActivity) {
         .put("version", BuildConfig.VERSION_NAME)
         .put("pushEnabled", settings.pushEnabled)
         .put("pushRegistered", settings.pushEndpoint != null)
+        .put("googleSupported", GooglePushImpl.supported)
+        .put("pushProvider", settings.pushChoice)
+        .put("googleRegistered", settings.googleAddress != null)
+        .put("pushError", settings.pushError)
         .toString()
 
     @JavascriptInterface
@@ -98,7 +102,24 @@ class AndroidBridge(private val activity: MainActivity) {
     }
 
     @JavascriptInterface
+    fun pushUseGoogle() {
+        PushControl.useGoogle(activity.applicationContext)
+    }
+
+    @JavascriptInterface
+    fun pushSync() {
+        PushControl.syncGoogle(activity.applicationContext)
+    }
+
+    // Before logging out: returns once the server has forgotten this phone's Google address.
+    @JavascriptInterface
+    fun pushRelease() {
+        PushControl.releaseGoogle(activity.applicationContext, wait = true)
+    }
+
+    @JavascriptInterface
     fun changeServer() {
+        PushControl.releaseGoogle(activity.applicationContext)
         ShareShortcuts.clear(activity)
         activity.runOnUiThread { activity.startActivity(Intent(activity, SetupActivity::class.java).putExtra(SetupActivity.EXTRA_CHANGE, true)) }
     }

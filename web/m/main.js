@@ -21,11 +21,14 @@ import { initCallSession } from './lib/callSession.js';
 import { getPref, setPref } from './lib/prefs.js';
 import { resolveStartView, restorablePlace, canRestore } from './lib/startPlace.mjs';
 import { installReauthGate } from './lib/reauth.js';
+import { androidBridge } from './lib/androidBridge.js';
 import './views/index.js';
 
 const root = document.getElementById('app');
 
+// Runs once the lists are loaded, so there is a session to register with.
 function rememberServerName() {
+  androidBridge()?.pushSync();
   const name = (state.servers.find((s) => s.kind === 'site') || {}).name;
   if (!name) return;
   try { localStorage.setItem('mc_server_name', name); } catch { /* storage unavailable */ }

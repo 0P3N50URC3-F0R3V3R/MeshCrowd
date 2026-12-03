@@ -7,6 +7,7 @@ import { state } from '../../js/state.js';
 import { handleError } from '../lib/errors.js';
 import { openEditProfile } from '../lib/editProfile.js';
 import { androidBridge } from '../lib/androidBridge.js';
+import { pushStatusKey } from '../lib/pushChoice.mjs';
 import { getPref, setPref } from '../lib/prefs.js';
 import { resolveStartView } from '../lib/startPlace.mjs';
 import { actionSheet, openSheet } from '../components/bottomSheet.js';
@@ -95,8 +96,29 @@ export function mountYouTab(host) {
       else if (id === 'admin') openAdminPanel();
       else if (id === 'android') androidSettings();
       else if (id === 'desktop') location.href = '/?ui=desktop';
-      else if (id === 'logout') { try { await Promise.allSettled([api.logout(), clearSnapshot()]); } finally { location.href = '/m/'; } }
+      else if (id === 'logout') { bridge?.pushRelease(); try { await Promise.allSettled([api.logout(), clearSnapshot()]); } finally { location.href = '/m/'; } }
     } catch (err) { handleError(err); }
+  }
+
+  function googlePushHtml(s) {
+    const option = (value, label) => `<label class="m-check"><input type="radio" name="a-push-provider" value="${value}" ${s.pushProvider === value ? 'checked' : ''}> ${t(label)}</label>`;
+    return `<div class="m-field" id="a-push-box"><b>${t('m.pushTitleChoice')}</b>
+          <small style="display:block;color:var(--text-muted)">${t('m.pushHintChoice')}</small>
+          <small id="a-push-status" style="display:block;margin:4px 0">${t(pushStatusKey(s))}</small>
+          ${option('google', 'm.pushGoogle')}${option('unifiedpush', 'm.pushUnified')}${option('off', 'm.pushNone')}</div>`;
+  }
+
+  async function startUnifiedPush() {
+    const list = bridge.pushDistributors();
+    if (!list.length) { toast(t('m.pushNoDistributor')); return false; }
+    let id = '';
+    if (list.length > 1) {
+      id = await actionSheet({ title: t('m.pushChoose'), items: list.map((d) => ({ id: d.id, label: d.label })) });
+      if (!id) return false;
+    }
+    if (!bridge.pushEnable(id)) return false;
+    toast(t('m.pushStarted'));
+    return true;
   }
 
   function androidSettings() {
@@ -105,7 +127,7 @@ export function mountYouTab(host) {
       title: t('m.androidSection'),
       html: `<label class="m-field">${t('m.pollInterval')}<input class="m-input" id="a-min" type="number" inputmode="numeric" min="1" max="1440" value="${s.pollMinutes}"></label>
         <label class="m-check"><input type="checkbox" id="a-fast" ${s.fastMode ? 'checked' : ''}> ${t('m.fastMode')}</label>
-        ${bridge.hasPushSupport ? `<div class="m-field" id="a-push-box"><b>${t('m.pushTitle')}</b>
+        ${s.googleSupported ? googlePushHtml(s) : bridge.hasPushSupport ? `<div class="m-field" id="a-push-box"><b>${t('m.pushTitle')}</b>
           <small style="display:block;color:var(--text-muted)">${t('m.pushHint')}</small>
           <small id="a-push-status" style="display:block;margin:4px 0">${s.pushEnabled ? (s.pushRegistered ? t('m.pushOn') : t('m.pushWaiting')) : t('m.pushOff')}</small>
           <button class="btn btn-secondary btn-block" id="a-push">${s.pushEnabled ? t('m.pushDisable') : t('m.pushEnable')}</button></div>` : ''}
@@ -115,15 +137,14 @@ export function mountYouTab(host) {
       onMount: (body, close) => {
         body.querySelector('#a-push')?.addEventListener('click', async () => {
           if (bridge.getSettings().pushEnabled) { bridge.pushDisable(); close(); return; }
-          const list = bridge.pushDistributors();
-          if (!list.length) { toast(t('m.pushNoDistributor')); return; }
-          let id = '';
-          if (list.length > 1) {
-            id = await actionSheet({ title: t('m.pushChoose'), items: list.map((d) => ({ id: d.id, label: d.label })) });
-            if (!id) return;
-          }
-          if (bridge.pushEnable(id)) { toast(t('m.pushStarted')); close(); }
+          if (await startUnifiedPush()) close();
         });
+        body.querySelectorAll('input[name="a-push-provider"]').forEach((radio) => radio.addEventListener('change', async () => {
+          if (radio.value === 'unifiedpush') { if (!await startUnifiedPush()) { close(); return; } }
+          else if (radio.value === 'google') { bridge.pushUseGoogle(); toast(t('m.pushStarted')); }
+          else bridge.pushDisable();
+          close();
+        }));
         body.querySelector('#a-battery').addEventListener('click', () => bridge.openBatterySettings());
         body.querySelector('#a-server').addEventListener('click', () => bridge.changeServer());
         body.querySelector('#a-save').addEventListener('click', () => {
