@@ -18,9 +18,16 @@ class SettingsStore(context: Context) {
         get() = PollScheduler.clampMinutes(prefs.getInt("pollMinutes", 15))
         set(value) = prefs.edit().putInt("pollMinutes", PollScheduler.clampMinutes(value)).apply()
 
+    // On unless the user said otherwise, except while working Google push makes it unnecessary.
     var fastMode: Boolean
-        get() = prefs.getBoolean("fastMode", true)
+        get() = BackgroundMode.fastMode(if (prefs.contains("fastMode")) prefs.getBoolean("fastMode", true) else null, quietBackground)
         set(value) = prefs.edit().putBoolean("fastMode", value).apply()
+
+    fun resetFastMode() = prefs.edit().remove("fastMode").apply()
+
+    val quietBackground: Boolean get() = BackgroundMode.quiet(pushChoice, pushError)
+
+    val keepConnection: Boolean get() = BackgroundMode.keepConnection(fastMode, quietBackground)
 
     var pushEnabled: Boolean
         get() = prefs.getBoolean("pushEnabled", false)

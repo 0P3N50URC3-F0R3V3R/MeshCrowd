@@ -55,7 +55,8 @@ class AndroidBridge(private val activity: MainActivity) {
 
     @JavascriptInterface
     fun setFastMode(on: Boolean) {
-        settings.fastMode = on
+        // Saving the settings sheet reports the box as it is: only an actual change counts as the user's choice.
+        if (on != settings.fastMode) settings.fastMode = on
         PollControl.apply(activity)
     }
 

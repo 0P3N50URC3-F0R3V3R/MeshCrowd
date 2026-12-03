@@ -3,6 +3,7 @@ package com.meshcrowd.app
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.core.content.ContextCompat
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
@@ -34,10 +35,11 @@ object PollControl {
             app.stopService(Intent(app, PollService::class.java))
             return
         }
+        if (!settings.keepConnection) app.stopService(Intent(app, ConnectionService::class.java))
+        else if (NotificationPoller.appVisible) start(app, ConnectionService::class.java)
         if (settings.fastMode) {
             work.cancelUniqueWork(WORK_NAME)
-            val intent = Intent(app, PollService::class.java)
-            if (Build.VERSION.SDK_INT >= 26) app.startForegroundService(intent) else app.startService(intent)
+            start(app, PollService::class.java)
         } else {
             app.stopService(Intent(app, PollService::class.java))
             val request = PeriodicWorkRequestBuilder<PollWorker>(PollScheduler.workIntervalMinutes(settings.pollMinutes), TimeUnit.MINUTES)
@@ -45,5 +47,9 @@ object PollControl {
                 .build()
             work.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
         }
+    }
+
+    fun start(context: Context, service: Class<*>) {
+        try { ContextCompat.startForegroundService(context, Intent(context, service)) } catch (_: Exception) { /* not allowed from the background; retried on the next app start */ }
     }
 }

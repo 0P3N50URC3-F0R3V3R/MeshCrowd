@@ -35,6 +35,7 @@ object PushControl {
         settings.pushProvider = PushChoice.UNIFIED
         UnifiedPush.register(context)
         releaseGoogle(context)
+        PollControl.apply(context)
         return true
     }
 
@@ -42,6 +43,7 @@ object PushControl {
         SettingsStore(context).pushProvider = PushChoice.OFF
         dropUnified(context)
         releaseGoogle(context)
+        PollControl.apply(context)
     }
 
     private fun dropUnified(context: Context) {
@@ -58,6 +60,8 @@ object PushControl {
         val settings = SettingsStore(context)
         settings.pushProvider = PushChoice.GOOGLE
         settings.pushError = ""
+        settings.resetFastMode()
+        PollControl.apply(context)
         syncGoogle(context)
     }
 
@@ -71,6 +75,13 @@ object PushControl {
 
     @Synchronized
     fun registerGoogle(context: Context, address: String?) {
+        val wasQuiet = SettingsStore(context).quietBackground
+        storeGoogle(context, address)
+        // Google push broke or recovered: bring the fallback back, or retire it.
+        if (SettingsStore(context).quietBackground != wasQuiet) PollControl.apply(context)
+    }
+
+    private fun storeGoogle(context: Context, address: String?) {
         val settings = SettingsStore(context)
         if (settings.pushChoice != PushChoice.GOOGLE) return
         if (address == null) {
