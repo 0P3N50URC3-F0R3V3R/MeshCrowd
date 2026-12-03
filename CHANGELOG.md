@@ -2,6 +2,11 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-03
+#### Fixed
+- Server discovery listed Sites. Every user already has every Site, so only chat servers are listed now. Needs a server restart.
+- An account that was disabled while a Site was created never got that Site. New Sites include it, and existing ones are filled in once at the next server start.
+
 ### 2026-12-02
 #### Changed
 - Animated server icons stay still and play only for the server you have opened, or while the mouse is over them. Icon previews in server and Site settings still animate. Needs the server/web deploy.

@@ -380,6 +380,20 @@ if (!webhookSystemUserRow) {
 }
 const WEBHOOK_SYSTEM_USER_ID = webhookSystemUserRow.id;
 
+// Accounts that were disabled while a Site was created got no membership, and a Site cannot be joined
+// by hand; add them once.
+function migrateSiteMembers() {
+  if (db.prepare("SELECT 1 FROM meta WHERE key = 'site_members_backfilled'").get()) return;
+  const added = db.prepare(
+    `INSERT OR IGNORE INTO server_members (server_id, user_id)
+     SELECT s.id, u.id FROM servers s JOIN users u ON u.is_bot = 0 AND u.home_instance_id IS NULL AND u.id != ?
+     WHERE s.kind = 'site'`
+  ).run(WEBHOOK_SYSTEM_USER_ID).changes;
+  db.prepare("INSERT INTO meta (key, value) VALUES ('site_members_backfilled', '1')").run();
+  if (added) console.log(`[db] migrated: added ${added} missing Site membership(s)`);
+}
+migrateSiteMembers();
+
 // Seed the languages this instance ships with. `en` is protected (builtin) — see
 // server/routes/adminLanguages.js, which refuses to disable/delete it.
 const LANGUAGE_SEEDS = [
@@ -404,4 +418,4 @@ function inTransaction(fn) {
   try { const out = fn(); db.exec('COMMIT'); return out; } catch (err) { try { db.exec('ROLLBACK'); } catch { /* already rolled back */ } throw err; }
 }
 
-module.exports = { db, inTransaction, isNewDb, DATA_DIR, WEBHOOK_SYSTEM_USER_ID, migrateOwnerConsoleBit, migrateNotifyGrid };
+module.exports = { db, inTransaction, isNewDb, DATA_DIR, WEBHOOK_SYSTEM_USER_ID, migrateOwnerConsoleBit, migrateNotifyGrid, migrateSiteMembers };

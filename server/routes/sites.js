@@ -84,7 +84,7 @@ router.post('/', (req, res) => {
   ).run(cleanName, String(description || '').slice(0, 500), req.user.id, crypto.randomBytes(6).toString('hex'), mobile === false ? 0 : 1);
   const id = Number(info.lastInsertRowid);
   db.prepare('INSERT INTO roles (server_id, name, permissions, position, is_default) VALUES (?, ?, ?, 0, 1)').run(id, '@everyone', DEFAULT_EVERYONE_PERMISSIONS);
-  const users = db.prepare("SELECT id FROM users WHERE is_disabled = 0 AND username != '__webhook__' AND is_bot = 0").all();
+  const users = db.prepare("SELECT id FROM users WHERE username != '__webhook__' AND is_bot = 0").all();
   const addMember = db.prepare('INSERT OR IGNORE INTO server_members (server_id, user_id) VALUES (?, ?)');
   for (const u of users) addMember.run(id, u.id);
   addMember.run(id, req.user.id);

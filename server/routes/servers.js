@@ -262,8 +262,8 @@ router.post('/channel-invites/:code/join', (req, res) => {
 router.get('/discover', (req, res) => {
   const q = String(req.query.q || '').trim().slice(0, 64);
   const rows = q
-    ? db.prepare(`SELECT * FROM servers WHERE visibility = 'public' AND name LIKE ? ORDER BY name COLLATE NOCASE ASC LIMIT 50`).all(`%${q}%`)
-    : db.prepare(`SELECT * FROM servers WHERE visibility = 'public' ORDER BY name COLLATE NOCASE ASC LIMIT 50`).all();
+    ? db.prepare(`SELECT * FROM servers WHERE visibility = 'public' AND kind = 'chat' AND name LIKE ? ORDER BY name COLLATE NOCASE ASC LIMIT 50`).all(`%${q}%`)
+    : db.prepare(`SELECT * FROM servers WHERE visibility = 'public' AND kind = 'chat' ORDER BY name COLLATE NOCASE ASC LIMIT 50`).all();
   const joinedIds = new Set(
     db.prepare('SELECT server_id FROM server_members WHERE user_id = ?').all(req.user.id).map((r) => r.server_id)
   );

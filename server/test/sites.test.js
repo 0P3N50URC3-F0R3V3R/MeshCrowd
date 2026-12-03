@@ -11,7 +11,7 @@ const express = require('express');
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dismesh-test-'));
 process.env.DISMESH_DATA_DIR = tmpDir;
 
-const { db } = require('../db');
+const { db, migrateSiteMembers, WEBHOOK_SYSTEM_USER_ID } = require('../db');
 const hub = require('../socket/hub');
 const siteFiles = require('../lib/siteFiles');
 const { SITE_PERMISSIONS } = require('../lib/permissions');
@@ -72,6 +72,40 @@ test('only site staff can create a Site; it is public, auto-join, kind site, wit
   assert.ok(fs.existsSync(path.join(siteFiles.siteDir(s.id), 'index.php')));
   assert.equal(sent.at(-1).payload.type, 'server_update');
   assert.equal(canManageSites(staff), false); // no site role in DB: staff here come from the request header
+});
+
+test('an account disabled while a Site is created still gets it', async () => {
+  const staff = makeUser('st_dis1'); const off = makeUser('st_dis2');
+  db.prepare('UPDATE users SET is_disabled = 1 WHERE id = ?').run(off);
+  const s = await makeSite(staff, 'For The Disabled Too');
+  assert.ok(db.prepare('SELECT 1 FROM server_members WHERE server_id = ? AND user_id = ?').get(s.id, off));
+});
+
+test('the one-time backfill adds missing local people to Sites, not bots, remote users or chat servers', async () => {
+  const staff = makeUser('st_bf1'); const missed = makeUser('st_bf2'); const bot = makeUser('st_bf3'); const remote = makeUser('st_bf4');
+  const s = await makeSite(staff, 'Backfilled');
+  const chat = db.prepare("INSERT INTO servers (name, owner_id, invite_code) VALUES ('Chat', ?, 'bf-chat')").run(staff).lastInsertRowid;
+  db.prepare('UPDATE users SET is_bot = 1 WHERE id = ?').run(bot);
+  const peer = db.prepare("INSERT INTO federation_peers (domain, public_url, their_pubkey, status) VALUES ('bf.test', 'https://bf.test', 'k', 'active')").run().lastInsertRowid;
+  db.prepare('UPDATE users SET home_instance_id = ? WHERE id = ?').run(peer, remote);
+  db.prepare('DELETE FROM server_members WHERE server_id = ? AND user_id IN (?, ?, ?)').run(s.id, missed, bot, remote);
+  db.prepare("DELETE FROM meta WHERE key = 'site_members_backfilled'").run();
+  migrateSiteMembers();
+  const isMember = (sid, uid) => !!db.prepare('SELECT 1 FROM server_members WHERE server_id = ? AND user_id = ?').get(sid, uid);
+  assert.ok(isMember(s.id, missed));
+  assert.ok(!isMember(s.id, bot) && !isMember(s.id, remote) && !isMember(chat, missed));
+  assert.ok(!isMember(s.id, WEBHOOK_SYSTEM_USER_ID));
+});
+
+test('server discovery lists public chat servers but never Sites', async () => {
+  const staff = makeUser('st_disc');
+  const s = await makeSite(staff, 'Hidden From Discover');
+  db.prepare("INSERT INTO servers (name, owner_id, invite_code, visibility) VALUES ('Listed In Discover', ?, 'disc-chat', 'public')").run(staff);
+  for (const url of ['/api/servers/discover', '/api/servers/discover?q=Discover']) {
+    const r = await call('GET', url, { uid: staff });
+    assert.ok(r.data.servers.some((x) => x.name === 'Listed In Discover'));
+    assert.ok(!r.data.servers.some((x) => x.id === s.id));
+  }
 });
 
 test('GET /:id reports canEdit for the owner and staff but not for other members; non-members are refused', async () => {
