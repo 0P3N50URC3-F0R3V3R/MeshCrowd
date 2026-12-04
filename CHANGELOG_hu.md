@@ -2,6 +2,16 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-04
+#### Javítva
+- Szerepkör ikon: emodzsi kiválasztásakor az előnézet csak az oldal újratöltése után frissült. Szerver/web telepítés szükséges.
+- Szerepkör ikon, üdvözlőképernyő és hang emodzsija: a választó mostantól egy választás után bezárul.
+
+### 2026-12-03
+#### Javítva
+- A szerverfelfedezés Site-okat is listázott. Minden Site már minden felhasználónál megvan, ezért csak a csevegőszerverek jelennek meg. Szerver-újraindítás szükséges.
+- Az a fiók, amely egy Site létrehozásakor le volt tiltva, sosem kapta meg azt a Site-ot. Az új Site-ok már tartalmazzák, a meglévőknél a következő szerverindításkor egyszer pótlódik.
+
 ### 2026-12-02
 #### Változott
 - Az animált szerverikonok állnak, és csak a megnyitott szervernél, illetve amíg az egér fölöttük van, játszódnak le. A szerver- és Site-beállítások ikonelőnézete továbbra is animál. Szerver/web telepítés szükséges.
