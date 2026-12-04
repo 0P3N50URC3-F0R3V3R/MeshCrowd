@@ -439,6 +439,7 @@ function attach(httpServer) {
         if (!channel || (channel.type !== 'voice' && channel.type !== 'stage')) return;
         if (!has(getChannelPermissionBits(channel, user.id), PERMISSIONS.MODERATE_MEMBERS)) return;
         if (!voice.isParticipant(channel.id, msg.userId)) return;
+        if (msg.type === 'voice_force_mute' && db.prepare('SELECT owner_id FROM servers WHERE id = ?').get(channel.server_id).owner_id === msg.userId) return;
         if (msg.type === 'voice_force_mute') voice.forceMute(channel.id, msg.userId);
         else voice.forceUnmute(channel.id, msg.userId);
         sfuSocket.syncMute(channel.id, msg.userId);

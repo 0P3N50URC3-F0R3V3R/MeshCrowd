@@ -129,3 +129,18 @@ test('an emptied stage forgets its speakers, so a dropped speaker rejoins later 
   await new Promise((r) => { wsO.once('close', r); wsO.close(); });
   await new Promise((r) => setTimeout(r, 100));
 });
+
+test('a moderator cannot force-mute the server owner', async (t) => {
+  const w = world('va5');
+  db.prepare('UPDATE roles SET permissions = ? WHERE id = ?').run(DEFAULT_EVERYONE_PERMISSIONS | PERMISSIONS.MODERATE_MEMBERS, w.everyone);
+  const [wsO, wsM] = await joinBoth(w);
+  t.after(async () => {
+    for (const ws of [wsO, wsM]) await new Promise((r) => { ws.once('close', r); ws.close(); });
+    await new Promise((r) => setTimeout(r, 100));
+  });
+  wsM.send(JSON.stringify({ type: 'voice_force_mute', channelId: w.channel, userId: w.owner }));
+  // the same socket's next frame is handled after the one above, so this marks it as processed
+  wsM.send(JSON.stringify({ type: 'voice_force_mute', channelId: w.channel, userId: w.member }));
+  assert.ok(await until(() => voice.isForceMuted(w.channel, w.member)));
+  assert.equal(voice.isForceMuted(w.channel, w.owner), false);
+});

@@ -4,6 +4,7 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 
 ### 2026-12-04
 #### Javítva
+- A moderátor már nem némíthatja el a szerver tulajdonosát hang- és színpadcsatornákban. Szerver-újraindítás és webes telepítés szükséges.
 - Tulajdonjog átadása: a hangcsatornában elnémított új tulajdonos némítása feloldódik; a mobil weben a megnyitott csevegés üzenetmezője frissül, ha változnak a jogaid; a menü csak olyan fióknál kínálja az átadást, amely fogadhatja; a változás egyszerre lép érvénybe. Szerver-újraindítás és webes telepítés szükséges.
 
 #### Hozzáadva

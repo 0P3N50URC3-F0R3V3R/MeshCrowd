@@ -2,7 +2,7 @@ import { bus } from '../bus.js';
 import { ws } from '../ws.js';
 import { icons } from '../icons.js';
 import { api } from '../api.js';
-import { state, isSelf, setVoiceState } from '../state.js';
+import { state, isSelf, setVoiceState, getServerDetail } from '../state.js';
 import { avatarHtml, escapeHtml, toast } from '../utils.js';
 import { voicePrefs, keyLabel } from '../voicePrefs.js';
 import { createDenoiser } from '../noiseSuppression.js';
@@ -390,6 +390,7 @@ function createVoiceMount(container, { serverId, channelId, channelName, dmId, d
       }
     }
     const mutedByMod = !!u.mutedByMod;
+    const isServerOwner = getServerDetail(serverId)?.server.owner_id === u.id;
     let media;
     if (cameraStream) {
       streamMap.set(`${u.id}:camera`, cameraStream);
@@ -406,7 +407,7 @@ function createVoiceMount(container, { serverId, channelId, channelName, dmId, d
         <div class="voice-tile-name">${escapeHtml(u.displayName)}${mine ? t('voice.youSuffix') : ''}</div>
         ${!mine ? `<div class="vc-tile-row">
           <input type="range" class="vc-volume" data-uid="${u.id}" min="0" max="100" value="${Math.round((peer?.volume ?? 1) * 100)}" title="${t('voice.volumeTitle')}">
-          ${canModerateVoice ? `<button class="btn-icon vc-mod-mute ${mutedByMod ? 'active-danger' : ''}" data-mod-mute="${u.id}" title="${mutedByMod ? t('voice.unmuteForEveryoneTitle') : t('voice.muteForEveryoneTitle')}">${mutedByMod ? icons.micOff(14) : icons.mic(14)}</button>` : ''}
+          ${canModerateVoice && !isServerOwner ? `<button class="btn-icon vc-mod-mute ${mutedByMod ? 'active-danger' : ''}" data-mod-mute="${u.id}" title="${mutedByMod ? t('voice.unmuteForEveryoneTitle') : t('voice.muteForEveryoneTitle')}">${mutedByMod ? icons.micOff(14) : icons.mic(14)}</button>` : ''}
         </div>` : ''}
         ${stageActions ? `<div class="vc-stage-actions">${stageActions}</div>` : ''}
       </div>`;
