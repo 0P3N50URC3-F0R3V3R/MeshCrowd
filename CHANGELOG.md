@@ -3,6 +3,9 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-04
+#### Changed
+- Work moves to the 3.32 nightly; the Android version is now 3.32 (versionCode 35).
+
 #### Fixed
 - Role icon: picking an emoji did not update the preview until the page was reloaded. Needs the server/web deploy.
 - Role icon, welcome screen and sound emoji: the picker now closes after one pick.

@@ -3,6 +3,9 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-04
+#### Változott
+- A fejlesztés a 3.32 nightly verzióra lépett; az Android verziószám mostantól 3.32 (versionCode 35).
+
 #### Javítva
 - Szerepkör ikon: emodzsi kiválasztásakor az előnézet csak az oldal újratöltése után frissült. Szerver/web telepítés szükséges.
 - Szerepkör ikon, üdvözlőképernyő és hang emodzsija: a választó mostantól egy választás után bezárul.
