@@ -540,7 +540,8 @@ function buildServerSettings(serverId, opts) {
     listEl.querySelectorAll('[data-wl-emoji]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const wcId = Number(btn.dataset.wlEmoji);
-        openEmojiPicker(btn, async (emoji) => {
+        const picker = openEmojiPicker(btn, async (emoji) => {
+          picker.remove();
           try { await api.updateWelcomeChannel(serverId, wcId, { emoji }); await refresh(); }
           catch (err) { toast(apiErrorMessage(err, t('serverSettings.couldNotUpdate')), { type: 'error' }); }
         });
@@ -564,7 +565,7 @@ function buildServerSettings(serverId, opts) {
 
     const addEmojiBtn = inner.querySelector('#wl-add-emoji');
     addEmojiBtn?.addEventListener('click', () => {
-      openEmojiPicker(addEmojiBtn, (emoji) => { pendingAddEmoji = emoji; renderWelcome(inner, d); });
+      const picker = openEmojiPicker(addEmojiBtn, (emoji) => { picker.remove(); pendingAddEmoji = emoji; renderWelcome(inner, d); });
     });
     inner.querySelector('#wl-add-channel')?.addEventListener('change', (e) => { pendingAddChannelId = Number(e.target.value); });
     inner.querySelector('#wl-add-btn')?.addEventListener('click', async () => {
@@ -808,10 +809,12 @@ function buildServerSettings(serverId, opts) {
       pendingBits = on ? (pendingBits | flag) : (pendingBits & ~flag);
     }));
 
-    editorEl.querySelector('#r-icon-preview')?.addEventListener('click', (e) => {
-      openEmojiPicker(e.currentTarget, (emoji) => {
+    const iconPreview = editorEl.querySelector('#r-icon-preview');
+    iconPreview?.addEventListener('click', () => {
+      const picker = openEmojiPicker(iconPreview, (emoji) => {
+        picker.remove();
         editorEl.querySelector('#r-icon-emoji').value = emoji;
-        e.currentTarget.textContent = emoji;
+        iconPreview.textContent = emoji;
       });
     });
     editorEl.querySelector('#r-icon-btn')?.addEventListener('click', () => editorEl.querySelector('#r-icon-input').click());

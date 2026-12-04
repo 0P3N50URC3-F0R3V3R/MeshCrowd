@@ -70,7 +70,8 @@ export function renderSoundEditor(container, { sounds, upload, remove, rename, o
 
   const emojiBtn = container.querySelector('#sn-emoji-btn');
   emojiBtn.addEventListener('click', () => {
-    openEmojiPicker(emojiBtn, (emoji) => {
+    const picker = openEmojiPicker(emojiBtn, (emoji) => {
+      picker.remove();
       pendingEmoji = emoji;
       emojiBtn.textContent = emoji;
     });

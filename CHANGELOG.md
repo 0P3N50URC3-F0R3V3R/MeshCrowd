@@ -2,6 +2,11 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-04
+#### Fixed
+- Role icon: picking an emoji did not update the preview until the page was reloaded. Needs the server/web deploy.
+- Role icon, welcome screen and sound emoji: the picker now closes after one pick.
+
 ### 2026-12-03
 #### Fixed
 - Server discovery listed Sites. Every user already has every Site, so only chat servers are listed now. Needs a server restart.
