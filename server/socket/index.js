@@ -144,6 +144,17 @@ function revalidateVoiceAccess(serverId) {
   }
 }
 
+// A server's new owner must not stay silenced: nobody is shown a button to unmute themselves.
+function liftForceMutes(serverId, userId) {
+  for (const { id } of db.prepare("SELECT id FROM channels WHERE server_id = ? AND type IN ('voice', 'stage')").all(serverId)) {
+    if (!voice.isForceMuted(id, userId)) continue;
+    const channel = getChannel(id);
+    voice.forceUnmute(id, userId);
+    sfuSocket.syncMute(id, userId);
+    broadcastVoiceState(channel);
+  }
+}
+
 function broadcastRoomState(roomKey) {
   if (typeof roomKey === 'string' && roomKey.startsWith('dm:')) {
     broadcastDmVoiceState(Number(roomKey.slice(3)));
@@ -501,4 +512,4 @@ function attach(httpServer) {
   return wss;
 }
 
-module.exports = { attach, broadcastVoiceState, broadcastDmVoiceState, dropFromDmCall, revalidateVoiceAccess, setEvictCleanupMs: (ms) => { evictCleanupMs = ms; } };
+module.exports = { attach, broadcastVoiceState, broadcastDmVoiceState, dropFromDmCall, revalidateVoiceAccess, liftForceMutes, setEvictCleanupMs: (ms) => { evictCleanupMs = ms; } };

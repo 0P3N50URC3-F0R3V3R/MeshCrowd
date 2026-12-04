@@ -115,6 +115,17 @@ export function mountChat(el, params) {
   // ---------- context ----------
   function isGroupCreator() { const d = dm(); return kind === 'dm' && !!d?.isGroup && d.createdBy === state.me.id; }
 
+  function applyPermissions() {
+    const isOwner = detail.server.owner_id === state.me.id;
+    const me = detail.members.find((m) => m.user.id === state.me.id);
+    const memberBits = memberPermissionBits(detail.server, detail.roles, me, state.me.id);
+    const chBits = channelPermissionBits(channel, detail.roles, me, memberBits, isOwner);
+    canSend = has(chBits, PERMISSIONS.SEND_MESSAGES) && !(me?.timeoutUntil && new Date(me.timeoutUntil) > new Date()) && !thread?.archived;
+    canManage = has(chBits, PERMISSIONS.MANAGE_MESSAGES);
+    canEditOthers = !!state.me?.canEditAnyMessage || has(chBits, PERMISSIONS.EDIT_MESSAGES);
+    canChecklist = channel.type === 'private' || canManage || has(chBits, PERMISSIONS.CREATE_CHECKLISTS);
+  }
+
   async function resolveContext() {
     if (kind === 'dm') {
       const d = dm();
@@ -126,14 +137,7 @@ export function mountChat(el, params) {
     }
     detail = await ensureServerDetail(params.serverId);
     channel = detail.channels.find((c) => c.id === params.channelId);
-    const isOwner = detail.server.owner_id === state.me.id;
-    const me = detail.members.find((m) => m.user.id === state.me.id);
-    const memberBits = memberPermissionBits(detail.server, detail.roles, me, state.me.id);
-    const chBits = channelPermissionBits(channel, detail.roles, me, memberBits, isOwner);
-    canSend = has(chBits, PERMISSIONS.SEND_MESSAGES) && !(me?.timeoutUntil && new Date(me.timeoutUntil) > new Date());
-    canManage = has(chBits, PERMISSIONS.MANAGE_MESSAGES);
-    canEditOthers = canEditOthers || has(chBits, PERMISSIONS.EDIT_MESSAGES);
-    canChecklist = channel.type === 'private' || canManage || has(chBits, PERMISSIONS.CREATE_CHECKLISTS);
+    applyPermissions();
     if (kind === 'thread') {
       const res = await api.getThread(params.serverId, params.channelId, params.threadId);
       thread = res.thread;
@@ -502,7 +506,7 @@ export function mountChat(el, params) {
     let info;
     try { info = await resolveContext(); } catch (err) { handleError(err, 'm.loadFailed'); nav.back(); return; }
     if (destroyed) return;
-    composer = mountComposer(el.querySelector('#m-composer-host'), {
+    const mountOwnComposer = () => mountComposer(el.querySelector('#m-composer-host'), {
       placeholder: info.placeholder, canSend, readOnlyText: thread?.archived ? t('m.threadArchived') : t('m.readOnly'),
       attachEnabled: true,
       onInput: paintHints,
@@ -566,6 +570,22 @@ export function mountChat(el, params) {
         deliver(p);
       },
     });
+    composer = mountOwnComposer();
+    if (kind !== 'dm') {
+      offs.push(bus.on('state:serverDetail', (serverId) => {
+        if (destroyed || serverId !== params.serverId) return;
+        const next = state.serverDetail.get(serverId);
+        const nextChannel = next?.channels.find((c) => c.id === params.channelId);
+        if (!nextChannel) return;
+        const could = canSend;
+        detail = next; channel = nextChannel;
+        applyPermissions();
+        if (could === canSend) return;
+        composer.destroy();
+        composer = mountOwnComposer();
+        syncToolButtons(el.querySelector('#m-composer-host'));
+      }));
+    }
     paintHeaderActions();
     if (kind === 'channel') api.listServerCommands(params.serverId).then((r) => { botCommands = r.commands || []; }).catch(() => {});
     await loadGated();

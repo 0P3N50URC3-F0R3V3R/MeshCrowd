@@ -127,3 +127,54 @@ test('a transfer is written to the audit log', async () => {
   const rows = db.prepare("SELECT actor_id, target_id FROM audit_log WHERE server_id = ? AND action = 'ownership_transfer'").all(w.sid);
   assert.deepEqual(rows.map((r) => [r.actor_id, r.target_id]), [[w.owner, w.member]]);
 });
+
+test('the old owner loses channel protection', async () => {
+  const w = await world();
+  const channelId = db.prepare('SELECT id FROM channels WHERE server_id = ?').get(w.sid).id;
+  await transfer(w, w.owner, w.member);
+  const r = await call('PUT', `/api/servers/${w.sid}/channels/${channelId}/protection`, w.owner, 0, {});
+  assert.deepEqual([r.status, r.data.error], [403, 'only the server owner can change channel protection']);
+});
+
+test('a Site cannot be transferred', async () => {
+  const w = await world();
+  db.prepare("UPDATE servers SET kind = 'site' WHERE id = ?").run(w.sid);
+  assert.equal((await transfer(w, w.owner, w.member)).status, 404);
+  assert.equal(ownerOf(w.sid), w.owner);
+});
+
+test('a transfer that fails halfway changes nothing', async () => {
+  const w = await world();
+  db.exec("CREATE TEMP TRIGGER ot_fail BEFORE UPDATE OF restrictions ON server_members BEGIN SELECT RAISE(ABORT, 'boom'); END");
+  try {
+    const res = await fetch(`${base}/api/servers/${w.sid}/transfer`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-uid': String(w.owner) }, body: JSON.stringify({ userId: w.member }),
+    });
+    assert.equal(res.status, 500);
+  } finally { db.exec('DROP TRIGGER ot_fail'); }
+  assert.equal(ownerOf(w.sid), w.owner);
+});
+
+test('the new owner is no longer force-muted in voice', async () => {
+  const w = await world();
+  const voice = require('../socket/voice');
+  const channelId = Number(db.prepare("INSERT INTO channels (server_id, name, type, position) VALUES (?, 'v', 'voice', 9)").run(w.sid).lastInsertRowid);
+  voice.join(channelId, w.member);
+  voice.forceMute(channelId, w.member);
+  assert.equal((await transfer(w, w.owner, w.member)).status, 200);
+  assert.equal(voice.isForceMuted(channelId, w.member), false);
+  voice.leave(channelId, w.member);
+});
+
+test('only the owner is told which members can receive ownership', async () => {
+  const w = await world();
+  const bot = makeUser();
+  const disabled = makeUser();
+  db.prepare('UPDATE users SET is_bot = 1 WHERE id = ?').run(bot);
+  db.prepare('UPDATE users SET is_disabled = 1 WHERE id = ?').run(disabled);
+  join(w.sid, bot); join(w.sid, disabled);
+  const transferable = async (viewer) => (await call('GET', `/api/servers/${w.sid}`, viewer)).data.members
+    .filter((m) => m.transferable).map((m) => m.user.id);
+  assert.deepEqual(await transferable(w.owner), [w.member]);
+  assert.deepEqual(await transferable(w.member), []);
+});

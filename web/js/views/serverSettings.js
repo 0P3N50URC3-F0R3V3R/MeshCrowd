@@ -1393,7 +1393,7 @@ function buildServerSettings(serverId, opts) {
           })),
         });
       }
-      if (isOwner && !isTargetOwner && !member.user.isBot) {
+      if (isOwner && member.transferable) {
         items.push('sep');
         items.push({ label: t('serverSettings.transferOwnershipMenuItem'), danger: true, onClick: () => transferOwnership(d, member) });
       }

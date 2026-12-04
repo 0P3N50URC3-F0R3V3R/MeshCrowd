@@ -3,6 +3,9 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-04
+#### Fixed
+- Ownership transfer: a new owner who was force-muted in voice is unmuted; on the mobile web an open chat updates its message box when your rights change; the menu offers transfer only for accounts that can receive it; the change is applied all at once. Needs a server restart and the web deploy.
+
 #### Added
 - Server ownership transfer: the owner can hand a server to another member (Server settings, Members, type the server name to confirm) and can then leave it. Site administrators get no override on servers they do not own. Needs a server restart and the web deploy.
 

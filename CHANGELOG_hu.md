@@ -3,6 +3,9 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-04
+#### Javítva
+- Tulajdonjog átadása: a hangcsatornában elnémított új tulajdonos némítása feloldódik; a mobil weben a megnyitott csevegés üzenetmezője frissül, ha változnak a jogaid; a menü csak olyan fióknál kínálja az átadást, amely fogadhatja; a változás egyszerre lép érvénybe. Szerver-újraindítás és webes telepítés szükséges.
+
 #### Hozzáadva
 - Szerver tulajdonjogának átadása: a tulajdonos átadhatja a szervert egy másik tagnak (Szerverbeállítások, Tagok, megerősítésként be kell írni a szerver nevét), és utána kiléphet. Az oldal adminisztrátorai nem írhatják ezt felül a nem saját szervereiken. Szerver-újraindítás és webes telepítés szükséges.
 

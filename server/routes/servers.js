@@ -5,7 +5,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const multer = require('multer');
-const { db, DATA_DIR } = require('../db');
+const { db, DATA_DIR, inTransaction } = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { PERMISSIONS, DEFAULT_EVERYONE_PERMISSIONS, has, SITE_PERMISSIONS, hasSite } = require('../lib/permissions');
 const { getMemberPermissionBits, getChannelPermissionBits, removeMember, isPendingMember } = require('../lib/channelAccess');
@@ -23,6 +23,8 @@ const { uploadWebhookIcon, createWebhook, deleteWebhook, regenerateToken } = req
 const voice = require('../socket/voice');
 // Lazy: socket/index loads after the routes. Drops voice participants who lost access to their room.
 const revalidateVoice = (serverId) => require('../socket').revalidateVoiceAccess(serverId);
+const liftForceMutes = (serverId, userId) => require('../socket').liftForceMutes(serverId, userId);
+const canReceiveOwnership = (u) => !u.is_bot && !u.is_disabled && !u.home_instance_id;
 const prune = require('../lib/prune');
 const { signPayload } = require('../lib/federationCrypto');
 const { safeFetch } = require('../lib/federationSsrf');
@@ -317,6 +319,7 @@ router.get('/:id', requireMember, (req, res) => {
       nameColor: m.name_color || null,
       timeoutUntil: m.timeout_until && new Date(m.timeout_until) > new Date() ? m.timeout_until : null,
       restrictions: restrictions.toNames(m.restrictions),
+      transferable: req.server.owner_id === req.user.id && m.user_id !== req.user.id && canReceiveOwnership(m),
       roleIds: db.prepare('SELECT role_id FROM member_roles WHERE server_id = ? AND user_id = ?').all(req.server.id, m.user_id).map((r) => r.role_id),
       user,
     };
@@ -814,16 +817,19 @@ router.post('/:id/transfer', requireMember, (req, res) => {
       WHERE sm.server_id = ? AND sm.user_id = ?`
   ).get(req.server.id, targetId || 0);
   if (!target) return res.status(404).json({ error: 'user is not a member of this server' });
-  if (target.is_bot || target.is_disabled || target.home_instance_id) {
+  if (!canReceiveOwnership(target)) {
     return res.status(400).json({ error: 'ownership cannot be transferred to this account' });
   }
-  db.prepare('UPDATE servers SET owner_id = ? WHERE id = ?').run(targetId, req.server.id);
-  db.prepare('UPDATE server_members SET timeout_until = NULL, restrictions = 0 WHERE server_id = ? AND user_id = ?').run(req.server.id, targetId);
+  inTransaction(() => {
+    db.prepare('UPDATE servers SET owner_id = ? WHERE id = ?').run(targetId, req.server.id);
+    db.prepare('UPDATE server_members SET timeout_until = NULL, restrictions = 0 WHERE server_id = ? AND user_id = ?').run(req.server.id, targetId);
+  });
   const server = db.prepare('SELECT * FROM servers WHERE id = ?').get(req.server.id);
   logAudit(server.id, req.user.id, 'ownership_transfer', 'user', targetId, null);
   broadcastToServer(server.id, { type: 'server_update', server });
   broadcastToServer(server.id, { type: 'server_refresh', serverId: server.id, ownerChanged: true });
   revalidateVoice(server.id);
+  liftForceMutes(server.id, targetId);
   res.json({ server });
 });
 
