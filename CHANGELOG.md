@@ -3,6 +3,9 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-04
+#### Added
+- Server ownership transfer: the owner can hand a server to another member (Server settings, Members, type the server name to confirm) and can then leave it. Site administrators get no override on servers they do not own. Needs a server restart and the web deploy.
+
 #### Changed
 - Work moves to the 3.32 nightly; the Android version is now 3.32 (versionCode 35).
 

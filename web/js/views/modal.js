@@ -123,7 +123,7 @@ export function promptModal({ title, label, value = '', placeholder = '', confir
 
 // Two-step confirmation for irreversible bulk actions (data pruning): a summary dialog, then a
 // second dialog requiring the exact target name to be typed before `onConfirm` ever runs.
-export function confirmTypedModal({ title, message, expectedText, confirmLabel = t('common.deleteForever'), onConfirm }) {
+export function confirmTypedModal({ title, message, expectedText, confirmLabel = t('common.deleteForever'), mismatchKey = 'common.typeMismatch', onConfirm }) {
   confirmModal({
     title,
     message,
@@ -138,7 +138,7 @@ export function confirmTypedModal({ title, message, expectedText, confirmLabel =
       });
       if (typed === null) return;
       if (typed !== expectedText) {
-        toast(t('common.typeMismatch', { expected: expectedText }), { type: 'error' });
+        toast(t(mismatchKey, { expected: expectedText }), { type: 'error' });
         return;
       }
       await onConfirm?.();

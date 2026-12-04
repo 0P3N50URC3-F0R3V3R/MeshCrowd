@@ -1829,6 +1829,12 @@
     "couldNotJoinServer": "Could not join server."
   },
   "serverSettings": {
+    "transferNameMismatch": "Typed text didn't match \"{expected}\" — ownership was not transferred.",
+    "transferOwnershipMenuItem": "Transfer ownership",
+    "transferOwnershipMessage": "Make <b>{name}</b> the owner of <b>{server}</b>? You will stay a member and lose owner rights. Only the new owner can give them back.",
+    "ownershipTransferredToast": "Ownership transferred to {name}",
+    "couldNotTransferError": "Could not transfer ownership",
+    "auditActionOwnershipTransfer": "transferred ownership",
     "iconBackgroundLabel": "Show icon background",
     "iconBackgroundColor": "Icon background color",
     "navWelcomeScreen": "Welcome Screen",
@@ -3110,6 +3116,10 @@
     "syncDevicesDone": "Other devices will refresh."
   },
   "apiErrors": {
+    "only the owner can transfer this server": "only the owner can transfer this server",
+    "you already own this server": "you already own this server",
+    "user is not a member of this server": "user is not a member of this server",
+    "ownership cannot be transferred to this account": "ownership cannot be transferred to this account",
     "the SFU port range {range} ends above 65535; lower voice.sfu.port or the worker count": "the SFU port range {range} ends above 65535; lower voice.sfu.port or the worker count",
     "the SFU port range {range} overlaps the TURN port ({ports})": "the SFU port range {range} overlaps the TURN port ({ports})",
     "the SFU port range {range} overlaps the TURN relay range ({ports})": "the SFU port range {range} overlaps the TURN relay range ({ports})",

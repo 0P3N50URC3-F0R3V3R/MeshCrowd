@@ -1829,6 +1829,12 @@
     "couldNotJoinServer": "Nem sikerült csatlakozni a szerverhez."
   },
   "serverSettings": {
+    "transferNameMismatch": "A beírt szöveg nem egyezett ezzel: \"{expected}\" – a tulajdonjog nem lett átadva.",
+    "transferOwnershipMenuItem": "Tulajdonjog átadása",
+    "transferOwnershipMessage": "<b>{name}</b> legyen a(z) <b>{server}</b> tulajdonosa? Tag maradsz, de elveszíted a tulajdonosi jogokat. Visszaadni csak az új tulajdonos tudja.",
+    "ownershipTransferredToast": "Tulajdonjog átadva: {name}",
+    "couldNotTransferError": "Nem sikerült átadni a tulajdonjogot",
+    "auditActionOwnershipTransfer": "átadta a tulajdonjogot",
     "iconBackgroundLabel": "Ikon háttérének megjelenítése",
     "iconBackgroundColor": "Az ikon háttérszíne",
     "navWelcomeScreen": "Üdvözlőképernyő",
@@ -3110,6 +3116,10 @@
     "syncDevicesDone": "A többi eszköz frissül."
   },
   "apiErrors": {
+    "only the owner can transfer this server": "csak a tulajdonos adhatja át ezt a szervert",
+    "you already own this server": "már te vagy a szerver tulajdonosa",
+    "user is not a member of this server": "a felhasználó nem tagja ennek a szervernek",
+    "ownership cannot be transferred to this account": "erre a fiókra nem adható át a tulajdonjog",
     "the SFU port range {range} ends above 65535; lower voice.sfu.port or the worker count": "Az SFU porttartomány ({range}) 65535 fölé ér; csökkentsd a voice.sfu.port értékét vagy a workerek számát",
     "the SFU port range {range} overlaps the TURN port ({ports})": "Az SFU porttartomány ({range}) ütközik a TURN porttal ({ports})",
     "the SFU port range {range} overlaps the TURN relay range ({ports})": "Az SFU porttartomány ({range}) ütközik a TURN relay tartománnyal ({ports})",

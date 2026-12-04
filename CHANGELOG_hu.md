@@ -3,6 +3,9 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-04
+#### Hozzáadva
+- Szerver tulajdonjogának átadása: a tulajdonos átadhatja a szervert egy másik tagnak (Szerverbeállítások, Tagok, megerősítésként be kell írni a szerver nevét), és utána kiléphet. Az oldal adminisztrátorai nem írhatják ezt felül a nem saját szervereiken. Szerver-újraindítás és webes telepítés szükséges.
+
 #### Változott
 - A fejlesztés a 3.32 nightly verzióra lépett; az Android verziószám mostantól 3.32 (versionCode 35).
 

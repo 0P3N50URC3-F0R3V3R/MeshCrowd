@@ -804,6 +804,29 @@ router.delete('/:id', requireMember, (req, res) => {
   res.json({ ok: true });
 });
 
+// Deliberately no site-permission override: only the owner hands a server on.
+router.post('/:id/transfer', requireMember, (req, res) => {
+  if (req.server.owner_id !== req.user.id) return res.status(403).json({ error: 'only the owner can transfer this server' });
+  const targetId = Number(req.body?.userId);
+  if (targetId === req.user.id) return res.status(400).json({ error: 'you already own this server' });
+  const target = db.prepare(
+    `SELECT u.is_bot, u.is_disabled, u.home_instance_id FROM server_members sm JOIN users u ON u.id = sm.user_id
+      WHERE sm.server_id = ? AND sm.user_id = ?`
+  ).get(req.server.id, targetId || 0);
+  if (!target) return res.status(404).json({ error: 'user is not a member of this server' });
+  if (target.is_bot || target.is_disabled || target.home_instance_id) {
+    return res.status(400).json({ error: 'ownership cannot be transferred to this account' });
+  }
+  db.prepare('UPDATE servers SET owner_id = ? WHERE id = ?').run(targetId, req.server.id);
+  db.prepare('UPDATE server_members SET timeout_until = NULL, restrictions = 0 WHERE server_id = ? AND user_id = ?').run(req.server.id, targetId);
+  const server = db.prepare('SELECT * FROM servers WHERE id = ?').get(req.server.id);
+  logAudit(server.id, req.user.id, 'ownership_transfer', 'user', targetId, null);
+  broadcastToServer(server.id, { type: 'server_update', server });
+  broadcastToServer(server.id, { type: 'server_refresh', serverId: server.id, ownerChanged: true });
+  revalidateVoice(server.id);
+  res.json({ server });
+});
+
 router.post('/:id/leave', requireMember, (req, res) => {
   if (req.server.owner_id === req.user.id) return res.status(400).json({ error: 'owner cannot leave; delete or transfer the server' });
   removeMember(req.server.id, req.user.id);

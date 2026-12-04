@@ -198,7 +198,7 @@ export async function mountShell(root) {
   bus.on('ws:sticker_remove', ({ serverId }) => refreshServerDetailSilently(serverId));
   bus.on('ws:sound_add', ({ sound }) => refreshServerDetailSilently(sound.server_id));
   bus.on('ws:sound_remove', ({ serverId }) => refreshServerDetailSilently(serverId));
-  bus.on('ws:server_refresh', ({ serverId }) => refreshServerDetailSilently(serverId));
+  bus.on('ws:server_refresh', ({ serverId, ownerChanged }) => refreshServerDetailSilently(serverId, ownerChanged));
   bus.on('ws:role_create', ({ role }) => refreshServerDetailSilently(role.server_id));
   bus.on('ws:role_update', ({ role }) => refreshServerDetailSilently(role.server_id));
   bus.on('ws:role_delete', ({ serverId }) => refreshServerDetailSilently(serverId));
@@ -454,7 +454,7 @@ export async function mountShell(root) {
     return JSON.stringify([rest, members], (k, v) => (VOLATILE_DETAIL_KEY.test(k) ? undefined : v));
   };
 
-  async function refreshServerDetailSilently(serverId) {
+  async function refreshServerDetailSilently(serverId, forceRebuild = false) {
     try {
       const before = mainSignature(getServerDetail(serverId));
       const detail = await api.getServer(serverId);
@@ -465,7 +465,7 @@ export async function mountShell(root) {
       if (state.view.type === 'server' && state.view.serverId === serverId) {
         renderSidebar();
         const after = mainSignature(detail);
-        if (after !== before) {
+        if (forceRebuild || after !== before) {
           console.info('[shell] server detail changed, rebuilding main view', serverId, before.length, after.length);
           renderMain();
         }

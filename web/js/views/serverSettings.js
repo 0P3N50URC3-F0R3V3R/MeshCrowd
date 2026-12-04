@@ -3,7 +3,7 @@ import { nameFxControlsHtml, wireNameFxControls, readNameEffect, readNameFx } fr
 import { bulkUploadHtml, wireBulkUpload, wireInlineRename } from '../assetBulk.js';
 import { bus } from '../bus.js';
 import { api } from '../api.js';
-import { state, setServerDetail, getServerDetail } from '../state.js';
+import { state, setServerDetail, getServerDetail, upsertServer } from '../state.js';
 import { icons } from '../icons.js';
 import { avatarHtml, serverIconHtml, escapeHtml, toast, apiErrorMessage, el, formatBytes, navScroll, restoreNavScroll } from '../utils.js';
 import { passReauth } from '../reauth.js';
@@ -298,6 +298,7 @@ function buildServerSettings(serverId, opts) {
       reaction_role_create: t('serverSettings.auditActionReactionRoleCreate'), reaction_role_delete: t('serverSettings.auditActionReactionRoleDelete'),
       automod_rule_create: t('serverSettings.auditActionAutomodCreate'), automod_rule_update: t('serverSettings.auditActionAutomodUpdate'), automod_rule_delete: t('serverSettings.auditActionAutomodDelete'),
       bot_create: t('serverSettings.auditActionBotCreate'), bot_update: t('serverSettings.auditActionBotUpdate'), bot_delete: t('serverSettings.auditActionBotDelete'),
+      ownership_transfer: t('serverSettings.auditActionOwnershipTransfer'),
       bot_token_issue: t('serverSettings.auditActionBotTokenIssue'), bot_token_revoke: t('serverSettings.auditActionBotTokenRevoke'), bot_webhook_secret_rotate: t('serverSettings.auditActionBotSecretRotate'),
     };
   }
@@ -1392,12 +1393,36 @@ function buildServerSettings(serverId, opts) {
           })),
         });
       }
+      if (isOwner && !isTargetOwner && !member.user.isBot) {
+        items.push('sep');
+        items.push({ label: t('serverSettings.transferOwnershipMenuItem'), danger: true, onClick: () => transferOwnership(d, member) });
+      }
       if (!isTargetOwner) {
         items.push('sep');
         items.push({ label: t('serverSettings.kickMemberTitle'), icon: icons.kick, danger: true, onClick: () => kickMember(member) });
         items.push({ label: t('profile.banMemberTitle'), icon: icons.ban, danger: true, onClick: () => banMember(member) });
       }
       openContextMenu(rect.left - 200, rect.bottom + 4, items.length ? items : [{ label: t('serverSettings.noActionsAvailable'), onClick: () => {} }]);
+    });
+  }
+
+  function transferOwnership(d, member) {
+    const name = member.nickname || member.user.displayName;
+    confirmTypedModal({
+      title: t('serverSettings.transferOwnershipMenuItem'),
+      message: t('serverSettings.transferOwnershipMessage', { name: escapeHtml(name), server: escapeHtml(d.server.name) }),
+      expectedText: d.server.name,
+      confirmLabel: t('serverSettings.transferOwnershipMenuItem'),
+      mismatchKey: 'serverSettings.transferNameMismatch',
+      async onConfirm() {
+        try {
+          const res = await api.transferServer(serverId, member.user.id);
+          upsertServer(res.server);
+          toast(t('serverSettings.ownershipTransferredToast', { name }));
+          await refresh();
+          close();
+        } catch (err) { toast(apiErrorMessage(err, t('serverSettings.couldNotTransferError')), { type: 'error' }); }
+      },
     });
   }
 

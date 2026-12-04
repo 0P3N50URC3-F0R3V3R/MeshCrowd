@@ -120,6 +120,7 @@ export const api = {
   updateServer: (id, payload) => patch(`/api/servers/${id}`, payload),
   deleteServer: (id) => del(`/api/servers/${id}`),
   leaveServer: (id) => post(`/api/servers/${id}/leave`),
+  transferServer: (id, userId) => post(`/api/servers/${id}/transfer`, { userId }),
   uploadServerIcon: (id, file) => {
     const fd = new FormData();
     fd.append('icon', file);
