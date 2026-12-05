@@ -56,7 +56,7 @@ class SetupActivity : AppCompatActivity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             imeOptions = EditorInfo.IME_ACTION_GO
             setSingleLine()
-            setText(intent.getStringExtra(EXTRA_ADDRESS) ?: settings.origin ?: "")
+            setText(intent.getStringExtra(EXTRA_ADDRESS) ?: settings.origin ?: BuildConfig.DEFAULT_SERVER)
             setOnEditorActionListener { _, actionId, _ -> if (actionId == EditorInfo.IME_ACTION_GO) { connect(); true } else false }
         }
         root.addView(input)
@@ -82,7 +82,9 @@ class SetupActivity : AppCompatActivity() {
             WindowInsetsCompat.CONSUMED
         }
         input.requestFocus()
-        if (intent.getBooleanExtra(EXTRA_AUTOCONNECT, false)) connect()
+        val firstRun = savedInstanceState == null && BuildConfig.DEFAULT_SERVER.isNotEmpty() &&
+            !settings.configured && settings.knownServers.isEmpty() && !intent.hasExtra(EXTRA_ADDRESS)
+        if (firstRun || intent.getBooleanExtra(EXTRA_AUTOCONNECT, false)) connect()
     }
 
     private fun addPublicSection(root: LinearLayout, pad: Int) {

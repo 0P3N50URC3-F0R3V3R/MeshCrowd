@@ -2,6 +2,17 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-05
+#### Hozzáadva
+- Az asztali kliensek és az Android alkalmazás bejelentkező képernyőjén megjelent a „Szerver váltása” link, amely a szerverválasztót nyitja meg (mentett szerverek és nyilvános lista). Webes telepítés szükséges; az asztali kliensekhez az új build is kell.
+- A bejelentkező oldal jelzi, ha még nincs más nyilvános szerver, ahelyett hogy elrejtené a részt.
+
+#### Javítva
+- Windows .NET kliens: a szerver oldala már nem tudja átállítani vagy törölni a beállított szervert.
+
+#### Hozzáadva
+- A saját Android build (`-Pteam`) előre beállított szervercímet kaphat az `android/team/default-server.txt` fájlban; friss telepítés után nem kell beírni a címet.
+
 ### 2026-12-04
 #### Javítva
 - A moderátor már nem némíthatja el a szerver tulajdonosát hang- és színpadcsatornákban. Szerver-újraindítás és webes telepítés szükséges.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderBrand, renderInstanceInfo, renderSwarmList } from './authInstance.mjs';
+import { renderBrand, renderInstanceInfo, renderSwarmList, nativeChangeServer } from './authInstance.mjs';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const t = (k, p) => (p ? `${k}|${p.n}` : k);
@@ -37,10 +37,24 @@ test('info shows the escaped description and a badge for each registration state
   assert.equal(renderInstanceInfo({ description: '' }, 'open', t, esc).includes('auth-instance-desc'), false);
 });
 
-test('swarm list is empty when disabled or empty, and escapes every field', () => {
+test('an enabled but empty swarm list says so instead of vanishing', () => {
+  const out = renderSwarmList({ enabled: true, servers: [] }, t, esc, 10);
+  assert.ok(out.includes('auth.swarmHeading') && out.includes('auth.swarmEmpty'));
+});
+
+test('change server is offered only inside an app that can do it', () => {
+  assert.equal(nativeChangeServer({}), null);
+  assert.equal(nativeChangeServer({ dismeshClient: {} }), null);
+  const calls = [];
+  nativeChangeServer({ dismeshClient: { changeServer: () => calls.push('pc') } })();
+  const android = { tag: 'android', changeServer() { calls.push(this.tag); } };
+  nativeChangeServer({ MeshCrowdAndroid: android })();
+  assert.deepEqual(calls, ['pc', 'android']);
+});
+
+test('swarm list is empty when disabled or unknown, and escapes every field', () => {
   const now = 10_000_000;
   assert.equal(renderSwarmList({ enabled: false, servers: [{}] }, t, esc, now), '');
-  assert.equal(renderSwarmList({ enabled: true, servers: [] }, t, esc, now), '');
   assert.equal(renderSwarmList(null, t, esc, now), '');
   const out = renderSwarmList({ enabled: true, servers: [{ url: 'https://x.example.com:8443', name: '<script>', description: 'a"b', icon: 'data:image/png;base64,AAAA', registration: 'invite', lastSeen: now - 120_000, updated: now - 3 * 86_400_000 }] }, t, esc, now);
   assert.ok(!out.includes('<script>'));
@@ -58,5 +72,5 @@ test('the server name link carries the address for the desktop client switch', (
 
 test('a non-https url from a tracker is never made a link', () => {
   const out = renderSwarmList({ enabled: true, servers: [{ url: 'javascript:alert(1)', name: 'Bad', description: '', icon: null, registration: 'open', lastSeen: 1, updated: 1 }] }, t, esc, 10);
-  assert.equal(out, '');
+  assert.ok(!out.includes('javascript:') && !out.includes('data-switch'));
 });

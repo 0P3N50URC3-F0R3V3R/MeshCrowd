@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('dismeshClient', {
   forgetKnownServer: (url) => ipcRenderer.invoke('dismesh:forget-known-server', url),
   setSwarmSettings: (settings) => ipcRenderer.invoke('dismesh:set-swarm-settings', settings),
   switchServer: (url) => ipcRenderer.invoke('dismesh:switch-server', url),
+  changeServer: () => ipcRenderer.invoke('dismesh:change-server'),
   retryConnect: () => ipcRenderer.invoke('dismesh:retry-connect'),
   getNetworkInterfaces: () => ipcRenderer.invoke('dismesh:get-network-interfaces'),
   openExternal: (url) => ipcRenderer.invoke('dismesh:open-external', url),

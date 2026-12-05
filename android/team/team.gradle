@@ -10,10 +10,13 @@ if (matches.size() != 1) {
     throw new GradleException("google-services.json needs exactly one app of your own (found: ${services.client.collect(packageOf).join(', ')}). Choose with -PteamPackage=your.package.name")
 }
 def client = matches[0]
+def serverFile = rootProject.file('team/default-server.txt')
+def defaultServer = serverFile.exists() ? serverFile.getText('UTF-8').trim() : ''
 
 android {
     defaultConfig {
         applicationId packageOf(client)
+        buildConfigField 'String', 'DEFAULT_SERVER', groovy.json.JsonOutput.toJson(defaultServer)
         resValue 'string', 'google_app_id', client.client_info.mobilesdk_app_id
         resValue 'string', 'gcm_defaultSenderId', services.project_info.project_number
         resValue 'string', 'google_api_key', client.api_key[0].current_key

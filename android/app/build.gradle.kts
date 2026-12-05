@@ -23,6 +23,7 @@ android {
         targetSdk = 35
         versionCode = 35
         versionName = "3.32"
+        buildConfigField("String", "DEFAULT_SERVER", "\"\"")
         // Pure Kotlin + WebView: no native libraries, so no ABI filters, one universal APK.
     }
 

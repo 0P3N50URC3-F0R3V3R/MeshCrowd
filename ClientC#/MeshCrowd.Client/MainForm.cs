@@ -739,7 +739,15 @@ public sealed class MainForm : Form
             }
             case "dismesh:set-server": return SetServer(arg is JsonValue sv && sv.TryGetValue<string>(out var url) ? url : "");
             case "dismesh:retry-connect": LoadTarget(); return new JsonObject { ["ok"] = true };
+            // Asked for by a server's own login page. Only opens the bundled picker: the saved server stays until
+            // the user chooses another one there.
+            case "dismesh:change-server":
+                if (FromLocalPage()) return new JsonObject { ["ok"] = false };
+                _connectTimer.Stop();
+                _web.CoreWebView2.Navigate($"https://{AppHost}/connect.html");
+                return new JsonObject { ["ok"] = true };
             case "dismesh:forget-server":
+                if (!FromLocalPage()) return new JsonObject { ["ok"] = false };
                 _connectTimer.Stop();
                 _cfg.ServerUrl = null;
                 _cfg.Save();
@@ -891,6 +899,7 @@ public sealed class MainForm : Form
 
     private JsonNode SetServer(string raw)
     {
+        if (!FromLocalPage()) return new JsonObject { ["ok"] = false, ["error"] = "Not allowed from this page." };
         if (!Uri.TryCreate(raw, UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https"))
             return new JsonObject { ["ok"] = false, ["error"] = "Enter a valid URL, e.g. https://192.168.1.10:8443" };
 

@@ -21,6 +21,8 @@
     "registrationInvite": "Invite only",
     "registrationClosed": "Registration closed",
     "swarmHeading": "Public servers",
+    "swarmEmpty": "No other public servers yet.",
+    "changeServer": "Change server",
     "swarmOnline": "online",
     "swarmUpdated": "updated",
     "swarmJustNow": "just now",

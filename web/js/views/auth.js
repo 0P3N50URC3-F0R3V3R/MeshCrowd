@@ -6,7 +6,7 @@ import { generateSeed, deriveKeys, MIN_PASSWORD_LENGTH } from '../e2ee/crypto.mj
 import { ensureIdentity, cacheSeed } from '../e2ee/identity.js';
 import { parseInviteHash } from '../inviteHash.mjs';
 import { createCaptcha, captchaErrorMessage } from '../captcha.js';
-import { renderBrand, renderInstanceInfo, renderSwarmList } from './authInstance.mjs';
+import { renderBrand, renderInstanceInfo, renderSwarmList, nativeChangeServer } from './authInstance.mjs';
 import { proveWith, passportBundle, readFileWithPassphrase, prepareLogin, splitCredential, wrapFor } from '../passport/flow.js';
 
 const PASSPORT_FILE_ERROR = /unsupported passport file|wrong passphrase|does not match|no passport file/;
@@ -65,6 +65,7 @@ export function renderAuth(root) {
             </select>` : ''}
             ${mode === 'totp' ? renderTotpForm() : mode === 'passportLogin' ? renderPassportLoginForm() : mode === 'recover' ? renderRecoverForm() : renderCredentialsForm()}
             ${mode === 'login' || mode === 'register' ? renderSwarmList(swarm, t, escapeHtml, Date.now()) : ''}
+            ${nativeChangeServer(window) && (mode === 'login' || mode === 'register') ? `<div class="auth-switch"><a href="#" id="auth-change-server">${t('auth.changeServer')}</a></div>` : ''}
             ${website && (mode === 'login' || mode === 'register') ? `<div class="auth-switch"><a href="${escapeHtml(website)}" target="_blank" rel="noopener noreferrer">${t('serverRail.projectWebsiteLink')}</a></div>` : ''}
           </div>
         </div>`;
@@ -80,6 +81,11 @@ export function renderAuth(root) {
         e.preventDefault();
         native(a.dataset.switch);
       }));
+
+      root.querySelector('#auth-change-server')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        nativeChangeServer(window)();
+      });
 
       root.querySelector('#auth-lang')?.addEventListener('change', (e) => {
         setPreLoginLanguage(e.target.value);

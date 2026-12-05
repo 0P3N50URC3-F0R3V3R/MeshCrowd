@@ -21,6 +21,8 @@
     "registrationInvite": "Csak meghívóval",
     "registrationClosed": "Regisztráció zárva",
     "swarmHeading": "Nyilvános szerverek",
+    "swarmEmpty": "Még nincs más nyilvános szerver.",
+    "changeServer": "Szerver váltása",
     "swarmOnline": "online",
     "swarmUpdated": "frissítve",
     "swarmJustNow": "most",

@@ -2,6 +2,17 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-05
+#### Added
+- The login screen in the desktop clients and the Android app has a "Change server" link, which opens the server picker (saved servers and the public list). Needs the web deploy; the desktop clients also need the new build.
+- The login page says when there are no other public servers yet instead of hiding the section.
+
+#### Fixed
+- Windows .NET client: a server page can no longer change or forget the configured server.
+
+#### Added
+- Own Android builds (`-Pteam`) can preset a server address in `android/team/default-server.txt`; a fresh install then connects without typing it.
+
 ### 2026-12-04
 #### Fixed
 - A moderator can no longer force-mute the server owner in voice or stage channels. Needs a server restart and the web deploy.

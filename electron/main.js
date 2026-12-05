@@ -601,6 +601,16 @@ ipcMain.handle('dismesh:switch-server', async (event, rawUrl) => {
   } finally { switchPending = false; }
 });
 
+// Asked for by a server's own login page. Only opens the bundled picker: the saved server stays until
+// the user chooses another one there.
+ipcMain.handle('dismesh:change-server', (event) => {
+  const sender = event.senderFrame;
+  if (!sender || sender !== event.sender.mainFrame || !isServerOrigin(sender.url, clientConfig.serverUrl)) return { ok: false };
+  clearTimeout(connectTimer);
+  mainWindow.loadFile(path.join(__dirname, 'renderer', 'connect.html'));
+  return { ok: true };
+});
+
 ipcMain.handle('dismesh:retry-connect', (event) => {
   if (!fromLocalPage(event)) return { ok: false };
   loadTarget();
