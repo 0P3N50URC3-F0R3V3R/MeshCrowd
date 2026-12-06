@@ -114,12 +114,23 @@ export function wireRealtime() {
   // and flashing "offline" for those seconds only hides that the data is being refreshed.
   let bannerTimer = null;
   let quietUntil = 0;
-  bus.on('m:resume', () => { quietUntil = Date.now() + 12000; });
+  const showBanner = () => document.getElementById('m-conn')?.classList.remove('hidden');
+  const armBanner = () => {
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(showBanner, Math.max(6000, quietUntil - Date.now()));
+  };
+  // The banner may already be showing from while the app was away (the phone slept, the radio was off). On the way
+  // back the connection is rebuilt within seconds, so it is hidden again and only returns if that does not work out.
+  bus.on('m:resume', () => {
+    quietUntil = Date.now() + 12000;
+    if (state.wsConnected) return;
+    document.getElementById('m-conn')?.classList.add('hidden');
+    armBanner();
+  });
   bus.on('state:connection', (ok) => {
     clearTimeout(bannerTimer);
-    const el = document.getElementById('m-conn');
-    if (ok) { el?.classList.add('hidden'); return; }
-    bannerTimer = setTimeout(() => document.getElementById('m-conn')?.classList.remove('hidden'), Math.max(6000, quietUntil - Date.now()));
+    if (ok) { document.getElementById('m-conn')?.classList.add('hidden'); return; }
+    armBanner();
   });
 
   bus.on('ws:message_create', ({ message }) => {
@@ -211,6 +222,7 @@ export function wireRealtime() {
     ws.reconnectNow();
     resync();
   });
+  window.addEventListener('online', () => ws.reconnectNow());
   androidBridge()?.setOpenScope?.(state.mOpenScope || '');
   ws.connect();
 }
