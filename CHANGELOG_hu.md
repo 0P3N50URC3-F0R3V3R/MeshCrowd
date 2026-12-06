@@ -2,6 +2,10 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-06
+#### Javítva
+- Bejelentkező képernyő: az oldal már nem rajzolja újra magát pár másodperccel a betöltés után (nyelvlista, szerverinfó, nyilvános szerverlista), ami törölte a begépelt felhasználónevet és jelszót. Webes telepítés szükséges.
+
 ### 2026-12-05
 #### Hozzáadva
 - Az asztali kliensek és az Android alkalmazás bejelentkező képernyőjén megjelent a „Szerver váltása” link, amely a szerverválasztót nyitja meg (mentett szerverek és nyilvános lista). Webes telepítés szükséges; az asztali kliensekhez az új build is kell.

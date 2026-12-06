@@ -2,6 +2,10 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-06
+#### Fixed
+- Login screen: the page no longer repaints itself a few seconds after loading (language list, server info, public server list), which erased the username and password being typed. Needs the web deploy.
+
 ### 2026-12-05
 #### Added
 - The login screen in the desktop clients and the Android app has a "Change server" link, which opens the server picker (saved servers and the public list). Needs the web deploy; the desktop clients also need the new build.

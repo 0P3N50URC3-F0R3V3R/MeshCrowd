@@ -25,7 +25,7 @@ export function renderAuth(root) {
     let mode = 'login';
     let pendingToken = null;
     let languages = [];
-    api.getLanguages().then((res) => { languages = res.languages; if (mode === 'login' || mode === 'register') render(); }).catch(() => {});
+    api.getLanguages().then((res) => { languages = res.languages; refresh(); }).catch(() => {});
     let website = '';
     let regMode = 'open';
     let instance = { name: '', description: '', hasLogo: false, hasIcon: false };
@@ -33,23 +33,53 @@ export function renderAuth(root) {
     const hashInvite = parseInviteHash(location.hash) || '';
     api.config().then((c) => {
       website = c.downloads?.website || '';
+      const prevReg = regMode;
       regMode = c.registrationMode || 'open';
       if (c.instance) instance = c.instance;
       if (c.swarm && c.swarm.enabled) {
         // Just after a server restart the list can still be empty: ask once more shortly after.
         const load = (retry) => api.swarmList().then((s) => {
           swarm = s;
-          if (mode === 'login' || mode === 'register') render();
+          refresh();
           if (retry && s.enabled && !s.servers.length) setTimeout(() => load(false), 5000);
         }).catch(() => {});
         load(true);
       }
       if (regMode === 'closed' && mode === 'register') mode = 'login';
-      if (mode === 'login' || mode === 'register') render();
+      if (mode === 'login' || mode === 'register') { if (regMode !== prevReg) render(); else refresh(); }
     }).catch(() => {});
     let pendingCred = null;
     let pendingSeed = null;
     let cap = null;
+
+    const onLoginOrRegister = () => mode === 'login' || mode === 'register';
+
+    function topHtml() {
+      return `${renderBrand(instance, escapeHtml, icons.dismesh(24))}
+            ${onLoginOrRegister() ? renderInstanceInfo(instance, regMode, t, escapeHtml) : ''}
+            ${mode !== 'totp' && languages.length > 1 ? `
+            <select class="input" id="auth-lang" style="align-self:flex-end;width:auto;margin-bottom:8px">
+              ${languages.map((l) => `<option value="${escapeHtml(l.code)}" ${l.code === currentLanguage() ? 'selected' : ''}>${escapeHtml(l.name)}</option>`).join('')}
+            </select>` : ''}`;
+    }
+
+    function bottomHtml() {
+      return `${onLoginOrRegister() ? renderSwarmList(swarm, t, escapeHtml, Date.now()) : ''}
+            ${nativeChangeServer(window) && onLoginOrRegister() ? `<div class="auth-switch"><a href="#" id="auth-change-server">${t('auth.changeServer')}</a></div>` : ''}
+            ${website && onLoginOrRegister() ? `<div class="auth-switch"><a href="${escapeHtml(website)}" target="_blank" rel="noopener noreferrer">${t('serverRail.projectWebsiteLink')}</a></div>` : ''}`;
+    }
+
+    // Late answers (languages, config, the public list) repaint only what surrounds the form: repainting the form
+    // would wipe what is being typed and restart the captcha.
+    function refresh() {
+      if (!onLoginOrRegister()) return;
+      const top = root.querySelector('#auth-top');
+      const bottom = root.querySelector('#auth-bottom');
+      if (!top || !bottom) { render(); return; }
+      top.innerHTML = topHtml();
+      bottom.innerHTML = bottomHtml();
+      bindSurround();
+    }
 
     function render() {
       root.innerHTML = `
@@ -57,16 +87,9 @@ export function renderAuth(root) {
           <div class="auth-blob b1"></div>
           <div class="auth-blob b2"></div>
           <div class="auth-card">
-            ${renderBrand(instance, escapeHtml, icons.dismesh(24))}
-            ${mode === 'login' || mode === 'register' ? renderInstanceInfo(instance, regMode, t, escapeHtml) : ''}
-            ${mode !== 'totp' && languages.length > 1 ? `
-            <select class="input" id="auth-lang" style="align-self:flex-end;width:auto;margin-bottom:8px">
-              ${languages.map((l) => `<option value="${escapeHtml(l.code)}" ${l.code === currentLanguage() ? 'selected' : ''}>${escapeHtml(l.name)}</option>`).join('')}
-            </select>` : ''}
+            <div id="auth-top" style="display:contents">${topHtml()}</div>
             ${mode === 'totp' ? renderTotpForm() : mode === 'passportLogin' ? renderPassportLoginForm() : mode === 'recover' ? renderRecoverForm() : renderCredentialsForm()}
-            ${mode === 'login' || mode === 'register' ? renderSwarmList(swarm, t, escapeHtml, Date.now()) : ''}
-            ${nativeChangeServer(window) && (mode === 'login' || mode === 'register') ? `<div class="auth-switch"><a href="#" id="auth-change-server">${t('auth.changeServer')}</a></div>` : ''}
-            ${website && (mode === 'login' || mode === 'register') ? `<div class="auth-switch"><a href="${escapeHtml(website)}" target="_blank" rel="noopener noreferrer">${t('serverRail.projectWebsiteLink')}</a></div>` : ''}
+            <div id="auth-bottom" style="display:contents">${bottomHtml()}</div>
           </div>
         </div>`;
 
@@ -74,6 +97,11 @@ export function renderAuth(root) {
       const capSlot = root.querySelector('#captcha-slot');
       if (capSlot) { cap = createCaptcha(mode === 'register' ? 'register' : 'login'); cap.mount(capSlot); }
 
+      bindSurround();
+      bindForm();
+    }
+
+    function bindSurround() {
       root.querySelectorAll('[data-switch]').forEach((a) => a.addEventListener('click', (e) => {
         const native = window.dismeshClient?.switchServer ? (u) => window.dismeshClient.switchServer(u)
           : window.MeshCrowdAndroid?.switchServer ? (u) => window.MeshCrowdAndroid.switchServer(u) : null;
@@ -91,7 +119,9 @@ export function renderAuth(root) {
         setPreLoginLanguage(e.target.value);
         window.location.reload();
       });
+    }
 
+    function bindForm() {
       if (mode === 'totp') {
         root.querySelector('#auth-form').addEventListener('submit', onSubmitTotp);
         root.querySelector('#totp-back').addEventListener('click', (e) => { e.preventDefault(); mode = 'login'; pendingToken = null; pendingCred = null; pendingSeed = null; render(); });
