@@ -4,6 +4,7 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 
 ### 2026-12-06
 #### Javítva
+- Android (és a telefonos weboldal): a háttérből visszatérve már nem villan fel a piros „megszakadt a kapcsolat” sáv. Visszatéréskor a látszólag nyitott kapcsolatot ellenőrzi az app, és másodpercek alatt újat nyit, ha a telefon alvás közben elvesztette; a beragadt kapcsolódási kísérletet 5 másodperc után újrapróbálja, a sáv pedig visszatérés után tovább vár. Webes telepítés szükséges, új APK nem kell.
 - Bejelentkező képernyő: az oldal már nem rajzolja újra magát pár másodperccel a betöltés után (nyelvlista, szerverinfó, nyilvános szerverlista), ami törölte a begépelt felhasználónevet és jelszót. Webes telepítés szükséges.
 
 ### 2026-12-05

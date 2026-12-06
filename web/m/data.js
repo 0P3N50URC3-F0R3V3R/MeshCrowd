@@ -113,11 +113,13 @@ export function wireRealtime() {
   // The red banner waits a moment: coming back from the background the socket is usually mid-reconnect,
   // and flashing "offline" for those seconds only hides that the data is being refreshed.
   let bannerTimer = null;
+  let quietUntil = 0;
+  bus.on('m:resume', () => { quietUntil = Date.now() + 12000; });
   bus.on('state:connection', (ok) => {
     clearTimeout(bannerTimer);
     const el = document.getElementById('m-conn');
     if (ok) { el?.classList.add('hidden'); return; }
-    bannerTimer = setTimeout(() => document.getElementById('m-conn')?.classList.remove('hidden'), 6000);
+    bannerTimer = setTimeout(() => document.getElementById('m-conn')?.classList.remove('hidden'), Math.max(6000, quietUntil - Date.now()));
   });
 
   bus.on('ws:message_create', ({ message }) => {
@@ -205,9 +207,9 @@ export function wireRealtime() {
   // Fetch over HTTP right away instead of waiting for the socket, so new messages show up at once.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
+    bus.emit('m:resume');
     ws.reconnectNow();
     resync();
-    bus.emit('m:resume');
   });
   androidBridge()?.setOpenScope?.(state.mOpenScope || '');
   ws.connect();

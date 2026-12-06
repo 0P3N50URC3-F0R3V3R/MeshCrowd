@@ -4,6 +4,7 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 
 ### 2026-12-06
 #### Fixed
+- Android (and the phone web page): coming back from the background no longer flashes the red "disconnected" banner. On resume an apparently open connection is checked and replaced within seconds if the phone slept through its death, a connection attempt that hangs is retried after 5 seconds, and the banner waits longer after a resume. Needs the web deploy, no new APK.
 - Login screen: the page no longer repaints itself a few seconds after loading (language list, server info, public server list), which erased the username and password being typed. Needs the web deploy.
 
 ### 2026-12-05
