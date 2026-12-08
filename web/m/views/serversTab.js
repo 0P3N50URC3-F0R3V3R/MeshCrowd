@@ -227,6 +227,7 @@ export function mountServersTab(host) {
   }
 
   async function openChannelMenu(c) {
+    if (c.type === 'notes') return; // only its owner writes there: nothing to mark read or be notified of
     const id = await actionSheet({ title: `#${c.name}`, items: [
       { id: 'read', icon: icons.check(20), label: t('m.markRead') },
       { id: 'notif', icon: icons.bell(20), label: t('m.notifLevel') },

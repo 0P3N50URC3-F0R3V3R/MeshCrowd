@@ -84,9 +84,9 @@ export function mountChannelSidebar(container, detail) {
         e.preventDefault();
         const ch = channels.find((c) => c.id === channelId);
         if (!ch) return;
-        const items = [channelMuteItem(ch)];
-        if (canManageChannels) items.push('sep', { label: t('sidebar.channelSettingsMenuItem'), icon: icons.gear, onClick: () => openServerSettings(server.id, { tab: 'channels', focusChannelId: channelId }) });
-        openContextMenu(e.clientX, e.clientY, items);
+        const items = ch.type === 'notes' ? [] : [channelMuteItem(ch)];
+        if (canManageChannels) items.push(...(items.length ? ['sep'] : []), { label: t('sidebar.channelSettingsMenuItem'), icon: icons.gear, onClick: () => openServerSettings(server.id, { tab: 'channels', focusChannelId: channelId }) });
+        if (items.length) openContextMenu(e.clientX, e.clientY, items);
       });
       if (!canManageChannels) return;
       node.addEventListener('dragstart', (e) => {

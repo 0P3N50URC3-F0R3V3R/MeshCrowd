@@ -9,6 +9,7 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 - Telefon: az üzenetmenü új elemei: mentés a jegyzetekbe, emlékeztető, link másolása, felolvasás (csak böngészőben), a jelentéshez pedig részletek is írhatók.
 - Telefon: „Látta” a privát üzenetekben, a figyelmen kívül hagyott felhasználók üzenetei összecsukva, a továbbított üzenet mutatja és megnyitja a forrását, a kitűzött üzenetre koppintva odaugrik, bot jelvény, `/wipe` a webhely adminjainak, szervernapló-bejegyzés törlése, kép átméretezése küldés előtt, fájl beillesztése, valamint az időzített üzenetek listája szerkesztéssel és törléssel. Webes telepítés szükséges.
 - Az Android alkalmazás már nem nyeli el annak a fióknak a legelső értesítését, amely még sosem kapott egyet sem. Új APK és szerverfrissítés szükséges.
+- A személyes jegyzet csatornák már nem kínálnak értesítési vagy némítási beállítást.
 - Asztali gép: másik csatornára váltás majd visszatérés után a nézet már nem néhány üzenettel a vége fölött áll meg.
 - A tálcára kicsinyített vagy elrejtett asztali/webes ablak már nem jelöli olvasottnak a nyitott beszélgetést, ami miatt a telefon nem értesített róla. Az ablak visszahozásakor lesz olvasott. Webes telepítés szükséges.
 - A ponttal lezárt említés (`@nev.`) is értesíti a címzettet. Szervertelepítés szükséges.
