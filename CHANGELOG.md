@@ -5,6 +5,7 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 ### 2026-12-08
 #### Fixed
 - Sending a message in a channel with videos and pictures could throw the view to the top or far above the newest message. Pictures and videos are no longer reloaded on every update, and the view stays at the bottom until you scroll. Needs the web deploy.
+- A desktop or web window that is minimised or hidden in the tray no longer marks the open conversation as read, which had stopped the phone from notifying about it. It is marked read when the window comes back. Needs the web deploy.
 - A mention followed by a full stop (`@name.`) now notifies the person. Needs the server deploy.
 - Voice settings: the input mode (voice activity, push to talk, sensitivity, key, delay) is also saved with your account, so a new or cleared client no longer starts on "always on". A computer that already has its own setting keeps it. Needs the server and web deploy.
 

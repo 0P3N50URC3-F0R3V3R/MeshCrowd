@@ -240,6 +240,12 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     renderAll();
   }) : null;
   setComposerConnected(state.wsConnected);
+  const onVisible = () => {
+    if (document.hidden || !unseenReadId) return;
+    markRead(unseenReadId);
+    unseenReadId = 0;
+  };
+  document.addEventListener('visibilitychange', onVisible);
   const onScroll = debounce(checkEdges, 150);
   scrollEl.addEventListener('scroll', onScroll);
   scrollEl.addEventListener('scroll', paintJumpLatest, { passive: true });
@@ -401,7 +407,10 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
 
   // Marking read follows "this scope is open" rather than window focus — matches how the rest
   // of the app already opens a conversation (no separate "acknowledge" step).
+  let unseenReadId = 0;
   async function markRead(messageId) {
+    // A minimised or tray-hidden window has read nothing, and saying otherwise silences the phone.
+    if (document.hidden) { unseenReadId = messageId; return; }
     try {
       await api.markRead(scopeType, scopeId, messageId);
       setReadState(scopeType, scopeId, messageId);
@@ -2115,6 +2124,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
 
   function destroy() {
     closeLightbox?.();
+    document.removeEventListener('visibilitychange', onVisible);
     offUploadProgress(); offUploadDone();
     offEphemeral(); offCreate(); offUpdate(); offDelete(); offTyping(); offConnection(); offWsClose(); offWsOpen(); offProfile(); offDms?.();
     scrollEl.removeEventListener('scroll', onScroll);

@@ -1,3 +1,4 @@
+import { setHtmlKeepingMedia } from '../keepMedia.mjs';
 import { bus } from '../bus.js';
 import { api } from '../api.js';
 import { state, setRemoteServers } from '../state.js';
@@ -421,7 +422,7 @@ export function mountRemoteServer({ sidebarEl, mainEl }, view) {
       listEl.innerHTML = `<div class="empty-state"><p>${t('remote.emptyChannel')}</p></div>`;
       return;
     }
-    listEl.innerHTML = messages.map((m, i) => renderMessage(m, i > 0 ? messages[i - 1] : null)).join('');
+    setHtmlKeepingMedia(listEl, messages.map((m, i) => renderMessage(m, i > 0 ? messages[i - 1] : null)).join(''));
     const editor = listEl.querySelector('#r-edit-input');
     if (editor) { editor.focus(); editor.setSelectionRange(editor.value.length, editor.value.length); }
   }

@@ -5,6 +5,7 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 ### 2026-12-08
 #### Javítva
 - Videókat és képeket tartalmazó csatornában üzenetküldéskor a nézet a tetejére vagy a legújabb üzenet fölé ugorhatott. A képek és videók már nem töltődnek újra minden frissítéskor, és a nézet alul marad, amíg nem görgetsz. Webes telepítés szükséges.
+- A tálcára kicsinyített vagy elrejtett asztali/webes ablak már nem jelöli olvasottnak a nyitott beszélgetést, ami miatt a telefon nem értesített róla. Az ablak visszahozásakor lesz olvasott. Webes telepítés szükséges.
 - A ponttal lezárt említés (`@nev.`) is értesíti a címzettet. Szervertelepítés szükséges.
 - Hangbeállítások: a bemeneti mód (hangaktiválás, nyomd-és-beszélj, érzékenység, billentyű, késleltetés) a fiókodhoz is elmentődik, így egy új vagy törölt kliens nem a „mindig bekapcsolva” móddal indul. Amelyik gépen van saját beállítás, ott az marad. Szerver- és webes telepítés szükséges.
 
