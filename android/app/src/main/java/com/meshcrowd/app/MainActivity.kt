@@ -300,7 +300,8 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         NotificationPoller.appVisible = false
         val appContext = applicationContext
-        if (NotificationPoller.openScope == null) {
+        // A cursor of 0 makes the next poll silent, so take one before a first notification can arrive.
+        if (NotificationPoller.openScope == null || settings.lastNotificationId == 0L) {
             kotlin.concurrent.thread { try { NotificationPoller.markSeen(appContext) } catch (_: Exception) { /* next poll catches up */ } }
         }
         CookieManager.getInstance().flush() // so the background poller sees the current session cookie

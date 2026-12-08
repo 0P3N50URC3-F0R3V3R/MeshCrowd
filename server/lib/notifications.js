@@ -67,7 +67,8 @@ function pollOutbox(userId, sinceId = 0, limit = 50) {
     return !(readTo && n.message.id <= readTo);
   });
   const maxRow = db.prepare('SELECT MAX(id) AS maxId FROM notifications_outbox WHERE user_id = ?').get(userId);
-  const latestId = maxRow.maxId || sinceId;
+  // The app treats a cursor of 0 as a first run and stays silent, so someone with no rows yet needs one too.
+  const latestId = maxRow.maxId || sinceId || db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM notifications_outbox').get().id;
   // Lets the phone take down notifications it already posted for things read elsewhere since.
   const read = readRows.slice(0, READ_SYNC_LIMIT).map((r) => ({ scopeType: r.scope_type, scopeId: r.scope_id, lastReadMessageId: r.last_read_message_id }));
   return { notifications: notifications.map(protectNotification), latestId, read };

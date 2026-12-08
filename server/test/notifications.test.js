@@ -153,6 +153,11 @@ test('a channel notify is durably recorded in the outbox and readable via pollOu
   assert.equal(second.latestId, latestId);
 });
 
+test('someone never notified still gets a cursor, so the app does not swallow their first notification', () => {
+  const { latestId } = pollOutbox(makeUser('never_notified'), 0);
+  assert.ok(latestId > 0);
+});
+
 test('pollOutbox skips messages already read on another device but still advances the cursor', () => {
   const authorId = makeUser('author8x');
   const otherId = makeUser('other8x');

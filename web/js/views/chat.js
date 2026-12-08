@@ -147,7 +147,8 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   }
   scrollEl.addEventListener('scroll', captureViewAnchor, { passive: true });
   const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
-    if (wasAtBottom) scrollToBottom();
+    // Media sizing itself right after a jump to the end reads as "scrolled up", so the pin outranks it.
+    if (pinBottom || wasAtBottom) scrollToBottom();
     else if (viewAnchor) {
       const el = [...listEl.querySelectorAll('[data-id]')].find((e) => e.dataset.id === viewAnchor.id);
       if (el) scrollEl.scrollTop += el.getBoundingClientRect().top - scrollEl.getBoundingClientRect().top - viewAnchor.offset;

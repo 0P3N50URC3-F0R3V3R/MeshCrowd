@@ -8,6 +8,8 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 - Phone: message formatting (spoilers, quotes, headings, lists, code blocks) is now drawn as on desktop. Spoilers used to show in clear.
 - Phone: the message menu gained save to notes, remind me, copy link and read aloud (browser only), and reports now take details.
 - Phone: "Seen" in direct messages, ignored users' messages are collapsed, forwarded messages show and open their source, pinned messages jump to the message, bot badge, `/wipe` for site admins, deleting server log entries, image resize before sending, pasting files, and a list of scheduled messages with editing and cancelling. Needs the web deploy.
+- The Android app no longer swallows the very first notification of an account that had never received one. Needs the new APK and the server update.
+- Desktop: switching to another channel and back no longer lands a few messages above the end.
 - A desktop or web window that is minimised or hidden in the tray no longer marks the open conversation as read, which had stopped the phone from notifying about it. It is marked read when the window comes back. Needs the web deploy.
 - A mention followed by a full stop (`@name.`) now notifies the person. Needs the server deploy.
 - Voice settings: the input mode (voice activity, push to talk, sensitivity, key, delay) is also saved with your account, so a new or cleared client no longer starts on "always on". A computer that already has its own setting keeps it. Needs the server and web deploy.
