@@ -74,7 +74,7 @@ export function mountInfo(el, params) {
         if (!pins) {
           pins = (await api.listPins(scopeType, scopeId)).messages;
         }
-        pane.innerHTML = pins.map((m) => `<div class="m-row"><span class="m-grow"><b>${escapeHtml(m.author.displayName)}</b><small>${escapeHtml(m.content || '')}</small></span></div>`).join('') || none;
+        pane.innerHTML = pins.map((m) => `<button class="m-row" data-pin="${m.id}"><span class="m-grow"><b>${escapeHtml(m.author.displayName)}</b><small>${escapeHtml(m.content || '')}</small></span></button>`).join('') || none;
       } else {
         await loadItems();
         if (tab === 'media') {
@@ -101,6 +101,8 @@ export function mountInfo(el, params) {
     if (tb) { tab = tb.dataset.t; paintPane(); return; }
     const u = e.target.closest('[data-u]');
     if (u) return openProfileSheet(Number(u.dataset.u));
+    const pin = e.target.closest('[data-pin]');
+    if (pin) return nav.push('chat', { kind, serverId: params.serverId, channelId: params.channelId, dmId: params.dmId, threadId: params.threadId, jumpToMessageId: Number(pin.dataset.pin) });
     const v = e.target.closest('[data-v]');
     if (v) return openImageViewer(v.dataset.v, '', protectFlags());
     const q = e.target.closest('[data-q]')?.dataset.q;

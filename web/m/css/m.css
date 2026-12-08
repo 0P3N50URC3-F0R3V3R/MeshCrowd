@@ -106,11 +106,16 @@ img, video { max-width: 100%; }
 .m-msg-head time { font-size: 0.7rem; color: var(--text-faint); }
 .m-text { font-family: var(--chat-font-stack, inherit); font-size: var(--chat-font-size, 0.95rem); line-height: 1.4; }
 .m-text.m-emoji-only { font-size: 2rem; }
+.m-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.m-ignored { background: none; border: 0; width: 100%; font-style: italic; }
+.m-fwd-source { display: flex; gap: 6px; color: var(--text-muted); font-size: 0.8rem; border-left: 3px solid var(--text-faint); padding-left: 8px; overflow: hidden; white-space: nowrap; }
+.m-seen { display: flex; justify-content: flex-end; align-items: center; gap: 4px; color: var(--text-muted); font-size: 0.75rem; padding: 2px var(--m-pad); }
+.m-file-chip select { background: var(--bg-active); color: inherit; border: 0; border-radius: 6px; font-size: 0.75rem; }
 .m-edited { font-size: 0.7rem; color: var(--text-faint); margin-left: 4px; }
 .m-event { text-align: center; color: var(--text-muted); font-size: 0.8rem; padding: 8px var(--m-pad); }
 .m-reply { display: flex; gap: 6px; align-items: center; color: var(--text-muted); font-size: 0.8rem; overflow: hidden; white-space: nowrap; }
 .m-reply span { overflow: hidden; text-overflow: ellipsis; }
-.m-forwarded { color: var(--text-muted); font-size: 0.75rem; }
+.m-forwarded { display: flex; align-items: center; gap: 4px; color: var(--text-muted); font-size: 0.75rem; }
 .m-atts { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .m-att-img, .m-att-video { align-self: flex-start; width: auto; height: auto; max-width: min(100%, 420px); max-height: 50dvh; border-radius: 10px; }
 .m-att-file { display: flex; align-items: center; gap: 10px; background: var(--bg-sidebar); border-radius: 10px; padding: 10px; color: var(--text-primary); text-decoration: none; min-width: 0; }

@@ -4,7 +4,7 @@ import { serverEventText } from '../../js/eventText.js';
 import {
   escapeHtml, avatarHtml, formatTimestamp, formatShortTime, renderMessageContent, isEmojiOnly, formatBytes, isImageMime, isVideoMime,
 } from '../../js/utils.js';
-import { nameFor } from '../../js/state.js';
+import { nameFor, isIgnored } from '../../js/state.js';
 import { memberNameFx } from '../../js/permissions.js';
 import { nameAttrs, personalFx } from '../../js/nameStyle.js';
 import { memberRoleIcon, roleIconHtml } from '../../js/roleIcon.js';
@@ -69,6 +69,7 @@ function soundHtml(s) {
 
 export function messageHtml(msg, ctx) {
   if (msg.eventType) return `<div class="m-event" data-id="${msg.id}">${escapeHtml(serverEventText(msg) || msg.content || '')}</div>`;
+  if (msg.author.id !== ctx.meId && isIgnored(msg.author.id) && !ctx.revealed?.has(msg.id)) return `<button type="button" class="m-event m-ignored" data-reveal="${msg.id}">${escapeHtml(t('msgMenu.ignoredMessage'))}</button>`;
   const compact = shouldCompact(ctx.prev, msg);
   const member = ctx.detail?.members?.find((m) => m.user.id === msg.author.id);
   const fx = member ? memberNameFx(ctx.detail.roles, member) : (ctx.detail ? {} : personalFx(msg.author));
@@ -80,9 +81,10 @@ export function messageHtml(msg, ctx) {
     <div class="m-msg-avatar" ${compact ? '' : `data-user="${msg.author.id}"`}>${compact ? '' : avatarHtml(msg.author, 36)}</div>
     <div class="m-msg-body">
       ${msg.interaction ? `<div class="m-interaction">${icons.messageSquare(12)} ${t('slash.usedCommand', { user: escapeHtml(msg.interaction.user?.displayName || '?'), command: escapeHtml(msg.interaction.command) })}</div>` : ''}
-      ${compact ? '' : `<div class="m-msg-head"><b data-user="${msg.author.id}"${nameAttrs(fx, 'm-msg-name')}>${escapeHtml(authorDisplay(msg, ctx.detail))}</b>${member ? roleIconHtml(memberRoleIcon(ctx.detail.roles, member)) : ''}
+      ${compact ? '' : `<div class="m-msg-head"><b data-user="${msg.author.id}"${nameAttrs(fx, 'm-msg-name')}>${escapeHtml(authorDisplay(msg, ctx.detail))}</b>${member ? roleIconHtml(memberRoleIcon(ctx.detail.roles, member)) : ''}${msg.author.isBot ? `<span class="bot-badge">${t('bots.badge')}</span>` : ''}
         <time title="${escapeHtml(formatTimestamp(msg.createdAt))}">${formatShortTime(msg.createdAt)}</time>${msg.pinnedAt ? `<span class="m-pin" title="${t('m.pinnedBadge')}">${icons.pin(12)}</span>` : ''}</div>`}
-      ${msg.forwardedFrom ? `<div class="m-forwarded">${icons.forward(12)} ${t('m.forwardedFrom')}</div>` : ''}
+      ${msg.forwardedFrom ? `<div class="m-forwarded">${icons.forward(12)} ${t('m.forwardedFrom')}</div>
+        <div class="m-fwd-source" data-fwd><b>${escapeHtml(msg.forwardedFrom.author.displayName)}</b><span>${escapeHtml(String(msg.forwardedFrom.content || (msg.forwardedFrom.sticker ? t('chat.stickerFallback') : t('chat.noTextFallback'))).replace(/\|\|[\s\S]+?\|\|/g, '▮▮▮').replace(/\s+/g, ' ').slice(0, 150))}</span></div>` : ''}
       ${replyHtml(msg.replyTo)}
       ${text}${editedTag}
       ${msg.sound ? soundHtml(msg.sound) : ''}

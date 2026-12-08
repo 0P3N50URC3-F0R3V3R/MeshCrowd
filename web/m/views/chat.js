@@ -33,7 +33,7 @@ import { mentionNamesFor, mentionedUser } from '../../js/mentionNames.mjs';
 import { setHtmlKeepingMedia } from '../../js/keepMedia.mjs';
 import { MAX_TEXT_FILE_BYTES, textByteLength, textToFile, isMessageTooLong, adoptServerLimit } from '../../js/longText.js';
 import { openProfileSheet } from './profileSheet.js';
-import { pickSendTime } from '../components/scheduleSheet.js';
+import { openScheduleModal } from '../../js/views/scheduled.js';
 import { wireVoicePlayers } from '../../js/voiceMessage.js';
 import { isAgeGateError, renderAgeGate } from '../../js/ageGate.js';
 import { EMOJI_SHORTCODES } from '../../js/emojiShortcodes.js';
@@ -155,7 +155,7 @@ export function mountChat(el, params) {
 
   // ---------- rendering ----------
   const protectFlags = () => (kind === 'dm' ? 0 : channelFlags(params.serverId, params.channelId));
-  const ctxFor = (prev) => ({ prev, protectFlags: protectFlags(), meId: state.me.id, detail, emojiOf, reactionEmoji: kind === 'dm' ? (r) => emojiForReaction(dmEmoji, r) : undefined, mentionNames: mentionNamesFor(kind === 'dm' ? { dmMembers: [...(dm()?.members || []), state.me] } : { detail }) });
+  const ctxFor = (prev) => ({ prev, revealed, protectFlags: protectFlags(), meId: state.me.id, detail, emojiOf, reactionEmoji: kind === 'dm' ? (r) => emojiForReaction(dmEmoji, r) : undefined, mentionNames: mentionNamesFor(kind === 'dm' ? { dmMembers: [...(dm()?.members || []), state.me] } : { detail }) });
   function paint({ keepScroll = false, anchor = false } = {}) {
     const before = msgsEl.scrollHeight;
     const top = msgsEl.scrollTop;
@@ -167,6 +167,7 @@ export function mountChat(el, params) {
     const dividerAt = firstUnreadIndex(messages, unreadAfterId, (m) => m.author.id === state.me.id, unreadOk);
     setHtmlKeepingMedia(msgsEl, (atStart ? `<div class="m-empty">${t('m.chatStart')}</div>` : '')
       + messages.map((m, i) => (i === dividerAt ? unreadDividerHtml(m) : '') + messageHtml(m, ctxFor(i === dividerAt ? null : messages[i - 1]))).join('')
+      + seenHtml()
       + pending.map((p) => pendingHtml(p, state.me)).join('')
       + ephemerals.map(ephemeralHtml).join(''));
     // A video poster changes the element's size without firing any event.
@@ -175,6 +176,18 @@ export function mountChat(el, params) {
     const next = anchorId && [...msgsEl.querySelectorAll('[data-id]')].find((n) => n.dataset.id === anchorId);
     if (next) msgsEl.scrollTop += next.getBoundingClientRect().top - viewTop - anchorOffset;
     paintUnreadBanner();
+  }
+  const revealed = new Set(); // ignored authors' messages the reader opened
+  // DMs only: "Seen" under a 1:1, reader avatars in a group, like the desktop view.
+  function seenHtml() {
+    const cur = dm();
+    const lastMine = cur && isLatest && [...messages].reverse().find((m) => !m.eventType && m.author.id === state.me.id);
+    if (!lastMine) return '';
+    const readers = (cur.readStates || []).filter((r) => r.lastReadMessageId >= lastMine.id)
+      .map((r) => cur.members.find((u) => u.id === r.userId)).filter(Boolean);
+    if (!readers.length) return '';
+    if (!cur.isGroup) return `<div class="m-seen">${t('chat.seenTag')}</div>`;
+    return `<div class="m-seen">${readers.map((u) => avatarHtml(u, 16)).join('')}<span>${readers.length === 1 ? t('chat.seenBySingle', { name: escapeHtml(readers[0].displayName) }) : t('chat.seenByMultiple', { count: readers.length })}</span></div>`;
   }
   function paintUnreadBanner() {
     const at = bannerDismissed ? -1 : firstUnreadIndex(messages, unreadAfterId, (m) => m.author.id === state.me.id, unreadOk);
@@ -355,6 +368,7 @@ export function mountChat(el, params) {
       const was = canManage;
       canManage = canEditOthers = isGroupCreator();
       if (was !== canManage) paintHeaderActions();
+      paint({ anchor: true });
     }));
     offs.push(bus.on('ws:dm_kicked', ({ dmId }) => { if (dmId === params.dmId) { toast(t('dmMembers.kickedToast')); nav.back(); } }));
   }
@@ -544,15 +558,7 @@ export function mountChat(el, params) {
         deliver(p);
       },
       onTyping: () => ws.sendTyping(scopeType, scopeId),
-      onSchedule: async ({ text, replyToMessageId }) => {
-        const at = await pickSendTime();
-        if (!at) return false;
-        try {
-          await api.createScheduled({ scopeType, scopeId, content: text, sendAt: at.toISOString(), replyToMessageId });
-          toast(t('m.scheduledFor', { when: at.toLocaleString() }));
-          return true;
-        } catch (err) { handleError(err, 'm.scheduleFailed'); return false; }
-      },
+      onSchedule: ({ text, replyToMessageId, onScheduled }) => openScheduleModal({ scope: { scopeType, scopeId }, content: text, replyToMessageId, onScheduled }),
       onPoll: () => openPollSheet(ctxForSheets()),
       onChecklist: kind === 'dm' || canChecklist ? () => openChecklistSheet(ctxForSheets()) : undefined,
       onSound: kind === 'dm' || !params.serverId ? undefined : async () => {
@@ -666,7 +672,7 @@ export function mountChat(el, params) {
   }
   // Built-ins first; a bot command sharing a built-in's name is hidden, like the desktop picker.
   function slashCandidates() {
-    const builtIn = builtinSlashCommands().map((c) => ({ typed: c.name, usage: c.usage, description: c.description }));
+    const builtIn = builtinSlashCommands(!!state.me?.isSiteAdmin).map((c) => ({ typed: c.name, usage: c.usage, description: c.description }));
     if (kind !== 'channel') return builtIn;
     const taken = new Set(builtIn.map((c) => c.typed));
     const bots = botCommandsByName().filter((c) => !taken.has(c.typed)).map((c) => ({ typed: c.typed, usage: usageOf(c), description: c.description || c.botName }));
@@ -771,6 +777,14 @@ export function mountChat(el, params) {
           toast(rest ? t('chat.topicUpdatedToast') : t('chat.topicClearedToast'));
         } catch (err) { handleError(err, 'chat.couldNotChangeTopicError'); }
         return true;
+      case 'wipe': {
+        if (kind !== 'channel') { toast(t('chat.wipeOnlyInChannelError'), { type: 'error' }); return true; }
+        const count = Number(rest);
+        if (!Number.isInteger(count) || count < 1) { toast(t('chat.wipeUsageError'), { type: 'error' }); return true; }
+        try { const res = await api.wipeMessages(params.serverId, params.channelId, count); toast(t('chat.wipeDoneToast', { count: res.deleted })); }
+        catch (err) { handleError(err, 'chat.wipeFailedError'); }
+        return true;
+      }
       case 'me': return rest ? `*${rest}*` : true;
       case 'spoiler': return rest ? `||${rest}||` : true;
       case 'shrug': return rest ? `${rest} ${SHRUG}` : SHRUG;
@@ -849,6 +863,21 @@ export function mountChat(el, params) {
   msgsEl.addEventListener('click', async (e) => {
     const soundBtn = e.target.closest('[data-sound-src]');
     if (soundBtn) return void playSoundboardAudio(soundBtn.dataset.soundSrc);
+    const spoiler = e.target.closest('.md-spoiler:not(.revealed)');
+    if (spoiler) return void spoiler.classList.add('revealed');
+    const stub = e.target.closest('[data-reveal]');
+    if (stub) { revealed.add(Number(stub.dataset.reveal)); paint({ anchor: true }); return; }
+    const fwd = e.target.closest('[data-fwd]');
+    if (fwd) {
+      const m = findMsg(fwd);
+      const o = m.forwardedFrom.origin;
+      const jumpToMessageId = m.forwardedFrom.id;
+      if (!o) { scrollToMessage(jumpToMessageId); return; }
+      const here = o.scopeType === 'dm' ? o.dmId === params.dmId : kind === 'thread' ? o.threadId === params.threadId : kind === 'channel' && !o.threadId && o.channelId === params.channelId;
+      if (here && scrollToMessage(jumpToMessageId)) return;
+      if (o.scopeType === 'dm') return nav.push('chat', { kind: 'dm', dmId: o.dmId, jumpToMessageId });
+      return nav.push('chat', { kind: o.threadId ? 'thread' : 'channel', serverId: o.serverId, channelId: o.channelId, threadId: o.threadId, jumpToMessageId });
+    }
     const img = e.target.closest('[data-viewer]');
     if (img) return openImageViewer(img.dataset.viewer, img.getAttribute('alt') || '', protectFlags());
     const goto = e.target.closest('[data-goto]');
@@ -888,6 +917,12 @@ export function mountChat(el, params) {
     if (msg && !onChecklistClick(e.target, msg, ctxForSheets())) onPollClick(e.target, msg);
   });
   onLongPress(msgsEl, '.m-msg[data-id]', (node) => { const msg = findMsg(node); if (msg) openMessageSheet(msg, ctxForSheets()); });
+  onLongPress(msgsEl, '.m-event[data-id]', async (node) => {
+    const msg = findMsg(node);
+    if (!msg?.eventType || kind !== 'channel' || !canManage) return;
+    if (!(await actionSheet({ items: [{ id: 'delete', icon: icons.trash(20), label: t('serverLog.deleteEntryTitle'), danger: true }] }))) return;
+    try { await api.deleteMessage(msg.id); } catch (err) { handleError(err); }
+  });
   let swipe = null;
   msgsEl.addEventListener('touchstart', (e) => { const n = e.target.closest('.m-msg[data-id]'); swipe = n ? { n, x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
   msgsEl.addEventListener('touchend', (e) => {

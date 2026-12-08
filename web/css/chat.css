@@ -182,52 +182,52 @@
 }
 .msg-line .channel-ref:hover { background: rgba(13, 148, 136, 0.3); text-decoration: underline; }
 
-.msg-line .md-code {
+:is(.msg-line, .m-text) .md-code {
   background: var(--bg-active); border-radius: 3px; padding: 0.1em 0.35em; font-size: 0.85em;
   font-family: 'Consolas', 'Courier New', monospace;
 }
-.msg-line .md-codeblock {
+:is(.msg-line, .m-text) .md-codeblock {
   display: block; background: var(--bg-active); border-radius: 4px; padding: 8px 10px;
   margin: 4px 0; font-size: 0.85em; overflow-x: auto; white-space: pre;
 }
-.msg-line .md-codeblock code { background: none; padding: 0; font-family: 'Consolas', 'Courier New', monospace; }
-.msg-line .md-diff-add { display: block; background: rgba(35, 165, 90, 0.15); color: #3fb950; margin: 0 -10px; padding: 0 10px; }
-.msg-line .md-diff-del { display: block; background: rgba(248, 81, 73, 0.15); color: #f85149; margin: 0 -10px; padding: 0 10px; }
-.msg-line .md-diff-hunk { display: block; color: var(--text-muted); margin: 0 -10px; padding: 0 10px; }
+:is(.msg-line, .m-text) .md-codeblock code { background: none; padding: 0; font-family: 'Consolas', 'Courier New', monospace; }
+:is(.msg-line, .m-text) .md-diff-add { display: block; background: rgba(35, 165, 90, 0.15); color: #3fb950; margin: 0 -10px; padding: 0 10px; }
+:is(.msg-line, .m-text) .md-diff-del { display: block; background: rgba(248, 81, 73, 0.15); color: #f85149; margin: 0 -10px; padding: 0 10px; }
+:is(.msg-line, .m-text) .md-diff-hunk { display: block; color: var(--text-muted); margin: 0 -10px; padding: 0 10px; }
 
 /* Syntax highlighting (highlight.js token classes) — a fixed palette rather than derived from
    the user's customizable theme colors, same reasoning highlight.js's own themes use: code needs
    a stable, high-contrast, recognizable set of hues independent of whatever accent color someone
    picked, and it only has to read well against --bg-active's typical dark-to-mid range. */
-.msg-line .hljs-keyword, .msg-line .hljs-selector-tag, .msg-line .hljs-literal, .msg-line .hljs-section { color: #ff7b72; }
-.msg-line .hljs-string, .msg-line .hljs-attr, .msg-line .hljs-symbol, .msg-line .hljs-regexp, .msg-line .hljs-addition { color: #a5d6ff; }
-.msg-line .hljs-comment, .msg-line .hljs-quote { color: #8b949e; font-style: italic; }
-.msg-line .hljs-number, .msg-line .hljs-deletion { color: #79c0ff; }
-.msg-line .hljs-title, .msg-line .hljs-title.function_, .msg-line .hljs-built_in { color: #d2a8ff; }
-.msg-line .hljs-type, .msg-line .hljs-class .hljs-title { color: #ffa657; }
-.msg-line .hljs-variable, .msg-line .hljs-template-variable, .msg-line .hljs-name, .msg-line .hljs-tag { color: #7ee787; }
-.msg-line .hljs-meta, .msg-line .hljs-params { color: #8b949e; }
-.msg-line .hljs-emphasis { font-style: italic; }
-.msg-line .hljs-strong { font-weight: 700; }
+:is(.msg-line, .m-text) .hljs-keyword, :is(.msg-line, .m-text) .hljs-selector-tag, :is(.msg-line, .m-text) .hljs-literal, :is(.msg-line, .m-text) .hljs-section { color: #ff7b72; }
+:is(.msg-line, .m-text) .hljs-string, :is(.msg-line, .m-text) .hljs-attr, :is(.msg-line, .m-text) .hljs-symbol, :is(.msg-line, .m-text) .hljs-regexp, :is(.msg-line, .m-text) .hljs-addition { color: #a5d6ff; }
+:is(.msg-line, .m-text) .hljs-comment, :is(.msg-line, .m-text) .hljs-quote { color: #8b949e; font-style: italic; }
+:is(.msg-line, .m-text) .hljs-number, :is(.msg-line, .m-text) .hljs-deletion { color: #79c0ff; }
+:is(.msg-line, .m-text) .hljs-title, :is(.msg-line, .m-text) .hljs-title.function_, :is(.msg-line, .m-text) .hljs-built_in { color: #d2a8ff; }
+:is(.msg-line, .m-text) .hljs-type, :is(.msg-line, .m-text) .hljs-class .hljs-title { color: #ffa657; }
+:is(.msg-line, .m-text) .hljs-variable, :is(.msg-line, .m-text) .hljs-template-variable, :is(.msg-line, .m-text) .hljs-name, :is(.msg-line, .m-text) .hljs-tag { color: #7ee787; }
+:is(.msg-line, .m-text) .hljs-meta, :is(.msg-line, .m-text) .hljs-params { color: #8b949e; }
+:is(.msg-line, .m-text) .hljs-emphasis { font-style: italic; }
+:is(.msg-line, .m-text) .hljs-strong { font-weight: 700; }
 
-.msg-line .md-raw-html {
+:is(.msg-line, .m-text) .md-raw-html {
   display: block; border: 1px dashed var(--text-faint); border-radius: 4px; padding: 8px 10px; margin: 4px 0;
 }
-.msg-line .md-quote-line, .msg-line .md-quote-block {
+:is(.msg-line, .m-text) .md-quote-line, :is(.msg-line, .m-text) .md-quote-block {
   display: block; border-left: 3px solid var(--text-faint); padding-left: 10px; margin: 2px 0;
   color: var(--text-secondary); white-space: pre-wrap;
 }
-.msg-line .md-h1 { display: block; font-size: 1.5em; font-weight: 700; color: var(--header-primary); line-height: 1.3; margin-top: 2px; }
-.msg-line .md-h2 { display: block; font-size: 1.25em; font-weight: 700; color: var(--header-primary); line-height: 1.3; margin-top: 2px; }
-.msg-line .md-h3 { display: block; font-size: 1.1em; font-weight: 700; color: var(--header-primary); line-height: 1.3; margin-top: 2px; }
-.msg-line .md-subtext { display: block; font-size: 0.8em; color: var(--text-faint); }
-.msg-line .md-bullet { display: block; padding-left: 1.2em; position: relative; }
-.msg-line .md-bullet::before { content: '•'; position: absolute; left: 0.3em; }
-.msg-line .md-spoiler {
+:is(.msg-line, .m-text) .md-h1 { display: block; font-size: 1.5em; font-weight: 700; color: var(--header-primary); line-height: 1.3; margin-top: 2px; }
+:is(.msg-line, .m-text) .md-h2 { display: block; font-size: 1.25em; font-weight: 700; color: var(--header-primary); line-height: 1.3; margin-top: 2px; }
+:is(.msg-line, .m-text) .md-h3 { display: block; font-size: 1.1em; font-weight: 700; color: var(--header-primary); line-height: 1.3; margin-top: 2px; }
+:is(.msg-line, .m-text) .md-subtext { display: block; font-size: 0.8em; color: var(--text-faint); }
+:is(.msg-line, .m-text) .md-bullet { display: block; padding-left: 1.2em; position: relative; }
+:is(.msg-line, .m-text) .md-bullet::before { content: '•'; position: absolute; left: 0.3em; }
+:is(.msg-line, .m-text) .md-spoiler {
   background: var(--text-faint); color: transparent; border-radius: 3px; cursor: pointer;
   user-select: none; transition: none;
 }
-.msg-line .md-spoiler.revealed { background: rgba(13, 148, 136, 0.15); color: inherit; cursor: text; user-select: text; }
+:is(.msg-line, .m-text) .md-spoiler.revealed { background: rgba(13, 148, 136, 0.15); color: inherit; cursor: text; user-select: text; }
 
 .msg-emoji-only { font-size: 26px; line-height: 1.3; }
 
