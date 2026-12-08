@@ -2,6 +2,18 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-08
+#### Fixed
+- Sending a message in a channel with videos and pictures could throw the view to the top or far above the newest message. Pictures and videos are no longer reloaded on every update, and the view stays at the bottom until you scroll. Needs the web deploy.
+- A mention followed by a full stop (`@name.`) now notifies the person. Needs the server deploy.
+- Voice settings: the input mode (voice activity, push to talk, sensitivity, key, delay) is also saved with your account, so a new or cleared client no longer starts on "always on". A computer that already has its own setting keeps it. Needs the server and web deploy.
+
+#### Added
+- Phone: choose each channel's notifications (all messages, mentions only, nothing) from the channel's long-press menu or its info screen.
+- Phone: typing `@` or `#` suggests people, roles and channels.
+- Clicking an `@name` opens that person's profile (PC and phone); mentions are highlighted on the phone.
+- "Copy text" on a checklist or poll copies the title and every line.
+
 ### 2026-12-06
 #### Fixed
 - Android: the red "disconnected" banner that had appeared while the app was in the background was still on screen when you came back. It is now hidden on return and only shows again if the connection is still down 12 seconds later; the page also reconnects as soon as the phone reports the network is back. Needs the web deploy, no new APK.

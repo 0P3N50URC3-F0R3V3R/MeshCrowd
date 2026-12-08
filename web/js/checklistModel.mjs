@@ -20,3 +20,11 @@ export function moveRow(rows, i, dir) {
   [out[i], out[j]] = [out[j], out[i]];
   return out;
 }
+
+// What "Copy text" puts on the clipboard: a checklist or poll goes whole, title first.
+export function messageAsText(message) {
+  const { content, checklist, poll } = message;
+  const rows = checklist ? checklist.items.map((i) => `[${i.checked ? 'x' : ' '}] ${i.label}`)
+    : poll ? poll.options.map((o) => `- ${o.label} (${o.voterIds.length})`) : [];
+  return [content, ...rows].filter(Boolean).join('\n');
+}

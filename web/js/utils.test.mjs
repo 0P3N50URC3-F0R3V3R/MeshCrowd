@@ -108,12 +108,12 @@ test('a URL directly followed by a code span keeps the marker out of the link', 
 
 test('mentions are styled only when they resolve', () => {
   const names = new Set(['mara', 'everyone', 'mods']);
-  assert.equal(renderMessageContent('hi @mara', { mentionNames: names }), 'hi <span class="mention">@mara</span>');
-  assert.equal(renderMessageContent('hi @MARA!', { mentionNames: names }), 'hi <span class="mention">@MARA</span>!');
-  assert.equal(renderMessageContent('@everyone @mods', { mentionNames: names }), '<span class="mention">@everyone</span> <span class="mention">@mods</span>');
+  assert.equal(renderMessageContent('hi @mara', { mentionNames: names }), 'hi <span class="mention" data-mention>@mara</span>');
+  assert.equal(renderMessageContent('hi @MARA!', { mentionNames: names }), 'hi <span class="mention" data-mention>@MARA</span>!');
+  assert.equal(renderMessageContent('@everyone @mods', { mentionNames: names }), '<span class="mention">@everyone</span> <span class="mention" data-mention>@mods</span>');
   assert.equal(renderMessageContent('hi @nobody', { mentionNames: names }), 'hi @nobody');
   assert.equal(renderMessageContent('mail me@example.com', { mentionNames: names }), 'mail me@example.com');
-  assert.equal(renderMessageContent('@mara.', { mentionNames: names }), '<span class="mention">@mara</span>.');
+  assert.equal(renderMessageContent('@mara.', { mentionNames: names }), '<span class="mention" data-mention>@mara</span>.');
   assert.equal(renderMessageContent('hi @mara'), 'hi @mara');
   assert.equal(renderMessageContent('hi @mara', { mentionNames: names, remote: true }), 'hi @mara');
 });

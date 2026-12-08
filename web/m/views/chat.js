@@ -29,7 +29,8 @@ import { channelFlags } from '../../js/protectionDom.js';
 import { openImageViewer, openSheet, promptSheet, actionSheet, confirmSheet } from '../components/bottomSheet.js';
 import { editPostSheet } from '../components/postSheets.js';
 import { canEditPost, canDeletePost } from '../../js/threadPerms.mjs';
-import { mentionNamesFor } from '../../js/mentionNames.mjs';
+import { mentionNamesFor, mentionedUser } from '../../js/mentionNames.mjs';
+import { setHtmlKeepingMedia } from '../../js/keepMedia.mjs';
 import { MAX_TEXT_FILE_BYTES, textByteLength, textToFile, isMessageTooLong, adoptServerLimit } from '../../js/longText.js';
 import { openProfileSheet } from './profileSheet.js';
 import { pickSendTime } from '../components/scheduleSheet.js';
@@ -164,10 +165,12 @@ export function mountChat(el, params) {
     const anchorId = anchorEl?.dataset.id;
     const anchorOffset = anchorEl ? anchorEl.getBoundingClientRect().top - viewTop : 0;
     const dividerAt = firstUnreadIndex(messages, unreadAfterId, (m) => m.author.id === state.me.id, unreadOk);
-    msgsEl.innerHTML = (atStart ? `<div class="m-empty">${t('m.chatStart')}</div>` : '')
+    setHtmlKeepingMedia(msgsEl, (atStart ? `<div class="m-empty">${t('m.chatStart')}</div>` : '')
       + messages.map((m, i) => (i === dividerAt ? unreadDividerHtml(m) : '') + messageHtml(m, ctxFor(i === dividerAt ? null : messages[i - 1]))).join('')
       + pending.map((p) => pendingHtml(p, state.me)).join('')
-      + ephemerals.map(ephemeralHtml).join('');
+      + ephemerals.map(ephemeralHtml).join(''));
+    // A video poster changes the element's size without firing any event.
+    for (const v of msgsEl.querySelectorAll('video')) resizeWatch?.observe(v);
     if (keepScroll) msgsEl.scrollTop = top + (msgsEl.scrollHeight - before);
     const next = anchorId && [...msgsEl.querySelectorAll('[data-id]')].find((n) => n.dataset.id === anchorId);
     if (next) msgsEl.scrollTop += next.getBoundingClientRect().top - viewTop - anchorOffset;
@@ -635,7 +638,31 @@ export function mountChat(el, params) {
       slashEl.innerHTML = list.map((c) => `<button type="button" class="m-slash-item m-emoji-cand" data-emoji="${escapeAttr(c.insert)}">${c.image ? `<img class="custom-emoji" src="${escapeAttr(c.image)}" alt="">` : c.glyph}<span>${escapeAttr(c.label)}</span></button>`).join('');
       return;
     }
+    const names = nameCandidates(value || '');
+    if (names.length) {
+      slashEl.hidden = false;
+      slashEl.innerHTML = names.map((c) => `<button type="button" class="m-slash-item" data-name="${escapeAttr(c.insert)}"><b>${escapeAttr(c.insert)}</b><span>${escapeAttr(c.sub)}</span></button>`).join('');
+      slashEl.scrollLeft = 0;
+      return;
+    }
     paintSlash(value);
+  }
+  // Same triggers and order as the desktop composer popup.
+  function nameCandidates(value) {
+    const at = /(?:^|\s)@([a-zA-Z0-9_.]{0,32})$/.exec(value);
+    const hash = kind !== 'dm' && /(?:^|\s)#([a-zA-Z0-9_-]{0,80})$/.exec(value);
+    let all = [];
+    if (at && kind === 'dm') all = (dm()?.members || []).map((u) => ({ insert: `@${u.username}`, sub: u.displayName }));
+    else if (at) all = [
+      { insert: '@everyone', sub: t('chat.notifyEveryoneSub') },
+      { insert: '@here', sub: t('chat.notifyHereSub') },
+      ...(detail?.roles || []).filter((r) => r.name && !r.is_default && !/\s/.test(r.name)).map((r) => ({ insert: `@${r.name}`, sub: t('chat.roleSub') })),
+      ...(detail?.members || []).map((m) => ({ insert: `@${m.user.username}`, sub: m.user.displayName })),
+    ];
+    else if (hash) all = (detail?.channels || []).map((c) => ({ insert: `#${c.name}`, sub: c.type }));
+    const q = (at || hash)?.[1]?.toLowerCase();
+    // Display names are searched too: people type those, but only the username notifies.
+    return all.filter((c) => c.insert.slice(1).toLowerCase().startsWith(q) || (at && c.sub.toLowerCase().startsWith(q))).slice(0, 10);
   }
   // Built-ins first; a bot command sharing a built-in's name is hidden, like the desktop picker.
   function slashCandidates() {
@@ -658,6 +685,11 @@ export function mountChat(el, params) {
     if (em && composer) {
       const cur = composer.getText();
       composer.setText(cur.replace(/:[a-zA-Z0-9_]{2,}$/, em.dataset.emoji) + ' ');
+      return;
+    }
+    const name = e.target.closest('[data-name]');
+    if (name && composer) {
+      composer.setText(`${composer.getText().replace(/[@#][^\s@#]*$/, '')}${name.dataset.name} `);
       return;
     }
     const b = e.target.closest('[data-slash]');
@@ -829,6 +861,12 @@ export function mountChat(el, params) {
       if (c.type === 'forum') return nav.push('forum', { serverId: params.serverId, channelId: c.id });
       if (c.type === 'notes') return nav.push('notes', { serverId: params.serverId, channelId: c.id });
       return nav.push('chat', { kind: 'channel', serverId: params.serverId, channelId: c.id });
+    }
+    const mention = e.target.closest('.mention[data-mention]');
+    if (mention) {
+      const u = mentionedUser(mention.textContent, kind === 'dm' ? { dmMembers: [...(dm()?.members || []), state.me] } : { detail });
+      if (u) openProfileSheet(u.id, { serverId: params.serverId });
+      return;
     }
     const user = e.target.closest('[data-user]');
     if (user) return openProfileSheet(Number(user.dataset.user), { serverId: params.serverId });

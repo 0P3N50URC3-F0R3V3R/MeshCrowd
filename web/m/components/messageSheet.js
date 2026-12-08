@@ -10,6 +10,7 @@ import { openEmojiSheet, QUICK_EMOJI } from './emojiSheet.js';
 import { copyText } from '../views/serversTab.js';
 import { PROTECT } from '../../js/protection.mjs';
 import { channelFlags } from '../../js/protectionDom.js';
+import { messageAsText } from '../../js/checklistModel.mjs';
 
 async function toggleReaction(msg, emoji) {
   const mine = msg.reactions.find((r) => r.emoji === emoji)?.userIds.includes(state.me.id);
@@ -61,7 +62,7 @@ export async function openMessageSheet(msg, ctx) {
   const items = [
     { id: 'react', icon: icons.smile(20), label: t('m.actReact') },
     ctx.canSend && { id: 'reply', icon: icons.reply(20), label: t('m.actReply') },
-    copyAllowed && msg.content && { id: 'copy', icon: icons.copy(20), label: t('m.actCopy') },
+    copyAllowed && messageAsText(msg) && { id: 'copy', icon: icons.copy(20), label: t('m.actCopy') },
     (mine || ctx.canEditOthers) && ctx.canSend && { id: 'edit', icon: icons.edit(20), label: t('m.actEdit') },
     (ctx.kind === 'dm' || ctx.canManage) && { id: msg.pinnedAt ? 'unpin' : 'pin', icon: icons.pin(20), label: msg.pinnedAt ? t('m.actUnpin') : t('m.actPin') },
     ctx.kind === 'channel' && ctx.canSend && { id: 'thread', icon: icons.messageSquare(20), label: t('m.actThread') },
@@ -78,7 +79,7 @@ export async function openMessageSheet(msg, ctx) {
     switch (id) {
       case 'react': { const e = await openEmojiSheet(ctx.customEmoji || [], null, ctx.kind === 'dm' ? t('emojiPicker.serverEmoji') : undefined); if (e) await toggleReaction(msg, e); break; }
       case 'reply': ctx.composer.setReply(msg); break;
-      case 'copy': await copyText(msg.content); toast(t('m.copied')); break;
+      case 'copy': await copyText(messageAsText(msg)); toast(t('m.copied')); break;
       case 'edit': ctx.composer.setEdit(msg); break;
       case 'pin': await api.pinMessage(msg.id); break;
       case 'unpin': await api.unpinMessage(msg.id); break;

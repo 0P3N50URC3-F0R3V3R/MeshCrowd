@@ -4,12 +4,13 @@ import { icons } from '../../js/icons.js';
 import { t } from '../../js/i18n.js';
 import { avatarHtml, escapeHtml, serverIconHtml, toast } from '../../js/utils.js';
 import {
-  state, getKnownUser, isUnread, isChannelMuted, setServerPrefs, setServers, removeServer, setReadState, setNotificationPref as setPrefState, forumHasUnreadPosts,
+  state, getKnownUser, isUnread, isChannelMuted, setServerPrefs, setServers, removeServer, setReadState, forumHasUnreadPosts,
 } from '../../js/state.js';
 import { nav } from '../router.js';
 import { ensureServerDetail, refreshServerDetailSilently } from '../data.js';
 import { openScreeningSheet } from '../components/screeningSheet.js';
 import { handleError } from '../lib/errors.js';
+import { pickChannelLevel } from '../lib/notifLevel.js';
 import { getPref, setPref } from '../lib/prefs.js';
 import { onLongPress } from '../lib/longPress.js';
 import { actionSheet, confirmSheet, promptSheet, openSheet } from '../components/bottomSheet.js';
@@ -226,16 +227,12 @@ export function mountServersTab(host) {
   }
 
   async function openChannelMenu(c) {
-    const muted = isChannelMuted(sid, c.id);
     const id = await actionSheet({ title: `#${c.name}`, items: [
       { id: 'read', icon: icons.check(20), label: t('m.markRead') },
-      { id: 'mute', icon: icons.bell(20), label: muted ? t('m.unmuteChannel') : t('m.muteChannel') },
+      { id: 'notif', icon: icons.bell(20), label: t('m.notifLevel') },
     ] });
     if (id === 'read' && c.last_message_id) { setReadState('channel', c.id, c.last_message_id); api.markRead('channel', c.id, c.last_message_id).catch(() => {}); }
-    if (id === 'mute') {
-      const pref = muted ? 'mentions' : 'mute';
-      try { await api.setNotificationPref('channel', c.id, pref); setPrefState('channel', c.id, pref); } catch (err) { handleError(err); }
-    }
+    if (id === 'notif') await pickChannelLevel(c.id, `#${c.name}`);
   }
 
   async function openAddServer() {

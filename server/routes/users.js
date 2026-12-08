@@ -202,6 +202,19 @@ const UI_PREF_ENUMS = {
   unreadLine: new Set(['on', 'off']), unreadAlways: new Set(['on', 'off']), unreadJump: new Set(['firstUnread', 'bottom']),
   friendsTabDefault: new Set(['lastVisited', ...FRIENDS_TABS]), friendsLastTab: new Set(FRIENDS_TABS),
 };
+// The microphone input mode follows the account so a fresh install does not fall back to always-on.
+function sanitizeVoiceInput(v) {
+  if (!v || typeof v !== 'object') return null;
+  const num = (n, min, max, fallback) => (Number.isFinite(n) ? Math.round(Math.max(min, Math.min(max, n))) : fallback);
+  return {
+    vadEnabled: v.vadEnabled === true,
+    pttEnabled: v.pttEnabled === true,
+    pttVadAlt: v.pttVadAlt === true,
+    pttKey: typeof v.pttKey === 'string' && /^[A-Za-z0-9]{1,32}$/.test(v.pttKey) ? v.pttKey : 'KeyT',
+    vadThreshold: num(v.vadThreshold, 1, 80, 12),
+    pttReleaseDelayMs: num(v.pttReleaseDelayMs, 0, 2000, 0),
+  };
+}
 function sanitizeUiPrefs(raw) {
   const cleaned = {};
   for (const [key, [min, max]] of Object.entries(UI_PREF_BOUNDS)) {
@@ -212,6 +225,8 @@ function sanitizeUiPrefs(raw) {
   for (const [key, allowed] of Object.entries(UI_PREF_ENUMS)) {
     if (allowed.has(raw?.[key])) cleaned[key] = raw[key];
   }
+  const voice = sanitizeVoiceInput(raw?.voiceInput);
+  if (voice) cleaned.voiceInput = voice;
   return cleaned;
 }
 

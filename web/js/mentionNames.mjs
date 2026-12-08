@@ -15,3 +15,10 @@ export function mentionNamesFor({ detail, dmMembers } = {}) {
   cache.set(detail, { members, roles, m: members.length, r: roles.length, set });
   return set;
 }
+
+// The person a rendered @name stands for; role names resolve to nobody.
+export function mentionedUser(text, { detail, dmMembers } = {}) {
+  const name = String(text).replace(/^@/, '').toLowerCase();
+  const users = dmMembers || (detail?.members || []).map((m) => m.user);
+  return users.find((u) => u?.username?.toLowerCase() === name) || null;
+}

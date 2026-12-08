@@ -8,6 +8,7 @@ import { nav } from '../router.js';
 import { ensureServerDetail } from '../data.js';
 import { markPinsSeen } from '../../js/pinSeen.js';
 import { handleError } from '../lib/errors.js';
+import { pickChannelLevel } from '../lib/notifLevel.js';
 import { dmTitle } from '../lib/dmPreview.mjs';
 import { collectItems } from '../lib/infoItems.mjs';
 import { openImageViewer } from '../components/bottomSheet.js';
@@ -42,7 +43,7 @@ export function mountInfo(el, params) {
     el.querySelector('#m-qa').innerHTML = `
       <button class="m-qa" data-q="search">${icons.search(22)}<span>${t('m.searchAction')}</span></button>
       <button class="m-qa${pinUnseen(scopeType, scopeId) ? ' m-pin-dot' : ''}" data-q="pins">${icons.pin(22)}<span>${t('m.infoPins')}</span></button>
-      ${kind === 'thread' ? '' : `<button class="m-qa" data-q="mute">${icons.bell(22)}<span>${muted ? t('m.unmute') : t('m.mute')}</span></button>`}`;
+      ${kind === 'thread' ? '' : `<button class="m-qa" data-q="mute">${icons.bell(22)}<span>${kind === 'dm' ? (muted ? t('m.unmute') : t('m.mute')) : t('m.notifLevel')}</span></button>`}`;
   }
 
   async function loadItems() {
@@ -105,11 +106,12 @@ export function mountInfo(el, params) {
     const q = e.target.closest('[data-q]')?.dataset.q;
     if (q === 'search') nav.push('search', { serverId: params.serverId, channelId: params.channelId, dmId: params.dmId });
     else if (q === 'pins') { tab = 'pins'; paintPane(); }
-    else if (q === 'mute') {
-      const st = kind === 'dm' ? 'dm' : 'channel';
-      const id = kind === 'dm' ? params.dmId : params.channelId;
-      const pref = notificationPrefFor(st, id) === 'mute' ? (kind === 'dm' ? 'all' : 'mentions') : 'mute';
-      try { await api.setNotificationPref(st, id, pref); setPrefState(st, id, pref); paintQuick(); } catch (err) { handleError(err); }
+    else if (q === 'mute' && kind !== 'dm') {
+      await pickChannelLevel(params.channelId, el.querySelector('#m-title').textContent);
+      paintQuick();
+    } else if (q === 'mute') {
+      const pref = notificationPrefFor('dm', params.dmId) === 'mute' ? 'all' : 'mute';
+      try { await api.setNotificationPref('dm', params.dmId, pref); setPrefState('dm', params.dmId, pref); paintQuick(); } catch (err) { handleError(err); }
     }
   });
 

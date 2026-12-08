@@ -14,7 +14,8 @@ import { EMOJI_SHORTCODES } from '../emojiShortcodes.js';
 import { openStickerPicker } from './stickerPicker.js';
 import { stickerRef, previewText } from '../stickers.mjs';
 import { confirmModal, promptModal, openModal } from './modal.js';
-import { mentionNamesFor } from '../mentionNames.mjs';
+import { mentionNamesFor, mentionedUser } from '../mentionNames.mjs';
+import { messageAsText } from '../checklistModel.mjs';
 import { MAX_TEXT_FILE_BYTES, textByteLength, textToFile, isMessageTooLong, adoptServerLimit } from '../longText.js';
 import { openInviteModal } from './sidebar.js';
 import { memberNameColor, memberNameFx, memberPermissionBits, channelPermissionBits, has, PERMISSIONS } from '../permissions.js';
@@ -36,6 +37,7 @@ import { openSoundboardPicker } from './soundboardPicker.js';
 import { playSoundboardAudio } from '../soundboardPrefs.js';
 import { canRecordVoice, openRecorderBar, voiceMessageHtml, wireVoicePlayers } from '../voiceMessage.js';
 import { emojiFor, emojiForReaction } from '../dmEmoji.mjs';
+import { setHtmlKeepingMedia } from '../keepMedia.mjs';
 import { PROTECT, canDownload } from '../protection.mjs';
 import { protect, unprotect, channelFlags } from '../protectionDom.js';
 
@@ -116,8 +118,8 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   const unreadBannerEl = container.querySelector('#unread-banner');
   const jumpLatestEl = container.querySelector('#jump-latest');
 
-  // After the initial load the view is pinned to the bottom while images, embeds and fonts settle:
-  // each one grows the list and, unpinned, left the view short of the end. Any user scroll gesture lets go.
+  // Going to the bottom pins the view there: images, videos and embeds that load afterwards grow the
+  // list and, unpinned, left the view far above the end. Any user scroll gesture lets go.
   let pinBottom = false;
   const releasePin = () => { pinBottom = false; };
   for (const ev of ['wheel', 'touchstart', 'mousedown', 'keydown']) scrollEl.addEventListener(ev, releasePin, { passive: true });
@@ -128,10 +130,6 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   scrollEl.addEventListener('mousedown', (e) => { if (e.target === scrollEl) userScrolled = true; });
   const pinObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (pinBottom) scrollEl.scrollTop = scrollEl.scrollHeight; }) : null;
   pinObserver?.observe(listEl);
-  function pinToBottomBriefly() {
-    pinBottom = true;
-    setTimeout(releasePin, 4000);
-  }
   if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
   function paintJumpLatest() {
     jumpLatestEl.hidden = !hasNewer && isNearBottom();
@@ -160,7 +158,6 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   jumpLatestEl.addEventListener('click', async () => {
     if (hasNewer) await showLatest();
     scrollToBottom();
-    pinToBottomBriefly();
     paintJumpLatest();
   });
 
@@ -178,6 +175,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
 
   unreadBannerEl.addEventListener('click', (e) => {
     if (e.target.closest('.unread-banner-jump')) {
+      releasePin();
       listEl.querySelector('.unread-divider')?.scrollIntoView({ block: 'start' });
       bannerDismissed = true;
       paintUnreadBanner();
@@ -295,8 +293,9 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
         if (unreadAt >= 0) {
           const anchorAt = anchorIndex(unreadAt, prefs.unreadContext);
           const anchor = anchorAt === unreadAt ? listEl.querySelector('.unread-divider') : listEl.querySelector(`[data-id="${messages[anchorAt].id}"]`);
+          releasePin();
           (anchor || listEl.lastElementChild)?.scrollIntoView({ block: 'start' });
-        } else { scrollToBottom(); pinToBottomBriefly(); }
+        } else scrollToBottom();
         paintJumpLatest();
         userScrolled = false;
         if (messages.length) markRead(messages[messages.length - 1].id);
@@ -320,6 +319,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   function highlightMessage(id) {
     const el = listEl.querySelector(`[data-id="${id}"]`);
     if (!el) return;
+    releasePin();
     el.scrollIntoView({ block: 'center' });
     el.classList.add('msg-jump-highlight');
     setTimeout(() => el.classList.remove('msg-jump-highlight'), 2000);
@@ -413,6 +413,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   }
 
   function scrollToBottom() {
+    pinBottom = true;
     scrollEl.scrollTop = scrollEl.scrollHeight;
   }
 
@@ -454,7 +455,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     }
     for (const e of ephemerals) html += renderEphemeral(e);
     html += renderSeenTag();
-    listEl.innerHTML = html;
+    setHtmlKeepingMedia(listEl, html);
     if (editBox) {
       const body = listEl.querySelector(`.msg-group[data-id="${editingId}"] .body`);
       if (body) {
@@ -782,6 +783,14 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     const userTarget = e.target.closest('[data-user]');
     if (userTarget) return bus.emit('ui:openProfile', { userId: Number(userTarget.dataset.user), serverId: scope.serverId, anchor: userTarget });
 
+    const mentionTarget = e.target.closest('.mention[data-mention]');
+    if (mentionTarget) {
+      const dm = scope.kind === 'dm' ? state.dms.find((d) => d.id === scope.dmId) : null;
+      const user = mentionedUser(mentionTarget.textContent, dm ? { dmMembers: [...dm.members, state.me] } : { detail: getServerDetail(scope.serverId) });
+      if (user) bus.emit('ui:openProfile', { userId: user.id, serverId: scope.serverId, anchor: mentionTarget });
+      return;
+    }
+
     const channelRefTarget = e.target.closest('.channel-ref[data-channel-id]');
     if (channelRefTarget) return bus.emit('ui:navigate', { type: 'server', serverId: scope.serverId, channelId: Number(channelRefTarget.dataset.channelId) });
 
@@ -874,7 +883,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     e.preventDefault();
 
     const mine = isSelf(msg.author.id);
-    const text = msg.content || '';
+    const text = messageAsText(msg);
     // The custom menu replaces the browser's own, so a highlighted passage has to be picked up here.
     const sel = window.getSelection?.();
     const selected = sel && !sel.isCollapsed && groupEl.contains(sel.anchorNode) && groupEl.contains(sel.focusNode) ? sel.toString().trim() : '';

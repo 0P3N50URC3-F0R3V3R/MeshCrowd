@@ -173,6 +173,7 @@
 .msg-line .edited-tag.edited-by { line-height: 1; }
 .custom-emoji { display: inline-block; width: 1.375em; height: 1.375em; object-fit: contain; vertical-align: bottom; margin: 0 1px; }
 .msg-line a { color: var(--link); }
+.msg-line .mention:not([data-mention]) { cursor: default; }
 .msg-line .mention {
   background: rgba(13, 148, 136, 0.15); color: var(--brand); border-radius: 3px; padding: 0 2px; font-weight: 500;
 }

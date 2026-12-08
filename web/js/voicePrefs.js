@@ -36,6 +36,22 @@ function load() {
 }
 
 let prefs = load();
+let saved = hasStored();
+
+function hasStored() {
+  try { return localStorage.getItem(STORAGE_KEY) !== null; } catch { return false; }
+}
+
+const ACCOUNT_KEYS = ['vadEnabled', 'pttEnabled', 'pttVadAlt', 'pttKey', 'vadThreshold', 'pttReleaseDelayMs'];
+export const accountVoiceInput = () => Object.fromEntries(ACCOUNT_KEYS.map((k) => [k, prefs[k]]));
+
+// This machine's own settings win; the account copy only fills in a machine that has none.
+// Returns what the account should be told, or null.
+export function syncVoiceInput(fromAccount) {
+  if (!saved) { if (fromAccount) voicePrefs.set(fromAccount); return null; }
+  const mine = accountVoiceInput();
+  return ACCOUNT_KEYS.every((k) => fromAccount?.[k] === mine[k]) ? null : mine;
+}
 
 export function keyLabel(code) {
   if (!code) return '?';
@@ -50,6 +66,7 @@ export const voicePrefs = {
   },
   set(patch) {
     prefs = { ...prefs, ...patch };
+    saved = true;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); } catch { /* storage unavailable — prefs stay in-memory for this tab */ }
     bus.emit('voiceprefs:changed', prefs);
   },

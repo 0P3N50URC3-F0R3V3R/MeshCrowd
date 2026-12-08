@@ -371,3 +371,8 @@ test('@everyone, @here and role pings need the Mention Everyone permission', () 
   notifyChannelMessage(channel, { author: { id: authorId }, content: '@everyone hi' }, ping);
   assert.equal(sent.filter((x) => x.userId === memberId).length, 1, 'with the permission the ping lands');
 });
+
+test('parseMentions ignores a full stop after a name but keeps names that end in one', () => {
+  const candidateUsers = [{ id: 1, username: 'alice' }, { id: 2, username: 'bob.' }];
+  assert.deepEqual(parseMentions('thanks @alice. and @bob.', { candidateUsers }).userIds, [1, 2]);
+});

@@ -43,7 +43,7 @@ import { markPinsSeen } from '../pinSeen.js';
 import { wireUserSync } from '../userSync.js';
 import { mountThreadsPanel } from './threadsPanel.js';
 import { openServerSettings } from './serverSettings.js';
-import { voicePrefs } from '../voicePrefs.js';
+import { voicePrefs, syncVoiceInput } from '../voicePrefs.js';
 import { preloadDenoiser } from '../noiseSuppression.js';
 import { t } from '../i18n.js';
 import { parseInviteHash } from '../inviteHash.mjs';
@@ -1507,6 +1507,14 @@ export async function mountShell(root) {
     if (uiPrefsRes.uiPrefs.membersWidth) document.documentElement.style.setProperty('--members-width', `${uiPrefsRes.uiPrefs.membersWidth}px`);
     landingView = uiPrefsRes.uiPrefs.landingView || 'home';
     state.uiPrefs = uiPrefsRes.uiPrefs;
+    const saveVoiceInput = () => {
+      const voiceInput = syncVoiceInput(state.uiPrefs.voiceInput);
+      if (!voiceInput) return;
+      state.uiPrefs = { ...state.uiPrefs, voiceInput };
+      api.setUiPrefs({ voiceInput }).catch(() => {});
+    };
+    saveVoiceInput();
+    bus.on('voiceprefs:changed', debounce(saveVoiceInput, 800));
     startAutoAway();
     pushTrayLabels();
     pushUnreadBadge();

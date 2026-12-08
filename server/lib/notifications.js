@@ -107,13 +107,15 @@ function parseMentions(content, { candidateUsers = [], roles = [] } = {}) {
   const re = /@([a-zA-Z0-9_.]{3,32})/g;
   let m;
   while ((m = re.exec(content))) {
-    const token = m[1];
-    if (token.toLowerCase() === 'everyone') { everyone = true; continue; }
-    if (token.toLowerCase() === 'here') { here = true; continue; }
-    const u = candidateUsers.find((c) => c.username.toLowerCase() === token.toLowerCase());
-    if (u) { userIds.add(u.id); continue; }
-    const r = roles.find((role) => role.name.toLowerCase() === token.toLowerCase());
-    if (r) roleIds.add(r.id);
+    // A full stop ending the sentence is part of the match but not of the name; names may also end in one.
+    for (const token of new Set([m[1].toLowerCase(), m[1].toLowerCase().replace(/\.+$/, '')])) {
+      if (token === 'everyone') { everyone = true; break; }
+      if (token === 'here') { here = true; break; }
+      const u = candidateUsers.find((c) => c.username.toLowerCase() === token);
+      if (u) { userIds.add(u.id); break; }
+      const r = roles.find((role) => role.name.toLowerCase() === token);
+      if (r) { roleIds.add(r.id); break; }
+    }
   }
   return { userIds: [...userIds], roleIds: [...roleIds], everyone, here };
 }

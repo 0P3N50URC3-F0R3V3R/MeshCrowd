@@ -2,6 +2,18 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-08
+#### Javítva
+- Videókat és képeket tartalmazó csatornában üzenetküldéskor a nézet a tetejére vagy a legújabb üzenet fölé ugorhatott. A képek és videók már nem töltődnek újra minden frissítéskor, és a nézet alul marad, amíg nem görgetsz. Webes telepítés szükséges.
+- A ponttal lezárt említés (`@nev.`) is értesíti a címzettet. Szervertelepítés szükséges.
+- Hangbeállítások: a bemeneti mód (hangaktiválás, nyomd-és-beszélj, érzékenység, billentyű, késleltetés) a fiókodhoz is elmentődik, így egy új vagy törölt kliens nem a „mindig bekapcsolva” móddal indul. Amelyik gépen van saját beállítás, ott az marad. Szerver- és webes telepítés szükséges.
+
+#### Hozzáadva
+- Telefon: a csatornánkénti értesítés (minden üzenet, csak említések, semmi) beállítható a csatorna hosszan nyomásával vagy az infó képernyőjén.
+- Telefon: `@` vagy `#` beírásakor személyeket, rangokat és csatornákat ajánl fel.
+- Az `@nevre` kattintva megnyílik az illető profilja (PC és telefon); az említések telefonon is ki vannak emelve.
+- Ellenőrzőlistán vagy szavazáson a „Szöveg másolása” a címet és minden sort másol.
+
 ### 2026-12-06
 #### Javítva
 - Android: a háttérben megjelent piros „megszakadt a kapcsolat” sáv még látszott, amikor visszatértél az alkalmazásba. Mostantól visszatéréskor eltűnik, és csak akkor jelenik meg újra, ha 12 másodperc múlva is megszakadt a kapcsolat; az oldal azonnal újracsatlakozik, amint a telefon jelzi a hálózat visszatértét. Webes telepítés szükséges, új APK nem kell.

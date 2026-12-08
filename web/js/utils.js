@@ -82,7 +82,10 @@ const MENTION_RE = /@([a-zA-Z0-9_.]{2,32})/g;
 function linkifyMentionsAndChannels(text, channels, mentionNames) {
   let out = mentionNames ? text.replace(MENTION_RE, (m, name) => {
     const bare = name.replace(/\.+$/, '');
-    return bare.length >= 2 && mentionNames.has(bare.toLowerCase()) ? `<span class="mention">@${bare}</span>${name.slice(bare.length)}` : m;
+    if (bare.length < 2 || !mentionNames.has(bare.toLowerCase())) return m;
+    // The flag marks what a click can open; the name is read back from the text.
+    const flag = /^(everyone|here)$/i.test(bare) ? '' : ' data-mention';
+    return `<span class="mention"${flag}>@${bare}</span>${name.slice(bare.length)}`;
   }) : text;
   return linkChannelRefs(out, channels, (name) => t('chat.channelRefLabel', { name }));
 }
