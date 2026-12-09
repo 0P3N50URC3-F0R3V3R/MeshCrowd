@@ -7,6 +7,8 @@ import kotlin.random.Random
 object UpdateCheck {
     val UNIVERSAL_APK = Regex("""^MeshCrowd-.*-universal\.apk$""")
 
+    val PRIVATE_APK = Regex("""^MeshCrowd-.*-private\.apk$""")
+
     data class Parsed(val major: Int, val minor: Int, val pre: String?)
     data class GhAsset(val name: String, val url: String, val size: Long, val digest: String?, val updatedAt: String? = null)
     data class GhRelease(val tag: String, val draft: Boolean, val prerelease: Boolean, val htmlUrl: String, val assets: List<GhAsset>)
@@ -61,6 +63,12 @@ object UpdateCheck {
         }
         return best
     }
+
+    // Gitea releases carry no digest: a "<asset>.sha256" file in the same release holds it (sha256sum output).
+    fun checksumAsset(releases: List<GhRelease>, c: Candidate): GhAsset? =
+        releases.firstOrNull { it.tag == c.tag }?.assets?.firstOrNull { it.name == c.asset.name + ".sha256" }
+
+    fun parseChecksum(text: String): String? = Regex("""^\s*([0-9a-fA-F]{64})(\s|$)""").find(text)?.groupValues?.get(1)?.lowercase()
 
     fun decide(i: DecideInput): Decision {
         val cmp = compareVersions(i.candidate.version, i.installedVersion)

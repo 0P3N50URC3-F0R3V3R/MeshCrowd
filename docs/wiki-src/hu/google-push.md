@@ -82,6 +82,10 @@ A szervernek szüksége van a `server/lib/team/fcm.js` fájlra (a forráskód r�
 
 Ha a közzétett alkalmazás is fent volt a telefonon, távolítsd el, különben minden értesítést kétszer kapsz meg.
 
+### Opcionális: frissítés a saját Giteádról
+
+Alapból a saját builded a nyilvános GitHub-kiadásokat nézi frissítésért, ami sosem egyezne a saját APK-ddal. Hogy a saját Giteádat nézze, tegyél három egysoros fájlt a `google-services.json` mellé az `android/team/` mappába (mind git-ignorált): `update-api.txt` (pl. `https://git.example.com/api/v1`), `update-repo.txt` (`tulajdonos/repo`) és `update-token.txt`. Ha a Giteád belépést kér a megtekintéshez, hozz létre egy külön, csak olvasási joggal rendelkező felhasználót, és az alkalmazásnak adj egy csak `read:repository` hatókörű tokent. Minden buildet tegyél közzé kiadásként, amely tartalmazza a `MeshCrowd-<verzió>-private.apk` fájlt és egy `MeshCrowd-<verzió>-private.apk.sha256` fájlt (az `sha256sum` kimenete). A token az APK-ba van építve, ezért ne add az APK-t olyannak, akiben nem bízol.
+
 ## Hogyan viselkedik
 
 | Beállítás | Ébresztés | Állandó értesítés |

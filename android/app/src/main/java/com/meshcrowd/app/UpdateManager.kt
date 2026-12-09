@@ -23,7 +23,9 @@ import java.util.concurrent.TimeUnit
 
 // Opt-in update check against GitHub releases. Network trouble is always a silent skip; nothing installs without the user pressing Update, then Android's own installer.
 object UpdateManager {
-    private const val REPO = "0P3N50URC3-F0R3V3R/MeshCrowd"
+    private const val GITHUB_REPO = "0P3N50URC3-F0R3V3R/MeshCrowd"
+    private val repo get() = BuildConfig.UPDATE_REPO.ifEmpty { GITHUB_REPO }
+    private val pattern get() = if (BuildConfig.UPDATE_PRIVATE) UpdateCheck.PRIVATE_APK else UpdateCheck.UNIVERSAL_APK
     private const val WORK = "update-check"
     private const val NOTIF_ID = 7301
     @Volatile private var busy = false
@@ -41,16 +43,25 @@ object UpdateManager {
 
     // Debug builds only: lets a local fake releases server stand in for GitHub in tests.
     private fun apiBase(context: Context): String =
-        (if (BuildConfig.DEBUG) SettingsStore(context).updateApiBase else null) ?: "https://api.github.com"
+        (if (BuildConfig.DEBUG) SettingsStore(context).updateApiBase else null) ?: BuildConfig.UPDATE_API.ifEmpty { "https://api.github.com" }
+
+    // The token (private build, read-only Gitea user) goes only to the host that issued it, never along a redirect to another host.
+    private fun open(context: Context, url: String, timeoutMs: Int): java.net.HttpURLConnection {
+        val conn = Net.open(url, null, timeoutMs = timeoutMs)
+        if (BuildConfig.UPDATE_TOKEN.isNotEmpty() && java.net.URL(url).host == java.net.URL(apiBase(context)).host) conn.setRequestProperty("Authorization", "token ${BuildConfig.UPDATE_TOKEN}")
+        return conn
+    }
 
     fun check(context: Context, manual: Boolean): CheckResult {
         val settings = SettingsStore(context)
         return try {
-            val conn = Net.open("${apiBase(context)}/repos/$REPO/releases?per_page=30", null, timeoutMs = 10_000)
+            val conn = open(context, "${apiBase(context)}/repos/$repo/releases?per_page=30", 10_000)
             conn.setRequestProperty("Accept", "application/vnd.github+json")
             val body = try { if (conn.responseCode != 200) return CheckResult("error", null); conn.inputStream.bufferedReader().use { it.readText() } } finally { conn.disconnect() }
             settings.updateLastCheck = System.currentTimeMillis()
-            val c = UpdateCheck.pickCandidate(UpdateCheck.parseReleases(body), UpdateCheck.UNIVERSAL_APK) ?: return CheckResult("none", null)
+            val releases = UpdateCheck.parseReleases(body)
+            var c = UpdateCheck.pickCandidate(releases, pattern) ?: return CheckResult("none", null)
+            if (c.asset.sha256 == null) UpdateCheck.checksumAsset(releases, c)?.let { side -> fetchChecksum(context, side.url)?.let { c = c.copy(asset = c.asset.copy(sha256 = it)) } }
             val d = UpdateCheck.decide(UpdateCheck.DecideInput(BuildConfig.VERSION_NAME, settings.updateInstalledSha256, settings.updateIgnored, c, manual, settings.updateInstalledAt))
             when (d.action) {
                 "baseline" -> { settings.updateInstalledSha256 = c.asset.sha256; settings.updateInstalledAt = c.updatedAt; CheckResult("up-to-date", null) }
@@ -59,6 +70,11 @@ object UpdateManager {
             }
         } catch (_: Exception) { CheckResult("error", null) }
     }
+
+    private fun fetchChecksum(context: Context, url: String): String? = try {
+        val conn = open(context, url, 10_000)
+        try { if (conn.responseCode == 200) UpdateCheck.parseChecksum(conn.inputStream.bufferedReader().use { it.readText() }) else null } finally { conn.disconnect() }
+    } catch (_: Exception) { null }
 
     private fun pendingJson(c: UpdateCheck.Candidate) = JSONObject().put("version", c.version).put("tag", c.tag).put("prerelease", c.prerelease)
         .put("name", c.asset.name).put("url", c.asset.url).put("size", c.asset.size).put("sha256", c.asset.sha256 ?: JSONObject.NULL).put("page", c.pageUrl).toString()
@@ -118,7 +134,7 @@ object UpdateManager {
         val md = MessageDigest.getInstance("SHA-256")
         // GitHub answers with a redirect to its CDN; follow a few by hand because Net.open does not.
         repeat(5) {
-            val conn = Net.open(url, null, timeoutMs = 30_000)
+            val conn = open(context, url, 30_000)
             conn.setRequestProperty("Accept", "application/octet-stream")
             try {
                 val code = conn.responseCode

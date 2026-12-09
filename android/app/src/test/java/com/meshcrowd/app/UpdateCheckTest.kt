@@ -63,6 +63,26 @@ class UpdateCheckTest {
         assertTrue(UpdateCheck.nextDelayMs { Random.nextDouble() } in 7_200_000L..10_800_000L)
     }
 
+    private fun giteaRelease() = UpdateCheck.parseReleases(JSONArray().put(JSONObject().put("tag_name", "v3.33").put("draft", false).put("prerelease", false).put("html_url", "x")
+        .put("assets", JSONArray()
+            .put(JSONObject().put("name", "MeshCrowd-3-33-private.apk").put("browser_download_url", "https://g/a.apk").put("size", 1))
+            .put(JSONObject().put("name", "MeshCrowd-3-33-private.apk.sha256").put("browser_download_url", "https://g/a.sha256").put("size", 1)))).toString())
+
+    @Test fun giteaAssetWithoutDigestHasASidecarChecksum() {
+        val releases = giteaRelease()
+        val c = UpdateCheck.pickCandidate(releases, UpdateCheck.PRIVATE_APK)!!
+        assertNull(c.asset.sha256)
+        assertEquals("https://g/a.sha256", UpdateCheck.checksumAsset(releases, c)?.url)
+    }
+
+    @Test fun checksumFileIsParsedLikeSha256sumOutput() {
+        val hex = "a".repeat(64)
+        assertEquals(hex, UpdateCheck.parseChecksum("$hex  MeshCrowd-3-33-private.apk" + "\n"))
+        assertEquals(hex, UpdateCheck.parseChecksum(hex.uppercase()))
+        assertNull(UpdateCheck.parseChecksum("not a hash"))
+        assertNull(UpdateCheck.parseChecksum(""))
+    }
+
     @Test fun privateApkNeverMatchesTheUniversalPattern() {
         val releases = UpdateCheck.parseReleases(JSONArray().put(JSONObject().put("tag_name", "v3.33").put("draft", false).put("prerelease", false).put("html_url", "x")
             .put("assets", JSONArray().put(JSONObject().put("name", "MeshCrowd-3-33-private.apk").put("browser_download_url", "u").put("size", 1).put("digest", JSONObject.NULL)))).toString())

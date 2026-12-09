@@ -7,6 +7,9 @@ Launcher/dist/
 # Google push build: your own Firebase files and server key, never commit them
 android/team/google-services.json
 android/team/default-server.txt
+android/team/update-api.txt
+android/team/update-repo.txt
+android/team/update-token.txt
 fcm-service-account.json
 AndroidReleases/
 graphify-out/

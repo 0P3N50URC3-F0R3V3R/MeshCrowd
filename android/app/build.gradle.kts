@@ -24,6 +24,11 @@ android {
         versionCode = 35
         versionName = rootProject.file("../VERSION").readText().trim()
         buildConfigField("String", "DEFAULT_SERVER", "\"\"")
+        // Update source: empty = the public GitHub releases. The private team build points these at its own Gitea (see team/team.gradle).
+        buildConfigField("String", "UPDATE_API", "\"\"")
+        buildConfigField("String", "UPDATE_REPO", "\"\"")
+        buildConfigField("String", "UPDATE_TOKEN", "\"\"")
+        buildConfigField("boolean", "UPDATE_PRIVATE", "false")
         // Pure Kotlin + WebView: no native libraries, so no ABI filters, one universal APK.
     }
 

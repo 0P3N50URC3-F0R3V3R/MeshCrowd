@@ -12,11 +12,20 @@ if (matches.size() != 1) {
 def client = matches[0]
 def serverFile = rootProject.file('team/default-server.txt')
 def defaultServer = serverFile.exists() ? serverFile.getText('UTF-8').trim() : ''
+// Optional: check your own Gitea for updates instead of the public GitHub releases. Files are one line each and stay out of version control.
+def optional = { name -> def f = rootProject.file("team/${name}"); f.exists() ? f.getText('UTF-8').trim() : '' }
+def updateApi = optional('update-api.txt')
+def updateRepo = optional('update-repo.txt')
+def updateToken = optional('update-token.txt')
 
 android {
     defaultConfig {
         applicationId packageOf(client)
         buildConfigField 'String', 'DEFAULT_SERVER', groovy.json.JsonOutput.toJson(defaultServer)
+        buildConfigField 'String', 'UPDATE_API', groovy.json.JsonOutput.toJson(updateApi)
+        buildConfigField 'String', 'UPDATE_REPO', groovy.json.JsonOutput.toJson(updateRepo)
+        buildConfigField 'String', 'UPDATE_TOKEN', groovy.json.JsonOutput.toJson(updateToken)
+        buildConfigField 'boolean', 'UPDATE_PRIVATE', 'true'
         resValue 'string', 'google_app_id', client.client_info.mobilesdk_app_id
         resValue 'string', 'gcm_defaultSenderId', services.project_info.project_number
         resValue 'string', 'google_api_key', client.api_key[0].current_key
