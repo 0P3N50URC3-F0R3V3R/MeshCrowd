@@ -34,6 +34,11 @@ contextBridge.exposeInMainWorld('dismeshClient', {
   cancelDownload: (id) => ipcRenderer.invoke('dismesh:cancel-download', id),
   openDownloadDir: () => ipcRenderer.invoke('dismesh:open-download-dir'),
   onDownloadEvent: (cb) => ipcRenderer.on('dismesh:download-event', (event, d) => cb(d)),
+  getUpdates: () => ipcRenderer.invoke('dismesh:updates-get'),
+  setUpdates: (s) => ipcRenderer.invoke('dismesh:updates-set', s),
+  checkUpdates: () => ipcRenderer.invoke('dismesh:updates-check'),
+  applyUpdate: () => ipcRenderer.invoke('dismesh:updates-apply'),
+  setCallActive: (on) => ipcRenderer.send('dismesh:set-call-active', !!on),
   onNavigateTo: (cb) => ipcRenderer.on('dismesh:navigate-to', (event, n) => cb(n)),
   onRequestLogout: (cb) => ipcRenderer.on('dismesh:request-logout', () => cb()),
 });

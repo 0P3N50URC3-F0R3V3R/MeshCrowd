@@ -60,4 +60,14 @@
     <string name="switch_title">Szerverváltás</string>
     <string name="switch_body">Átváltasz a(z) %1$s szerverre? Elhagyod a(z) %2$s szervert. A bejelentkezésed ott megmarad.</string>
     <string name="switch_confirm">Váltás</string>
+    <string name="update_title">Elérhető a MeshCrowd %1$s</string>
+    <string name="update_notif_text">Koppints a frissítéshez, vagy hagyd figyelmen kívül.</string>
+    <string name="update_message">Letöltöd és telepíted a frissítést? Az Android megerősítést kér a telepítéshez.</string>
+    <string name="update_yes">Frissítés</string>
+    <string name="update_no">Most nem</string>
+    <string name="update_ignore">Ezt a verziót kihagyom</string>
+    <string name="update_downloading">Frissítés letöltése…</string>
+    <string name="update_failed">A frissítést nem sikerült letölteni vagy ellenőrizni. Semmi sem változott.</string>
+    <string name="update_error">Most nem sikerült frissítést keresni.</string>
+    <string name="update_current">A legfrissebb verziót használod (%1$s).</string>
 </resources>

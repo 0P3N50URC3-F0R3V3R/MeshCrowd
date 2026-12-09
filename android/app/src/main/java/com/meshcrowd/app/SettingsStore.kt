@@ -14,6 +14,30 @@ class SettingsStore(context: Context) {
         get() = prefs.getString("pin", null)
         set(value) = prefs.edit().putString("pin", value).apply()
 
+    var updateChecks: Boolean
+        get() = prefs.getBoolean("updateChecks", true)
+        set(value) = prefs.edit().putBoolean("updateChecks", value).apply()
+
+    var updateInstalledSha256: String?
+        get() = prefs.getString("updateInstalledSha256", null)
+        set(value) = prefs.edit().putString("updateInstalledSha256", value).apply()
+
+    var updateInstalledAt: String?
+        get() = prefs.getString("updateInstalledAt", null)
+        set(value) = prefs.edit().putString("updateInstalledAt", value).apply()
+
+    var updateLastCheck: Long
+        get() = prefs.getLong("updateLastCheck", 0)
+        set(value) = prefs.edit().putLong("updateLastCheck", value).apply()
+
+    var updatePending: String?
+        get() = prefs.getString("updatePending", null)
+        set(value) = prefs.edit().putString("updatePending", value).apply()
+
+    var updateIgnored: UpdateCheck.Ignored?
+        get() = prefs.getString("updateIgnoredVersion", null)?.let { UpdateCheck.Ignored(it, prefs.getString("updateIgnoredSha", null)) }
+        set(value) = prefs.edit().putString("updateIgnoredVersion", value?.version).putString("updateIgnoredSha", value?.sha256).apply()
+
     var pollMinutes: Int
         get() = PollScheduler.clampMinutes(prefs.getInt("pollMinutes", 15))
         set(value) = prefs.edit().putInt("pollMinutes", PollScheduler.clampMinutes(value)).apply()

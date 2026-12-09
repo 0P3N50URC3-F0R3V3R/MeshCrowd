@@ -877,6 +877,110 @@ app.on('second-instance', (event, argv) => {
   mainWindow.focus();
 });
 
+// ---- Updates -------------------------------------------------------------------------------------
+// The update check, prompt and install. The candidate to install is always the one this process found
+// itself; a page can only ask "check" and "apply", never name a download.
+const { createUpdateService } = require('./updateService');
+const { buildUpdaterArgs, launchUpdater } = require('./updateApply');
+const { updateText } = require('./updateText');
+const UPDATE_REPO = '0P3N50URC3-F0R3V3R/MeshCrowd';
+const INSTALL_DIR = path.dirname(process.execPath);
+const UPDATER_EXE = path.join(INSTALL_DIR, 'updater.exe');
+let updateService = null;
+let lastCandidate = null;
+let pendingPrompt = null;
+let callActive = false;
+let updating = false;
+
+function readOwnVersion() {
+  for (const f of [path.join(__dirname, 'version.txt'), path.join(__dirname, '..', 'VERSION')]) {
+    try { const v = fs.readFileSync(f, 'utf8').trim(); if (/^\d+\.\d+$/.test(v)) return v; } catch { /* try the next */ }
+  }
+  return null;
+}
+const OWN_VERSION = readOwnVersion();
+const updatesSupported = () => process.platform === 'win32' && !!OWN_VERSION && path.basename(process.execPath).toLowerCase() !== 'electron.exe' && fs.existsSync(UPDATER_EXE);
+
+function updateState() {
+  return {
+    updateChecks: clientConfig.updateChecks !== false,
+    updateIgnored: clientConfig.updateIgnored || null,
+    updateInstalledSha256: clientConfig.updateInstalledSha256 || null,
+    updateInstalledAt: clientConfig.updateInstalledAt || null,
+    updateLastCheck: clientConfig.updateLastCheck || 0,
+  };
+}
+
+async function applyUpdate(candidate) {
+  if (updating || !candidate) return;
+  const text = updateText(app.getLocale());
+  if (!candidate.asset.sha256) { shell.openExternal(candidate.pageUrl); return; }
+  updating = true;
+  try {
+    const zip = await updateService.download(candidate, (f) => mainWindow?.setProgressBar(f));
+    mainWindow?.setProgressBar(-1);
+    launchUpdater({
+      spawnImpl: require('node:child_process').spawn, updaterSrc: UPDATER_EXE, tempDir: path.join(app.getPath('temp'), 'meshcrowd-update'),
+      args: buildUpdaterArgs({ pid: process.pid, zip, target: INSTALL_DIR, exeName: path.basename(process.execPath), configPath: CONFIG_PATH, sha256: candidate.asset.sha256 }),
+    });
+    app.isQuitting = true;
+    app.quit();
+  } catch {
+    updating = false;
+    mainWindow?.setProgressBar(-1);
+    dialog.showMessageBox({ type: 'error', title: text.failedTitle, message: text.failed });
+  }
+}
+
+function showUpdatePrompt(candidate) {
+  const text = updateText(app.getLocale());
+  lastCandidate = candidate;
+  // No parent window: the box is asynchronous and leaves the chat and any call running underneath.
+  dialog.showMessageBox({
+    type: 'info', title: text.title, noLink: true,
+    message: text.message.replace('{version}', candidate.version) + (candidate.prerelease ? text.prerelease : ''),
+    detail: text.detail, buttons: [text.update, text.later, text.ignore], defaultId: 0, cancelId: 1,
+  }).then(({ response }) => {
+    if (response === 0) applyUpdate(candidate);
+    else if (response === 2) { clientConfig.updateIgnored = { version: candidate.version, sha256: candidate.asset.sha256 }; saveClientConfig(clientConfig); }
+  }).catch(() => {});
+}
+
+function startUpdates() {
+  if (!updatesSupported()) return;
+  updateService = createUpdateService({
+    fetchImpl: (...a) => fetch(...a), version: OWN_VERSION, assetPattern: /^MeshCrowd-Client-Portable-.*\.zip$/, repo: UPDATE_REPO,
+    apiBase: process.env.MESHCROWD_UPDATE_API || undefined,
+    readState: updateState, writeState: (patch) => { Object.assign(clientConfig, patch); saveClientConfig(clientConfig); },
+    firstDelayMs: Number(process.env.MESHCROWD_UPDATE_FIRST_DELAY_MS) || undefined,
+    now: Date.now, random: Math.random, tempDir: path.join(app.getPath('temp'), 'meshcrowd-update'),
+    onPrompt: (c) => { lastCandidate = c; if (callActive) pendingPrompt = c; else showUpdatePrompt(c); },
+  });
+  updateService.start();
+}
+
+ipcMain.on('dismesh:set-call-active', (event, on) => {
+  callActive = !!on;
+  if (!callActive && pendingPrompt) { const c = pendingPrompt; pendingPrompt = null; showUpdatePrompt(c); }
+});
+ipcMain.handle('dismesh:updates-get', () => (updatesSupported()
+  ? { supported: true, version: OWN_VERSION, enabled: clientConfig.updateChecks !== false, lastCheck: clientConfig.updateLastCheck || 0 }
+  : { supported: false }));
+ipcMain.handle('dismesh:updates-set', (event, s) => {
+  if (!updateService || typeof s?.enabled !== 'boolean') return { ok: false };
+  clientConfig.updateChecks = s.enabled;
+  saveClientConfig(clientConfig);
+  if (s.enabled) updateService.start(); else updateService.stop();
+  return { ok: true };
+});
+ipcMain.handle('dismesh:updates-check', async () => {
+  if (!updateService) return { status: 'error' };
+  const res = await updateService.checkNow(true);
+  if (res.candidate) lastCandidate = res.candidate;
+  return { status: res.status, candidate: res.candidate ? { version: res.candidate.version, prerelease: res.candidate.prerelease } : undefined };
+});
+ipcMain.handle('dismesh:updates-apply', () => { applyUpdate(lastCandidate); return { ok: !!lastCandidate }; });
+
 app.whenReady().then(() => {
   if (!gotSingleInstanceLock) return;
   setupCertHandling();
@@ -885,6 +989,7 @@ app.whenReady().then(() => {
   downloads.setupDownloads({ session: session.defaultSession, ipcMain, dialog, shell, app, getWindow: () => mainWindow, getConfig: () => clientConfig });
   createWindow();
   setupTray();
+  startUpdates();
   app.setLoginItemSettings({ openAtLogin: !!clientConfig.startWithWindows });
   ensureProtocolRegistered();
   if (pendingInvite) { const link = pendingInvite; pendingInvite = null; handleInviteLink(link); }

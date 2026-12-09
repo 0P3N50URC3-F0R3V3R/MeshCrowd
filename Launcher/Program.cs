@@ -47,6 +47,7 @@ internal static class Program
         App.Events.Add("launcher", "Launcher started", Paths.Root);
         App.Host = new ServerHost(App.Settings, App.Events);
 
+        UpdateGlue.Start();
         var form = new MainForm();
         form.Shown += (_, _) =>
         {

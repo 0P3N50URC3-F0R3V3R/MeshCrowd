@@ -337,6 +337,17 @@ public sealed class MainForm : Form
         Application.Exit();
     }
 
+    // Called once update-server.exe is running and waiting for this process to exit: stop the server cleanly, then leave.
+    public async Task ExitForUpdateAsync()
+    {
+        _exiting = true;
+        Enabled = false;
+        if (App.Host.IsActive) await App.Host.StopAsync();
+        _tray.Visible = false;
+        App.Host.Dispose();
+        Application.Exit();
+    }
+
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         if (!_exiting && e.CloseReason == CloseReason.UserClosing)

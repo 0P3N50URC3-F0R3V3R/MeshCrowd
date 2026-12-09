@@ -1,0 +1,690 @@
+{
+ "compare": [
+  {
+   "a": "3.33",
+   "b": "3.32",
+   "expect": 1
+  },
+  {
+   "a": "3.32",
+   "b": "3.33",
+   "expect": -1
+  },
+  {
+   "a": "3.32",
+   "b": "3.32",
+   "expect": 0
+  },
+  {
+   "a": "3.33-rc1",
+   "b": "3.33",
+   "expect": -1
+  },
+  {
+   "a": "3.33",
+   "b": "3.33-rc1",
+   "expect": 1
+  },
+  {
+   "a": "3.33-rc2",
+   "b": "3.33-rc1",
+   "expect": 1
+  },
+  {
+   "a": "v3.32",
+   "b": "3.32",
+   "expect": 0
+  },
+  {
+   "a": "3.9",
+   "b": "3.10",
+   "expect": -1
+  },
+  {
+   "a": "4.0",
+   "b": "3.99",
+   "expect": 1
+  },
+  {
+   "a": "3.33-rc1",
+   "b": "3.32",
+   "expect": 1
+  }
+ ],
+ "parse": [
+  {
+   "tag": "v3.33",
+   "expect": true
+  },
+  {
+   "tag": "3.33-rc1",
+   "expect": true
+  },
+  {
+   "tag": "nightly",
+   "expect": false
+  },
+  {
+   "tag": "",
+   "expect": false
+  },
+  {
+   "tag": "v3",
+   "expect": false
+  },
+  {
+   "tag": "3.33.1",
+   "expect": false
+  }
+ ],
+ "pick": [
+  {
+   "name": "newest release containing the asset wins",
+   "pattern": "^MeshCrowd-Client-Portable-.*\\.zip$",
+   "releases": [
+    {
+     "tag_name": "v3.34",
+     "draft": false,
+     "prerelease": false,
+     "html_url": "https://github.com/o/r/releases/tag/v3.34",
+     "assets": [
+      {
+       "name": "MeshCrowd-Portable-Server-3-34.zip",
+       "browser_download_url": "https://github.com/o/r/releases/download/v3.34/MeshCrowd-Portable-Server-3-34.zip",
+       "size": 100,
+       "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+     ]
+    },
+    {
+     "tag_name": "v3.33",
+     "draft": false,
+     "prerelease": false,
+     "html_url": "https://github.com/o/r/releases/tag/v3.33",
+     "assets": [
+      {
+       "name": "MeshCrowd-Client-Portable-3-33.zip",
+       "browser_download_url": "https://github.com/o/r/releases/download/v3.33/MeshCrowd-Client-Portable-3-33.zip",
+       "size": 100,
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "tag_name": "v3.32",
+     "draft": false,
+     "prerelease": false,
+     "html_url": "https://github.com/o/r/releases/tag/v3.32",
+     "assets": [
+      {
+       "name": "MeshCrowd-Client-Portable-3-32.zip",
+       "browser_download_url": "https://github.com/o/r/releases/download/v3.32/MeshCrowd-Client-Portable-3-32.zip",
+       "size": 100,
+       "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "version": "3.33",
+    "tag": "v3.33",
+    "prerelease": false,
+    "asset": {
+     "name": "MeshCrowd-Client-Portable-3-33.zip",
+     "url": "https://github.com/o/r/releases/download/v3.33/MeshCrowd-Client-Portable-3-33.zip",
+     "size": 100,
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "pageUrl": "https://github.com/o/r/releases/tag/v3.33"
+   }
+  },
+  {
+   "name": "draft skipped",
+   "pattern": "^MeshCrowd-Client-Portable-.*\\.zip$",
+   "releases": [
+    {
+     "tag_name": "v3.34",
+     "draft": true,
+     "prerelease": false,
+     "html_url": "https://github.com/o/r/releases/tag/v3.34",
+     "assets": [
+      {
+       "name": "MeshCrowd-Client-Portable-3-33.zip",
+       "browser_download_url": "https://github.com/o/r/releases/download/v3.34/MeshCrowd-Client-Portable-3-33.zip",
+       "size": 100,
+       "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+     ]
+    },
+    {
+     "tag_name": "v3.33",
+     "draft": false,
+     "prerelease": false,
+     "html_url": "https://github.com/o/r/releases/tag/v3.33",
+     "assets": [
+      {
+       "name": "MeshCrowd-Client-Portable-3-33.zip",
+       "browser_download_url": "https://github.com/o/r/releases/download/v3.33/MeshCrowd-Client-Portable-3-33.zip",
+       "size": 100,
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "version": "3.33",
+    "tag": "v3.33",
+    "prerelease": false,
+    "asset": {
+     "name": "MeshCrowd-Client-Portable-3-33.zip",
+     "url": "https://github.com/o/r/releases/download/v3.33/MeshCrowd-Client-Portable-3-33.zip",
+     "size": 100,
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "pageUrl": "https://github.com/o/r/releases/tag/v3.33"
+   }
+  },
+  {
+   "name": "prerelease included",
+   "pattern": "^MeshCrowd-Client-Portable-.*\\.zip$",
+   "releases": [
+    {
+     "tag_name": "v3.34-rc1",
+     "draft": false,
+     "prerelease": true,
+     "html_url": "https://github.com/o/r/releases/tag/v3.34-rc1",
+     "assets": [
+      {
+       "name": "MeshCrowd-Client-Portable-3-33.zip",
+       "browser_download_url": "https://github.com/o/r/releases/download/v3.34-rc1/MeshCrowd-Client-Portable-3-33.zip",
+       "size": 100,
+       "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+     ]
+    },
+    {
+     "tag_name": "v3.33",
+     "draft": false,
+     "prerelease": false,
+     "html_url": "https://github.com/o/r/releases/tag/v3.33",
+     "assets": [
+      {
+       "name": "MeshCrowd-Client-Portable-3-33.zip",
+       "browser_download_url": "https://github.com/o/r/releases/download/v3.33/MeshCrowd-Client-Portable-3-33.zip",
+       "size": 100,
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "version": "3.34-rc1",
+    "tag": "v3.34-rc1",
+    "prerelease": true,
+    "asset": {
+     "name": "MeshCrowd-Client-Portable-3-33.zip",
+     "url": "https://github.com/o/r/releases/download/v3.34-rc1/MeshCrowd-Client-Portable-3-33.zip",
+     "size": 100,
+     "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "pageUrl": "https://github.com/o/r/releases/tag/v3.34-rc1"
+   }
+  },
+  {
+   "name": "missing digest gives null sha",
+   "pattern": "^MeshCrowd-Client-Portable-.*\\.zip$",
+   "releases": [
+    {
+     "tag_name": "v3.33",
+     "draft": false,
+     "prerelease": false,
+     "html_url": "https://github.com/o/r/releases/tag/v3.33",
+     "assets": [
+      {
+       "name": "MeshCrowd-Client-Portable-3-33.zip",
+       "browser_download_url": "https://github.com/o/r/releases/download/v3.33/MeshCrowd-Client-Portable-3-33.zip",
+       "size": 100,
+       "digest": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "version": "3.33",
+    "tag": "v3.33",
+    "prerelease": false,
+    "asset": {
+     "name": "MeshCrowd-Client-Portable-3-33.zip",
+     "url": "https://github.com/o/r/releases/download/v3.33/MeshCrowd-Client-Portable-3-33.zip",
+     "size": 100,
+     "sha256": null
+    },
+    "pageUrl": "https://github.com/o/r/releases/tag/v3.33"
+   }
+  },
+  {
+   "name": "garbage tag skipped",
+   "pattern": "^MeshCrowd-Client-Portable-.*\\.zip$",
+   "releases": [
+    {
+     "tag_name": "nightly",
+     "draft": false,
+     "prerelease": false,
+     "html_url": "https://github.com/o/r/releases/tag/nightly",
+     "assets": [
+      {
+       "name": "MeshCrowd-Client-Portable-3-33.zip",
+       "browser_download_url": "https://github.com/o/r/releases/download/nightly/MeshCrowd-Client-Portable-3-33.zip",
+       "size": 100,
+       "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+     ]
+    },
+    {
+     "tag_name": "v3.33",
+     "draft": false,
+     "prerelease": false,
+     "html_url": "https://github.com/o/r/releases/tag/v3.33",
+     "assets": [
+      {
+       "name": "MeshCrowd-Client-Portable-3-33.zip",
+       "browser_download_url": "https://github.com/o/r/releases/download/v3.33/MeshCrowd-Client-Portable-3-33.zip",
+       "size": 100,
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "version": "3.33",
+    "tag": "v3.33",
+    "prerelease": false,
+    "asset": {
+     "name": "MeshCrowd-Client-Portable-3-33.zip",
+     "url": "https://github.com/o/r/releases/download/v3.33/MeshCrowd-Client-Portable-3-33.zip",
+     "size": 100,
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "pageUrl": "https://github.com/o/r/releases/tag/v3.33"
+   }
+  },
+  {
+   "name": "no release has the asset",
+   "pattern": "^MeshCrowd-WindowsDotnet-.*\\.zip$",
+   "releases": [
+    {
+     "tag_name": "v3.33",
+     "draft": false,
+     "prerelease": false,
+     "html_url": "https://github.com/o/r/releases/tag/v3.33",
+     "assets": [
+      {
+       "name": "MeshCrowd-Client-Portable-3-33.zip",
+       "browser_download_url": "https://github.com/o/r/releases/download/v3.33/MeshCrowd-Client-Portable-3-33.zip",
+       "size": 100,
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "private apk never matches universal",
+   "pattern": "^MeshCrowd-.*-universal\\.apk$",
+   "releases": [
+    {
+     "tag_name": "v3.33",
+     "draft": false,
+     "prerelease": false,
+     "html_url": "https://github.com/o/r/releases/tag/v3.33",
+     "assets": [
+      {
+       "name": "MeshCrowd-3-33-private.apk",
+       "browser_download_url": "https://github.com/o/r/releases/download/v3.33/MeshCrowd-3-33-private.apk",
+       "size": 100,
+       "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "empty list",
+   "pattern": "^MeshCrowd-Client-Portable-.*\\.zip$",
+   "releases": [],
+   "expect": null
+  }
+ ],
+ "decide": [
+  {
+   "name": "newer version prompts",
+   "input": {
+    "installedVersion": "3.32",
+    "installedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ignored": null,
+    "candidate": {
+     "version": "3.33",
+     "tag": "v3.33",
+     "prerelease": false,
+     "asset": {
+      "name": "MeshCrowd-Client-Portable-3-33.zip",
+      "url": "https://github.com/o/r/releases/download/v3.33/MeshCrowd-Client-Portable-3-33.zip",
+      "size": 100,
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "pageUrl": "https://github.com/o/r/releases/tag/v3.33"
+    },
+    "manual": false
+   },
+   "expect": {
+    "action": "prompt"
+   }
+  },
+  {
+   "name": "equal version different hash prompts",
+   "input": {
+    "installedVersion": "3.32",
+    "installedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ignored": null,
+    "candidate": {
+     "version": "3.32",
+     "tag": "v3.32",
+     "prerelease": false,
+     "asset": {
+      "name": "MeshCrowd-Client-Portable-3-33.zip",
+      "url": "https://github.com/o/r/releases/download/v3.32/MeshCrowd-Client-Portable-3-33.zip",
+      "size": 100,
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "pageUrl": "https://github.com/o/r/releases/tag/v3.32"
+    },
+    "manual": false
+   },
+   "expect": {
+    "action": "prompt"
+   }
+  },
+  {
+   "name": "equal version same hash is up to date",
+   "input": {
+    "installedVersion": "3.32",
+    "installedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ignored": null,
+    "candidate": {
+     "version": "3.32",
+     "tag": "v3.32",
+     "prerelease": false,
+     "asset": {
+      "name": "MeshCrowd-Client-Portable-3-33.zip",
+      "url": "https://github.com/o/r/releases/download/v3.32/MeshCrowd-Client-Portable-3-33.zip",
+      "size": 100,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "pageUrl": "https://github.com/o/r/releases/tag/v3.32"
+    },
+    "manual": false
+   },
+   "expect": {
+    "action": "none"
+   }
+  },
+  {
+   "name": "equal version no recorded hash records baseline",
+   "input": {
+    "installedVersion": "3.32",
+    "installedSha256": null,
+    "ignored": null,
+    "candidate": {
+     "version": "3.32",
+     "tag": "v3.32",
+     "prerelease": false,
+     "asset": {
+      "name": "MeshCrowd-Client-Portable-3-33.zip",
+      "url": "https://github.com/o/r/releases/download/v3.32/MeshCrowd-Client-Portable-3-33.zip",
+      "size": 100,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "pageUrl": "https://github.com/o/r/releases/tag/v3.32"
+    },
+    "manual": false
+   },
+   "expect": {
+    "action": "baseline"
+   }
+  },
+  {
+   "name": "equal version candidate without digest is none",
+   "input": {
+    "installedVersion": "3.32",
+    "installedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ignored": null,
+    "candidate": {
+     "version": "3.32",
+     "tag": "v3.32",
+     "prerelease": false,
+     "asset": {
+      "name": "MeshCrowd-Client-Portable-3-33.zip",
+      "url": "https://github.com/o/r/releases/download/v3.32/MeshCrowd-Client-Portable-3-33.zip",
+      "size": 100,
+      "sha256": null
+     },
+     "pageUrl": "https://github.com/o/r/releases/tag/v3.32"
+    },
+    "manual": false
+   },
+   "expect": {
+    "action": "none"
+   }
+  },
+  {
+   "name": "older candidate is none",
+   "input": {
+    "installedVersion": "3.33",
+    "installedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ignored": null,
+    "candidate": {
+     "version": "3.32",
+     "tag": "v3.32",
+     "prerelease": false,
+     "asset": {
+      "name": "MeshCrowd-Client-Portable-3-33.zip",
+      "url": "https://github.com/o/r/releases/download/v3.32/MeshCrowd-Client-Portable-3-33.zip",
+      "size": 100,
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "pageUrl": "https://github.com/o/r/releases/tag/v3.32"
+    },
+    "manual": false
+   },
+   "expect": {
+    "action": "none"
+   }
+  },
+  {
+   "name": "ignored version and hash is none",
+   "input": {
+    "installedVersion": "3.32",
+    "installedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ignored": {
+     "version": "3.33",
+     "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "candidate": {
+     "version": "3.33",
+     "tag": "v3.33",
+     "prerelease": false,
+     "asset": {
+      "name": "MeshCrowd-Client-Portable-3-33.zip",
+      "url": "https://github.com/o/r/releases/download/v3.33/MeshCrowd-Client-Portable-3-33.zip",
+      "size": 100,
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "pageUrl": "https://github.com/o/r/releases/tag/v3.33"
+    },
+    "manual": false
+   },
+   "expect": {
+    "action": "none"
+   }
+  },
+  {
+   "name": "manual check ignores the ignore",
+   "input": {
+    "installedVersion": "3.32",
+    "installedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ignored": {
+     "version": "3.33",
+     "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "candidate": {
+     "version": "3.33",
+     "tag": "v3.33",
+     "prerelease": false,
+     "asset": {
+      "name": "MeshCrowd-Client-Portable-3-33.zip",
+      "url": "https://github.com/o/r/releases/download/v3.33/MeshCrowd-Client-Portable-3-33.zip",
+      "size": 100,
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "pageUrl": "https://github.com/o/r/releases/tag/v3.33"
+    },
+    "manual": true
+   },
+   "expect": {
+    "action": "prompt"
+   }
+  },
+  {
+   "name": "ignored then new hash prompts again",
+   "input": {
+    "installedVersion": "3.32",
+    "installedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ignored": {
+     "version": "3.33",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "candidate": {
+     "version": "3.33",
+     "tag": "v3.33",
+     "prerelease": false,
+     "asset": {
+      "name": "MeshCrowd-Client-Portable-3-33.zip",
+      "url": "https://github.com/o/r/releases/download/v3.33/MeshCrowd-Client-Portable-3-33.zip",
+      "size": 100,
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "pageUrl": "https://github.com/o/r/releases/tag/v3.33"
+    },
+    "manual": false
+   },
+   "expect": {
+    "action": "prompt"
+   }
+  },
+  {
+   "name": "ignored then newer version prompts again",
+   "input": {
+    "installedVersion": "3.32",
+    "installedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ignored": {
+     "version": "3.33",
+     "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "candidate": {
+     "version": "3.34",
+     "tag": "v3.34",
+     "prerelease": false,
+     "asset": {
+      "name": "MeshCrowd-Client-Portable-3-33.zip",
+      "url": "https://github.com/o/r/releases/download/v3.34/MeshCrowd-Client-Portable-3-33.zip",
+      "size": 100,
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "pageUrl": "https://github.com/o/r/releases/tag/v3.34"
+    },
+    "manual": false
+   },
+   "expect": {
+    "action": "prompt"
+   }
+  },
+  {
+   "name": "newer candidate without digest still prompts",
+   "input": {
+    "installedVersion": "3.32",
+    "installedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ignored": null,
+    "candidate": {
+     "version": "3.33",
+     "tag": "v3.33",
+     "prerelease": false,
+     "asset": {
+      "name": "MeshCrowd-Client-Portable-3-33.zip",
+      "url": "https://github.com/o/r/releases/download/v3.33/MeshCrowd-Client-Portable-3-33.zip",
+      "size": 100,
+      "sha256": null
+     },
+     "pageUrl": "https://github.com/o/r/releases/tag/v3.33"
+    },
+    "manual": false
+   },
+   "expect": {
+    "action": "prompt"
+   }
+  },
+  {
+   "name": "equal version different hash but older asset date is skipped",
+   "input": {
+    "installedVersion": "3.32",
+    "installedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ignored": null,
+    "candidate": {
+     "version": "3.32",
+     "tag": "v3.32",
+     "prerelease": false,
+     "asset": {
+      "name": "MeshCrowd-Client-Portable-3-33.zip",
+      "url": "https://github.com/o/r/releases/download/v3.32/MeshCrowd-Client-Portable-3-33.zip",
+      "size": 100,
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "pageUrl": "https://github.com/o/r/releases/tag/v3.32",
+     "updatedAt": "2026-12-08T10:00:00Z"
+    },
+    "manual": false,
+    "installedUpdatedAt": "2026-12-09T10:00:00Z"
+   },
+   "expect": {
+    "action": "none"
+   }
+  },
+  {
+   "name": "equal version different hash with newer asset date prompts",
+   "input": {
+    "installedVersion": "3.32",
+    "installedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ignored": null,
+    "candidate": {
+     "version": "3.32",
+     "tag": "v3.32",
+     "prerelease": false,
+     "asset": {
+      "name": "MeshCrowd-Client-Portable-3-33.zip",
+      "url": "https://github.com/o/r/releases/download/v3.32/MeshCrowd-Client-Portable-3-33.zip",
+      "size": 100,
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "pageUrl": "https://github.com/o/r/releases/tag/v3.32",
+     "updatedAt": "2026-12-09T10:00:01Z"
+    },
+    "manual": false,
+    "installedUpdatedAt": "2026-12-09T10:00:00Z"
+   },
+   "expect": {
+    "action": "prompt"
+   }
+  }
+ ]
+}

@@ -1,4 +1,5 @@
 import { bus } from '../bus.js';
+import { renderUpdatesSection } from '../updatesUi.mjs';
 import { api } from '../api.js';
 import { state } from '../state.js';
 import { clearCachedIdentity, getVerifiedSeed, cacheSeed, seedMatchesAccount } from '../e2ee/identity.js';
@@ -687,6 +688,7 @@ export function openUserSettings(initialTab = 'account') {
         <button class="btn btn-secondary" id="f-clear-cache">${t('userSettings.clearCacheButton')}</button>
         <div class="hint">${t('userSettings.clearCacheHint')}</div>
       </div>
+      <div id="updates-section" style="margin-top:16px"></div>
       <div class="divider"></div>
       <h2>${t('userSettings.trayIconHeading')}</h2>
       <p class="hint" style="margin:-8px 0 16px">${t('userSettings.trayIconHint')}</p>
@@ -720,6 +722,10 @@ export function openUserSettings(initialTab = 'account') {
         <span>${t('userSettings.trayPulseCheckbox')}</span>
       </label>`;
 
+    const dc = window.dismeshClient;
+    if (dc.getUpdates) {
+      renderUpdatesSection(inner.querySelector('#updates-section'), { get: dc.getUpdates, set: dc.setUpdates, check: dc.checkUpdates, apply: dc.applyUpdate }, t, escapeHtml).catch(() => {});
+    }
     inner.querySelector('#f-clear-cache').addEventListener('click', async (e) => {
       e.target.disabled = true;
       const res = await window.dismeshClient.clearCache();

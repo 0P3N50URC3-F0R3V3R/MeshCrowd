@@ -3,6 +3,16 @@
     <string name="channel_messages">Messages</string>
     <string name="channel_service">Background message checker</string>
     <string name="channel_downloads">Downloads</string>
+    <string name="update_title">MeshCrowd %1$s is available</string>
+    <string name="update_notif_text">Tap to update, or ignore it.</string>
+    <string name="update_message">Download the update and install it? Android will ask you to confirm the installation.</string>
+    <string name="update_yes">Update</string>
+    <string name="update_no">Not now</string>
+    <string name="update_ignore">Ignore this version</string>
+    <string name="update_downloading">Downloading the update…</string>
+    <string name="update_failed">The update could not be downloaded or verified. Nothing was changed.</string>
+    <string name="update_error">Could not check for updates right now.</string>
+    <string name="update_current">You are up to date (%1$s).</string>
     <string name="channel_call">Voice calls</string>
     <string name="connection_title">MeshCrowd is connected</string>
     <string name="connection_text">Stays connected in the background so messages arrive instantly.</string>

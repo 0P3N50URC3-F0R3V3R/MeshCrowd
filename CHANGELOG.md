@@ -3,6 +3,12 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-09
+#### Added: updater
+- Opt-in update check for every program, against GitHub releases (pre-releases included), every 2-3 hours, silent when GitHub is unreachable. A prompt asks Update / Not now / Ignore this version; nothing is ever installed without asking. A Check for updates button and an on/off switch are in every client's settings (desktop: app settings; phone: You, Android settings; server: Launcher settings).
+- Desktop clients: Update downloads the package, verifies its SHA-256, closes the client, swaps the files with the new `updater.exe` (data is never touched, automatic rollback on failure) and restarts. The server does the same from the Launcher with `update-server.exe`. The prompt never freezes the client, the Launcher or the running server, and waits while you are in a call.
+- Android: downloads and verifies the APK, then opens Android's installer. Linux/macOS: not supported yet.
+- Same version number but a rebuilt asset (nightly) is detected by its SHA-256, and is only offered when GitHub's asset timestamp is newer than the installed one (no downgrade to an older asset that is restored under the same version). Single source of truth for the version is the new `VERSION` file.
+- Needs the new client, Launcher and APK (and `updater.exe` / `update-server.exe` in the release zips).
 #### Fixed
 - Phone: a message that arrived while the app was in the background could stay missing until the app was closed and reopened. A request stalled in the background no longer blocks the chat from receiving anything after it, and reads that stall are given up after 30 seconds. Needs the web deploy.
 - Phone: an open chat quietly asks the server again by itself when a step stalls for 20 seconds, and once a minute while the app is visible, without moving your scroll position. Needs the web deploy.

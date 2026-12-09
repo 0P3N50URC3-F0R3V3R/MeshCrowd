@@ -218,6 +218,7 @@ public static class Fields
         Bool("startWithWindows", LApp, "Start with Windows", false, "Add Launcher.exe to the current user's startup list.", "Writes HKCU\\...\\Run. Removed again when you turn this off.", false),
         Int("logBufferLines", LApp, "Console buffer (lines)", 5000, 500, 50000, "Lines kept in memory for the Console.", "Higher uses more memory. The full logs always stay on disk.", false),
         Int("statsIntervalSeconds", LApp, "Statistics refresh (s)", 10, 3, 600, "How often the Dashboard asks the server for numbers.", "Only while the window is visible and the server runs.", false),
+        Bool("updateChecks", LApp, "Check for updates automatically", true, "Look for a newer MeshCrowd server on GitHub every 2-3 hours.", "Never installs anything without your confirmation. The check is silent when GitHub cannot be reached. The Check for updates button on this page always works.", false),
         Bool("confirmDangerous", LApp, "Confirm dangerous commands", true, "Ask before purge, delete, ban, restore and stop.", "Extra confirmation in the Commands tab. Server-side prompts still apply.", false),
 
         new FieldDef { Key = "nodePath", Group = LPaths, Label = "Node.js executable", Type = FType.File, Default = N(""), Short = "Empty = runtime\\node.exe, then node on PATH.", Help = "The bundled runtime\\node.exe is preferred. Set a path to use another Node.js 22.5 or newer." },

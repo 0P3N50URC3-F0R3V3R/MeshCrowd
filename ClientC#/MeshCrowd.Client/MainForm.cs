@@ -18,6 +18,8 @@ public sealed class MainForm : Form
 
     private readonly AppConfig _cfg;
     private readonly string _dataDir;
+    public string DataDir => _dataDir;
+    private UpdateGlue? _updates;
     private readonly bool _dev;
     private readonly WebView2 _web = new();
     private readonly System.Windows.Forms.Timer _connectTimer = new() { Interval = ConnectTimeoutMs };
@@ -202,6 +204,8 @@ public sealed class MainForm : Form
             PostEvent("dismesh:navigate-to", n);
         }, FlashWindowIcon);
         _downloads = new DownloadManager(_cfg, PostEvent, () => Handle);
+        _updates = new UpdateGlue(this, _cfg);
+        _updates.Start();
 
         var options = new CoreWebView2EnvironmentOptions();
         if (_dev)
@@ -603,6 +607,7 @@ public sealed class MainForm : Form
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
+        _updates?.Dispose();
         _tray?.Dispose();
         _tray = null;
         base.OnFormClosed(e);
@@ -678,6 +683,11 @@ public sealed class MainForm : Form
         JsonNode? arg = msg["arg"];
         string type = msg["type"]?.GetValue<string>() ?? "";
 
+        if (type == "invoke" && channel == "dismesh:updates-check")
+        {
+            _ = ReplyAsync(msg["id"]?.DeepClone(), _updates?.CheckAsync() ?? Task.FromResult<JsonNode?>(new JsonObject { ["status"] = "error" }));
+            return;
+        }
         if (type == "invoke")
         {
             JsonNode? result;
@@ -686,6 +696,13 @@ public sealed class MainForm : Form
             _web.CoreWebView2.PostWebMessageAsJson(reply.ToJsonString());
         }
         else if (type == "send") Send(channel, arg);
+    }
+
+    private async Task ReplyAsync(JsonNode? id, Task<JsonNode?> work)
+    {
+        JsonNode? value;
+        try { value = await work; } catch { value = new JsonObject { ["status"] = "error" }; }
+        BeginInvoke(() => _web.CoreWebView2?.PostWebMessageAsJson(new JsonObject { ["type"] = "result", ["id"] = id, ["value"] = value }.ToJsonString()));
     }
 
     private void Send(string channel, JsonNode? arg)
@@ -709,6 +726,9 @@ public sealed class MainForm : Form
                 break;
             case "dismesh:set-tray-labels":
                 if (arg is JsonObject labels) _tray?.SetLabels(labels);
+                break;
+            case "dismesh:set-call-active":
+                _updates?.SetCallActive(arg is JsonValue ca && ca.TryGetValue<bool>(out var on) && on);
                 break;
             case "dismesh:set-connection-lost":
                 _tray?.SetConnectionLost(arg is JsonValue lv && lv.TryGetValue<bool>(out var lost) && lost);
@@ -763,6 +783,9 @@ public sealed class MainForm : Form
             case "dismesh:switch-server": return SwitchServer(arg is JsonValue sw && sw.TryGetValue<string>(out var swUrl) ? swUrl : null);
             case "dismesh:get-network-interfaces": return NetworkInterfaces();
             case "dismesh:clear-cache": _ = ClearCacheAsync(); return new JsonObject { ["ok"] = true };
+            case "dismesh:updates-get": return _updates?.Get() ?? new JsonObject { ["supported"] = false };
+            case "dismesh:updates-set": return _updates?.Set(arg as JsonObject) ?? new JsonObject { ["ok"] = false };
+            case "dismesh:updates-apply": return _updates?.Apply() ?? new JsonObject { ["ok"] = false };
             case "dismesh:get-app-settings": return AppSettingsView();
             case "dismesh:set-app-settings": return SetAppSettings(arg as JsonObject);
             case "dismesh:select-download-dir": return _downloads!.SelectDownloadDir(this);

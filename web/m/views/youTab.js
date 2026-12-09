@@ -131,7 +131,9 @@ export function mountYouTab(host) {
           <small style="display:block;color:var(--text-muted)">${t('m.pushHint')}</small>
           <small id="a-push-status" style="display:block;margin:4px 0">${s.pushEnabled ? (s.pushRegistered ? t('m.pushOn') : t('m.pushWaiting')) : t('m.pushOff')}</small>
           <button class="btn btn-secondary btn-block" id="a-push">${s.pushEnabled ? t('m.pushDisable') : t('m.pushEnable')}</button></div>` : ''}
-        <button class="btn btn-secondary btn-block" id="a-battery">${t('m.batterySettings')}</button>
+        ${bridge.hasUpdateSupport ? `<label class="m-check"><input type="checkbox" id="a-upd" ${bridge.getUpdates().enabled ? 'checked' : ''}> ${t('updates.autoCheck')}</label>
+        <button class="btn btn-secondary btn-block" id="a-upd-check">${t('updates.checkNow')}</button>` : ''}
+        <button class="btn btn-secondary btn-block" id="a-battery" style="margin-top:8px">${t('m.batterySettings')}</button>
         <button class="btn btn-secondary btn-block" id="a-server" style="margin-top:8px">${t('m.serverAddress')}${s.serverUrl ? ` (${escapeHtml(s.serverUrl)})` : ''}</button>
         <button class="btn btn-primary btn-block" id="a-save" style="margin-top:8px">${t('m.save')}</button>`,
       onMount: (body, close) => {
@@ -145,6 +147,8 @@ export function mountYouTab(host) {
           else bridge.pushDisable();
           close();
         }));
+        body.querySelector('#a-upd')?.addEventListener('change', (e) => bridge.setUpdateChecks(e.target.checked));
+        body.querySelector('#a-upd-check')?.addEventListener('click', () => { close(); bridge.checkUpdates(); });
         body.querySelector('#a-battery').addEventListener('click', () => bridge.openBatterySettings());
         body.querySelector('#a-server').addEventListener('click', () => bridge.changeServer());
         body.querySelector('#a-save').addEventListener('click', () => {

@@ -3,6 +3,12 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-09
+#### Új: frissítő
+- Minden programban opcionális frissítésellenőrzés a GitHub kiadások ellen (előzetes kiadásokkal együtt), 2-3 óránként, csendben kihagyva, ha a GitHub nem érhető el. Egy kérdés: Frissítés / Most nem / Ezt a verziót kihagyom; kérdezés nélkül semmi sem települ. Minden kliens beállításaiban van Frissítések keresése gomb és be/ki kapcsoló (asztal: alkalmazásbeállítások; telefon: Te, Android beállítások; szerver: Launcher beállítások).
+- Asztali kliensek: a Frissítés letölti a csomagot, ellenőrzi az SHA-256-ot, bezárja a klienst, az új `updater.exe`-vel cseréli a fájlokat (az adatok érintetlenek, hiba esetén automatikus visszaállítás) és újraindít. A szerver ugyanezt a Launcherből végzi az `update-server.exe`-vel. A kérdés nem fagyasztja le a klienst, a Launchert és a futó szervert, hívás közben pedig vár.
+- Android: letölti és ellenőrzi az APK-t, majd megnyitja az Android telepítőjét. Linux/macOS: még nincs támogatva.
+- Azonos verziószámú, de újraépített csomag (nightly) az SHA-256-ról ismerhető fel, és csak akkor ajánlja fel, ha a GitHub csomag-időbélyege újabb a telepítettnél (nincs visszalépés egy azonos verzió alatt visszaállított régebbi csomagra). A verzió egyetlen forrása az új `VERSION` fájl.
+- Az új kliens, Launcher és APK kell hozzá (és `updater.exe` / `update-server.exe` a kiadási zipekben).
 #### Javítva
 - Telefon: a háttérben érkezett üzenet hiányozhatott, amíg az alkalmazást be nem zártad és újra nem nyitottad. A háttérben elakadt kérés már nem blokkolja a csevegést, a 30 másodpercnél tovább akadó lekérések pedig feladásra kerülnek. Webes telepítés szükséges.
 - Telefon: a nyitott csevegés magától, csendben újra lekérdezi a szervert, ha egy lépés 20 másodpercig elakad, illetve percenként, amíg az alkalmazás látható, a görgetési pozíció mozgatása nélkül. Webes telepítés szükséges.

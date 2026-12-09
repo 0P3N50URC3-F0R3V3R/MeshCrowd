@@ -10,7 +10,7 @@
     <RootNamespace>MeshCrowd.Client</RootNamespace>
     <ApplicationIcon>..\..\electron\icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.9.0</Version>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\VERSION').Trim()).0</Version>
     <InvariantGlobalization>false</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -24,6 +24,10 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Updater\Shared\*.cs" Link="Updates\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

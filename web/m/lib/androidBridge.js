@@ -7,6 +7,11 @@ export function androidBridge() {
     setPollMinutes(n) { b.setPollMinutes(Math.max(1, Math.round(n))); },
     setFastMode(on) { b.setFastMode(!!on); },
     changeServer() { b.changeServer(); },
+    // Update checks (older APKs lack these).
+    hasUpdateSupport: typeof b.getUpdates === 'function',
+    getUpdates() { try { return JSON.parse(b.getUpdates()); } catch { return { enabled: false }; } },
+    setUpdateChecks(on) { if (typeof b.setUpdateChecks === 'function') b.setUpdateChecks(!!on); },
+    checkUpdates() { if (typeof b.checkUpdates === 'function') b.checkUpdates(); },
     openBatterySettings() { b.openBatterySettings(); },
     // Voice/video: keeps the process alive and routes call audio. Older APKs lack these, so guard each.
     setInCall(on) { if (typeof b.setInCall === 'function') b.setInCall(!!on); },

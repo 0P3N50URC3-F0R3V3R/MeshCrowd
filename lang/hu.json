@@ -103,6 +103,19 @@
     "keepOriginal": "Eredeti megtartása (animált)",
     "gifNote": "A kivágás az animált GIF-et állóképpé alakítja."
   },
+  "updates": {
+    "heading": "Frissítések",
+    "currentVersion": "Verzió: {version}",
+    "lastCheck": "utolsó ellenőrzés: {when}",
+    "never": "még nem volt",
+    "autoCheck": "Frissítések automatikus keresése",
+    "checkNow": "Frissítések keresése",
+    "checking": "Keresés...",
+    "upToDate": "A legfrissebb verziót használod.",
+    "available": "Elérhető a(z) {version} verzió.",
+    "checkFailed": "Most nem sikerült frissítést keresni.",
+    "install": "Frissítés most"
+  },
   "userSettings": {
     "devicesTab": "Eszközök",
     "devicesHint": "A fiókodba jelenleg bejelentkezett böngészők és alkalmazások. Jelentkeztesd ki azokat, amelyeket nem ismersz fel.",

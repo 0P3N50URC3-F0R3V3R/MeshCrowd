@@ -293,6 +293,10 @@ class MainActivity : AppCompatActivity() {
         NotificationPoller.appVisible = true
         NotificationHelper.cancelMessages(this)
         if (settings.configured) PushControl.syncGoogle(this)
+        UpdateManager.schedule(this)
+        if (settings.updateChecks && System.currentTimeMillis() - settings.updateLastCheck > 2 * 3_600_000L) {
+            Thread { UpdateManager.check(this, false); runOnUiThread { if (!inCall) UpdateManager.showPrompt(this) } }.start()
+        } else if (!inCall) UpdateManager.showPrompt(this)
         // The connection notification stays up while the app is open as well as in the background.
         if (settings.configured && settings.keepConnection) PollControl.start(this, ConnectionService::class.java)
     }
@@ -313,6 +317,8 @@ class MainActivity : AppCompatActivity() {
         if (on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
+
+    fun isInCall() = inCall
 
     fun setInCall(on: Boolean) {
         if (on == inCall) return

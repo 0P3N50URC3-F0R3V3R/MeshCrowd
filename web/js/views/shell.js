@@ -102,6 +102,9 @@ export async function mountShell(root) {
     window.dismeshClient?.setConnectionLost?.(!connected);
   });
 
+  // The desktop client holds its update prompt while a call is running.
+  bus.on('state:voice', () => window.dismeshClient?.setCallActive?.(!!(state.voice.channelId || state.voice.dmId)));
+
   let currentChat = null;
   let currentSidebar = null;
   let currentMembers = null;

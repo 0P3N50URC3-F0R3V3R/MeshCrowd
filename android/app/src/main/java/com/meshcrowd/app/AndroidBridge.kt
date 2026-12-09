@@ -29,6 +29,30 @@ class AndroidBridge(private val activity: MainActivity) {
         .toString()
 
     @JavascriptInterface
+    fun getUpdates(): String = JSONObject().put("enabled", settings.updateChecks).put("version", BuildConfig.VERSION_NAME).toString()
+
+    @JavascriptInterface
+    fun setUpdateChecks(on: Boolean) {
+        settings.updateChecks = on
+        UpdateManager.schedule(activity)
+    }
+
+    // Manual check: result shown natively (toast or the Update prompt); a manual check ignores "ignore this version".
+    @JavascriptInterface
+    fun checkUpdates() {
+        Thread {
+            val r = UpdateManager.check(activity, true)
+            activity.runOnUiThread {
+                when (r.status) {
+                    "available" -> if (!activity.isInCall()) UpdateManager.showPrompt(activity)
+                    "error" -> android.widget.Toast.makeText(activity, R.string.update_error, android.widget.Toast.LENGTH_LONG).show()
+                    else -> android.widget.Toast.makeText(activity, activity.getString(R.string.update_current, BuildConfig.VERSION_NAME), android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
+    }
+
+    @JavascriptInterface
     fun setServerName(name: String) {
         settings.serverName = name.trim().take(80).ifEmpty { null }
     }

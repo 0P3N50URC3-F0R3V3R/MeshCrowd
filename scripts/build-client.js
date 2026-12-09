@@ -9,6 +9,7 @@
 // Run from the project root: `npm run build:client`
 
 const fs = require('node:fs');
+const { readVersion } = require('./version');
 const { rcedit } = require('rcedit');
 const path = require('node:path');
 
@@ -57,17 +58,21 @@ async function main() {
   console.log('[build-client] copying the client code...');
   const appDir = path.join(OUT, 'resources', 'app');
   copyDir(path.join(ROOT, 'electron'), appDir);
-  const rootPkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   fs.writeFileSync(path.join(appDir, 'package.json'), JSON.stringify({
     name: 'meshcrowd-client',
     productName: 'MeshCrowd',
-    version: rootPkg.version,
+    version: readVersion(),
     description: 'MeshCrowd desktop client',
     main: 'main.js',
   }, null, 2));
 
+  fs.writeFileSync(path.join(appDir, 'version.txt'), readVersion());
+  const updaterExe = path.join(ROOT, 'updater.exe');
+  if (fs.existsSync(updaterExe)) fs.copyFileSync(updaterExe, path.join(OUT, 'updater.exe'));
+  else console.warn('[build-client] updater.exe not found - run Updater/build.bat first; this client cannot self-update');
+
   console.log('[build-client] stamping icon and version info...');
-  const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+  const version = readVersion();
   await rcedit(exe, {
     icon: path.join(ROOT, 'electron', 'icon.ico'),
     'file-version': version,

@@ -6,7 +6,7 @@ public sealed class SettingsPage : Page
     private readonly DList _groups = new() { Dock = DockStyle.Fill };
     private readonly Panel _bar = new() { Dock = DockStyle.Top, Height = 58 };
     private readonly DLabel _status = new() { Wrap = false, ForeColor = Theme.Muted, Align = ContentAlignment.MiddleLeft };
-    private readonly DButton _save, _discard;
+    private readonly DButton _save, _discard, _upd;
 
     public SettingsPage()
     {
@@ -28,12 +28,15 @@ public sealed class SettingsPage : Page
 
         _save = Ui.Button("Save", BtnKind.Success, G.Save, Save, "Save launcher settings", "Applies immediately; no server restart is involved.");
         _discard = Ui.Button("Discard", BtnKind.Secondary, G.Undo, () => { _form.Reload(); Update2(); }, "Throw away unsaved edits");
-        _bar.Controls.AddRange([_status, _discard, _save]);
+        _upd = Ui.Button("Check for updates", BtnKind.Secondary, G.Refresh, CheckUpdates, "Check GitHub for a newer server", "Looks at the latest MeshCrowd releases, pre-releases included. Nothing is installed without your confirmation.");
+        _upd.Enabled = UpdateGlue.Version != null;
+        _bar.Controls.AddRange([_status, _upd, _discard, _save]);
         _bar.Resize += (_, _) =>
         {
             _save.Location = new Point(_bar.Width - 24 - _save.Width, 13);
             _discard.Location = new Point(_save.Left - 8 - _discard.Width, 13);
-            _status.SetBounds(24, 0, Math.Max(100, _discard.Left - 32), _bar.Height);
+            _upd.Location = new Point(_discard.Left - 8 - _upd.Width, 13);
+            _status.SetBounds(24, 0, Math.Max(100, _upd.Left - 32), _bar.Height);
         };
         _bar.Paint += (_, e) => { using var p = new Pen(Theme.Divider); e.Graphics.DrawLine(p, 0, _bar.Height - 1, _bar.Width, _bar.Height - 1); };
         var body = new Panel { Dock = DockStyle.Fill };
@@ -68,6 +71,19 @@ public sealed class SettingsPage : Page
         Update2();
         _groups.Invalidate();
         if (dataDir) Dlg.Info(this, "Restart the launcher", "The data folder changes after you restart Launcher.exe.");
+    }
+
+    private async void CheckUpdates()
+    {
+        _upd.Enabled = false;
+        try
+        {
+            var (status, candidate) = await UpdateGlue.CheckNowAsync();
+            if (status == "available" && candidate != null) UpdateGlue.ShowPrompt(candidate);
+            else if (status == "up-to-date") Dlg.Info(this, "Updates", $"You are up to date (server {UpdateGlue.Version}).");
+            else Dlg.Info(this, "Updates", "Could not check for updates right now. Try again later.");
+        }
+        finally { _upd.Enabled = true; }
     }
 
     public override void OnShown() { Update2(); }
