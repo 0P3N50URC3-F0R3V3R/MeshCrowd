@@ -82,10 +82,6 @@ The server needs the file `server/lib/team/fcm.js` (part of the source) and the 
 
 If you had the published app installed, uninstall it, or you get every notification twice.
 
-### Optional: updates from your own Gitea
-
-By default your build checks the public GitHub releases for updates, which would never match your own APK. To have it check your own Gitea instead, add three one-line files next to `google-services.json` in `android/team/` (all git-ignored): `update-api.txt` (for example `https://git.example.com/api/v1`), `update-repo.txt` (`owner/repo`) and `update-token.txt`. If your Gitea requires sign-in to view, create a dedicated user with read access only and give the app a token with only the `read:repository` scope. Publish each build as a release containing `MeshCrowd-<version>-private.apk` and a `MeshCrowd-<version>-private.apk.sha256` file (the output of `sha256sum`). The token is built into the APK, so do not hand that APK to anyone you do not trust.
-
 ## How it behaves
 
 | Setting | Wake-up | Permanent notification |

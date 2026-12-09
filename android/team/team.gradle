@@ -12,7 +12,7 @@ if (matches.size() != 1) {
 def client = matches[0]
 def serverFile = rootProject.file('team/default-server.txt')
 def defaultServer = serverFile.exists() ? serverFile.getText('UTF-8').trim() : ''
-// Optional: check your own Gitea for updates instead of the public GitHub releases. Files are one line each and stay out of version control.
+// Optional update source override: one-line, git-ignored files.
 def optional = { name -> def f = rootProject.file("team/${name}"); f.exists() ? f.getText('UTF-8').trim() : '' }
 def updateApi = optional('update-api.txt')
 def updateRepo = optional('update-repo.txt')
