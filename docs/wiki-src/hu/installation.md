@@ -153,6 +153,8 @@ Ne másold egyedül a `data/dismesh.db` fájlt, miközben a szerver fut, mert a 
 
 **Frissítés SFU hangmotoros verzióra.** A szokásos programfájlokon (`server/`, `web/`, `lang/`, `scripts/`, `package.json`, `package-lock.json`) túl másold át a **teljes `node_modules/` mappát** is: már tartalmazza a `mediasoup`-ot (a natív workerével) és a függőségeit, amelyekre a szervernek indításkor szüksége van. A `runtime/` (PHP, ffmpeg) ebben a kiadásban nem változik. A szerver a korábbiak szerint indul, a `voice.mode` értéke `mesh`; az SFU használatához kövesd az [SFU hangmotor](configuration.html#sfu-hangmotor) leírását: nyisd meg a médiaportokat, add meg a nyilvános címet, és válts módot az Adminpanel, Hívások alatt. `node_modules/` másolása helyett csak akkor futtass `npm install`-t, ha a szerver más operációs rendszeren fut, mint amelyen a mappa készült (ilyenkor Linuxon vagy macOS-en az `npm run fetch:mediasoup` is kell).
 
+**Frissítés a Launcherből.** A `Launcher.exe` el tudja végezni helyetted az 1-4. lépést: lásd [A Launcher](administration.html#a-launcher). Mellette kell lennie az `update-server.exe`-nek, amit a hordozható szervercsomag tartalmaz.
+
 A webes klienst és a telefonos felületet a szerver szolgálja ki, így a szerver frissítése mindenhol frissíti őket. Az asztali és az Android-alkalmazásnak csak akkor kell új kiadás, ha a saját natív kódjuk változik.
 
 ## A hordozható csomag saját építése

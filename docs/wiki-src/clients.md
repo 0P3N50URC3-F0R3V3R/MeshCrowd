@@ -48,6 +48,12 @@ An alternative to the Electron app: a single `MeshCrowd.exe` built on the system
 
 Machines that already have the WebView2 runtime (any current Windows 10 or 11) use it. A build that embeds the runtime is about 250 MB and unpacks it once into `data/webview2-runtime` on machines without it.
 
+## Updates
+
+The desktop apps (Electron and C#) can check for a newer release on GitHub, pre-releases included. The check runs about a minute after start and then every two to three hours; if GitHub cannot be reached it is skipped silently. Nothing is ever installed without asking: a prompt offers **Update**, **Not now** or **Ignore this version**, and it does not freeze the app (it waits while you are in a call). Turn the automatic check off, or check by hand, with **Check for updates** in the app settings (User Settings, App, in both).
+
+**Update** downloads the package, verifies its SHA-256 against the one GitHub publishes, closes the app, swaps the files with the separate `updater.exe` that sits next to it, and starts the app again. Your `data` folder is never touched, and if anything fails the old files are restored. The same version number with a different SHA-256 (a rebuilt nightly) is offered too, but only when GitHub's asset is newer than the one you installed. Without `updater.exe` beside the app (for example a bare single exe), **Update** opens the release page instead. `updater.exe` itself is not updated automatically yet. Linux and macOS builds are not supported by the updater.
+
 ## Phone interface
 
 The server serves a phone-first interface at `/m/`, used by Android browsers and by the Android app. It has four tabs (Servers, Messages, Notifications, You), long-press menus, bottom sheets, voice messages, polls, scheduling by holding the send button, slash command chips and calls. See the [Android app](android.html) guide for installation and notifications.

@@ -137,6 +137,7 @@ A `Launcher.exe` egy opcionális Windows-vezérlőpult, amely az indítószkript
 - **Beállításszerkesztőt** minden `config.json` beállításhoz, leírással, tartománnyal, alapértékkel és újraindítás-jelzéssel, mentés előtti különbségnézettel és automatikus konfigurációs mentésekkel. Az újraindítást igénylő beállítások ezt jelzik.
 - A szerver felügyelt **indítását, leállítását és újraindítását**, élő **konzolt**, **naplókat** és összeomlás-jelentéseket.
 - Ugyanazokat a konzolparancsokat, mint az [admin konzol](#az-admin-konzol), és egy ellenőrzést gyakori hibákra.
+- **Frissítésellenőrzés.** Két-három óránként (kikapcsolható: Beállítások, Alkalmazás) megnézi a GitHubon, van-e újabb szervercsomag, az előzetes kiadásokat is beleértve, és megkérdezi: **Frissítés**, **Most nem** vagy **Ezt a verziót kihagyom**. A felugró ablak nem zavarja a futó szervert. A **Frissítés** a szerver futása közben letölti és ellenőrzi a csomagot (SHA-256), majd leállítja a szervert, az `update-server.exe`-vel cseréli a fájlokat (a `data/` soha, hiba esetén automatikus visszaállítás), és újraindítja a Launchert és a szervert. A Beállítások oldal **Frissítések keresése** gombja mindig működik. Az a Launcher, amelyet `--root` másik mappára mutatva indítottak, soha nem frissíti magát. Ha nincs mellette `update-server.exe`, a **Frissítés** csak a kiadási oldalt nyitja meg.
 
 ## Frissítés
 

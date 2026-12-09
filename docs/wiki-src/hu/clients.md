@@ -48,6 +48,12 @@ Az Electron-alkalmazás alternatívája: egyetlen `MeshCrowd.exe`, amely a bundl
 
 Ahol már megvan a WebView2 futtatókörnyezet (bármely friss Windows 10 vagy 11), ott azt használja. A futtatókörnyezetet beágyazó változat nagyjából 250 MB, és ott, ahol nincs, egyszer kicsomagolja a `data/webview2-runtime` mappába.
 
+## Frissítések
+
+Az asztali alkalmazások (Electron és C#) a GitHubon keresnek újabb kiadást, az előzetes kiadásokat is beleértve. Az ellenőrzés indítás után kb. egy perccel fut, majd két-három óránként; ha a GitHub nem érhető el, csendben kimarad. Kérdezés nélkül semmi sem települ: a felugró ablak **Frissítés**, **Most nem** és **Ezt a verziót kihagyom** közül kínál, és nem fagyasztja le az alkalmazást (hívás közben vár). Az automatikus ellenőrzést kikapcsolhatod, vagy kézzel is kereshetsz a **Frissítések keresése** gombbal az alkalmazás beállításaiban (mindkettőben: Felhasználói beállítások, Alkalmazás).
+
+A **Frissítés** letölti a csomagot, ellenőrzi az SHA-256-ját a GitHub által közzétettel szemben, bezárja az alkalmazást, a mellette lévő külön `updater.exe`-vel cseréli a fájlokat, majd újraindítja. A `data` mappához soha nem nyúl, hiba esetén a régi fájlok visszakerülnek. Az azonos verziószám más SHA-256-tal (újraépített nightly) szintén felajánlásra kerül, de csak ha a GitHub csomagja újabb a telepítettnél. Ha nincs `updater.exe` az alkalmazás mellett (pl. csak egyetlen exe), a **Frissítés** a kiadási oldalt nyitja meg. Maga az `updater.exe` még nem frissül automatikusan. Linuxon és macOS-en a frissítő nem támogatott.
+
 ## Telefonos felület
 
 A szerver telefonra tervezett felületet szolgál ki a `/m/` címen, amelyet az Android-böngészők és az Android-alkalmazás használ. Négy füle van (Szerverek, Üzenetek, Értesítések, Te), hosszú nyomásos menüi, alsó lapjai, hangüzenetei, szavazásai, időzítése a küldés gomb lenyomva tartásával, perjeles parancs chipjei és hívásai. Telepítésről és értesítésekről az [Android-alkalmazás](android.html) útmutatóban olvashatsz.

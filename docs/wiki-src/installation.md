@@ -153,6 +153,8 @@ Do not copy `data/dismesh.db` alone while the server runs, because uploads and t
 
 **Updating to a version with the SFU voice engine.** Besides the usual program files (`server/`, `web/`, `lang/`, `scripts/`, `package.json`, `package-lock.json`), copy the **whole `node_modules/` folder**: it now contains `mediasoup` (with its native worker) and its dependencies, which the server needs at start. `runtime/` (PHP, ffmpeg) is unchanged by this release. The server starts as before with `voice.mode` on `mesh`; to use the SFU, follow [SFU voice engine](configuration.html#sfu-voice-engine): open the media ports, set the public address and switch the mode in Admin Panel, Calls. Run `npm install` instead of copying `node_modules/` only if the server is on a different operating system than the one the folder was built on (then also run `npm run fetch:mediasoup` on Linux or macOS).
 
+**Updating from the Launcher.** `Launcher.exe` can do steps 1 to 4 for you: see [The Launcher](administration.html#the-launcher). It needs `update-server.exe` next to it, which the portable server package includes.
+
 The web client and the phone interface are served by the server, so updating the server updates them everywhere. Desktop and Android apps only need a new release when their own native code changes.
 
 ## Building the portable bundle yourself

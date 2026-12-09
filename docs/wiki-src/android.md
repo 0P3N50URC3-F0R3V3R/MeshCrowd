@@ -99,6 +99,10 @@ Addresses on private networks are refused by default because users supply them. 
 
 The periodic check keeps running as a safety net, so set it to a long interval when you use UnifiedPush.
 
+## Updates
+
+The app can check GitHub for a newer release every two to three hours (and when you open it, if the last check is older). It is on by default; turn it off, or check by hand, under You, Android settings. A new version is offered with **Update**, **Not now** or **Ignore this version**; nothing happens without your answer, and the prompt waits while you are in a call. **Update** downloads the APK, checks its SHA-256 and hands it to Android's installer, where you confirm. The first time, Android asks you to allow installing from MeshCrowd. The private (Google push) build is not part of the public check.
+
 ## Building the APK yourself
 
 You need JDK 17 and the Android SDK (platform 35 and build-tools 35). Set `sdk.dir` in `android/local.properties`, then:

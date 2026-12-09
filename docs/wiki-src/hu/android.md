@@ -99,6 +99,10 @@ A magánhálózati címeket alapból elutasítja a szerver, mert azokat a felhas
 
 Az időszakos ellenőrzés biztonsági hálóként tovább fut, ezért UnifiedPush használatakor állítsd hosszú időközre.
 
+## Frissítések
+
+Az alkalmazás kétháromóránként (és megnyitáskor, ha az utolsó ellenőrzés régebbi) megnézi a GitHubon, van-e újabb kiadás. Alapból be van kapcsolva; kikapcsolhatod, vagy kézzel is kereshetsz: Te, Android beállítások. Az új verziót **Frissítés**, **Most nem** vagy **Ezt a verziót kihagyom** gombokkal ajánlja fel; a válaszod nélkül semmi sem történik, és hívás közben vár. A **Frissítés** letölti az APK-t, ellenőrzi az SHA-256-ját, és átadja az Android telepítőjének, ahol megerősíted. Először az Android megkérdezi, engedélyezed-e a telepítést a MeshCrowdból. A privát (Google push) build nem része a nyilvános ellenőrzésnek.
+
 ## Az APK saját építése
 
 JDK 17 és az Android SDK kell (35-ös platform és build-tools). Állítsd be az `sdk.dir` értéket az `android/local.properties` fájlban, majd:
