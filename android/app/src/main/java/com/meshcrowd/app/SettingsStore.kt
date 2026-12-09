@@ -26,6 +26,10 @@ class SettingsStore(context: Context) {
         get() = prefs.getString("updateInstalledAt", null)
         set(value) = prefs.edit().putString("updateInstalledAt", value).apply()
 
+    var updateApiBase: String?
+        get() = prefs.getString("updateApiBase", null)
+        set(value) = prefs.edit().putString("updateApiBase", value).apply()
+
     var updateLastCheck: Long
         get() = prefs.getLong("updateLastCheck", 0)
         set(value) = prefs.edit().putLong("updateLastCheck", value).apply()

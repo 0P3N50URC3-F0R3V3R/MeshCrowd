@@ -1,6 +1,6 @@
 package com.meshcrowd.app
 
-import android.app.AlertDialog
+import androidx.appcompat.app.AlertDialog
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -39,10 +39,14 @@ object UpdateManager {
         work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, req)
     }
 
+    // Debug builds only: lets a local fake releases server stand in for GitHub in tests.
+    private fun apiBase(context: Context): String =
+        (if (BuildConfig.DEBUG) SettingsStore(context).updateApiBase else null) ?: "https://api.github.com"
+
     fun check(context: Context, manual: Boolean): CheckResult {
         val settings = SettingsStore(context)
         return try {
-            val conn = Net.open("https://api.github.com/repos/$REPO/releases?per_page=30", null, timeoutMs = 10_000)
+            val conn = Net.open("${apiBase(context)}/repos/$REPO/releases?per_page=30", null, timeoutMs = 10_000)
             conn.setRequestProperty("Accept", "application/vnd.github+json")
             val body = try { if (conn.responseCode != 200) return CheckResult("error", null); conn.inputStream.bufferedReader().use { it.readText() } } finally { conn.disconnect() }
             settings.updateLastCheck = System.currentTimeMillis()
@@ -118,7 +122,7 @@ object UpdateManager {
             conn.setRequestProperty("Accept", "application/octet-stream")
             try {
                 val code = conn.responseCode
-                if (code in 301..308) { url = conn.getHeaderField("Location") ?: return null; return@repeat }
+                if (code in 301..308) { url = java.net.URL(java.net.URL(url), conn.getHeaderField("Location") ?: return null).toString(); return@repeat }
                 if (code != 200) return null
                 conn.inputStream.use { input -> out.outputStream().use { o ->
                     val buf = ByteArray(16384)
