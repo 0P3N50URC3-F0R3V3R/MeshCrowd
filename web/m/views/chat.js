@@ -1,6 +1,7 @@
 import { api } from '../../js/api.js';
 import { bus } from '../../js/bus.js';
 import { ws } from '../../js/ws.js';
+import { wirePullRefresh } from '../lib/pullRefresh.js';
 import { icons } from '../../js/icons.js';
 import { t } from '../../js/i18n.js';
 import { avatarHtml, escapeHtml, toast } from '../../js/utils.js';
@@ -361,7 +362,8 @@ export function mountChat(el, params) {
 
   // ---------- live ----------
   const belongs = (p) => p.scopeType === scopeType && String(p.scopeId) === String(scopeId);
-  const enqueue = (fn) => { queue = queue.then(fn).catch(() => {}); };
+  // A step that never settles (a request stalled while the app sat in the background) must not hold back every message after it.
+  const enqueue = (fn) => { queue = queue.then(() => Promise.race([fn(), new Promise((resolve) => setTimeout(resolve, 20000))])).catch(() => {}); };
   if (kind === 'dm') {
     offs.push(bus.on('state:dms', () => {
       if (destroyed) return;
@@ -923,6 +925,7 @@ export function mountChat(el, params) {
     if (!(await actionSheet({ items: [{ id: 'delete', icon: icons.trash(20), label: t('serverLog.deleteEntryTitle'), danger: true }] }))) return;
     try { await api.deleteMessage(msg.id); } catch (err) { handleError(err); }
   });
+  wirePullRefresh(msgsEl, refetchLatest, { enabled: () => isLatest });
   let swipe = null;
   msgsEl.addEventListener('touchstart', (e) => { const n = e.target.closest('.m-msg[data-id]'); swipe = n ? { n, x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
   msgsEl.addEventListener('touchend', (e) => {

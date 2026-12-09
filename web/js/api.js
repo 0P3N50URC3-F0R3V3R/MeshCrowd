@@ -29,7 +29,11 @@ async function request(method, path, { json, form, query } = {}) {
     opts.body = JSON.stringify(json);
   }
 
-  const res = await fetch(url, opts);
+  // A stalled read (the app was backgrounded mid-request) would otherwise never come back.
+  let timer = null;
+  if (method === 'GET') { const ctl = new AbortController(); opts.signal = ctl.signal; timer = setTimeout(() => ctl.abort(), 30000); }
+  let res;
+  try { res = await fetch(url, opts); } finally { clearTimeout(timer); }
   const isJson = (res.headers.get('content-type') || '').includes('application/json');
   const body = isJson ? await res.json().catch(() => null) : null;
   if (!res.ok) throw new ApiError(res.status, body);

@@ -9,6 +9,7 @@ import { PERMISSIONS, has, memberPermissionBits, channelPermissionBits, memberNa
 import { nav } from '../router.js';
 import { ensureServerDetail } from '../data.js';
 import { handleError } from '../lib/errors.js';
+import { wirePullRefresh } from '../lib/pullRefresh.js';
 import { openSheet, promptSheet } from '../components/bottomSheet.js';
 import { createThreadAllowingLongText, MAX_TEXT_FILE_BYTES } from '../../js/longText.js';
 
@@ -135,7 +136,11 @@ export function mountForum(el, params) {
   }
   markChannelRead();
 
+  const reload = () => { if (!loading) load(); };
+  wirePullRefresh(list, reload);
   const offs = [
+    bus.on('m:resume', reload),
+    bus.on('state:connection', (ok) => { if (ok) reload(); }),
     bus.on('ws:message_create', ({ message }) => { if (message.scopeType === 'channel' && message.scopeId === channelId) queueMicrotask(markChannelRead); }),
     bus.on('state:threads', () => { if (!loading) paint(); }),
     bus.on('ws:thread_create', (p) => { if (p.channelId === channelId) upsert(p.thread); }),

@@ -2,6 +2,12 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-09
+#### Javítva
+- Telefon: a háttérben érkezett üzenet hiányozhatott, amíg az alkalmazást be nem zártad és újra nem nyitottad. A háttérben elakadt kérés már nem blokkolja a csevegést, a 30 másodpercnél tovább akadó lekérések pedig feladásra kerülnek. Webes telepítés szükséges.
+#### Hozzáadva
+- Telefon: a legújabb üzeneten túl felfelé húzva (csevegések, szálak, fórumbejegyzések, szállisták) a szervertől lekéri az újdonságokat. A fórum és a szállista az alkalmazás visszatérésekor magától is frissül. Webes telepítés szükséges.
+
 ### 2026-12-08
 #### Javítva
 - Videókat és képeket tartalmazó csatornában üzenetküldéskor a nézet a tetejére vagy a legújabb üzenet fölé ugorhatott. A képek és videók már nem töltődnek újra minden frissítéskor, és a nézet alul marad, amíg nem görgetsz. Webes telepítés szükséges.

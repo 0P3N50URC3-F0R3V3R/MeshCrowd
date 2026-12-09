@@ -1346,6 +1346,7 @@
     "composerPhDm": "Üzenet: {name}",
     "readOnly": "Itt nem küldhetsz üzenetet.",
     "jumpLatest": "Ugrás a legújabbhoz",
+    "refreshing": "Frissítés...",
     "replyingTo": "Válasz neki: {name}",
     "editingMessage": "Üzenet szerkesztése",
     "attach": "Csatolás",

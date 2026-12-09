@@ -2,6 +2,12 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-09
+#### Fixed
+- Phone: a message that arrived while the app was in the background could stay missing until the app was closed and reopened. A request stalled in the background no longer blocks the chat from receiving anything after it, and reads that stall are given up after 30 seconds. Needs the web deploy.
+#### Added
+- Phone: pull up past the newest message (chats, threads, forum posts, thread lists) to fetch anything new from the server. Forum and thread lists also refresh themselves when the app comes back. Needs the web deploy.
+
 ### 2026-12-08
 #### Fixed
 - Sending a message in a channel with videos and pictures could throw the view to the top or far above the newest message. Pictures and videos are no longer reloaded on every update, and the view stays at the bottom until you scroll. Needs the web deploy.

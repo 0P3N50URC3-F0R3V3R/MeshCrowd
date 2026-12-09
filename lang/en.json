@@ -1346,6 +1346,7 @@
     "composerPhDm": "Message {name}",
     "readOnly": "You can't send messages here.",
     "jumpLatest": "Jump to latest",
+    "refreshing": "Refreshing...",
     "replyingTo": "Replying to {name}",
     "editingMessage": "Editing message",
     "attach": "Attach",
