@@ -362,8 +362,13 @@ export function mountChat(el, params) {
 
   // ---------- live ----------
   const belongs = (p) => p.scopeType === scopeType && String(p.scopeId) === String(scopeId);
-  // A step that never settles (a request stalled while the app sat in the background) must not hold back every message after it.
-  const enqueue = (fn) => { queue = queue.then(() => Promise.race([fn(), new Promise((resolve) => setTimeout(resolve, 20000))])).catch(() => {}); };
+  // A step that never settles (a request stalled while the app sat in the background) must not hold back every message
+  // after it; the chat is quietly refreshed instead, which keeps the scroll position.
+  const STALLED = Symbol('stalled');
+  const enqueue = (fn, recover = true) => {
+    queue = queue.then(() => Promise.race([fn(), new Promise((resolve) => setTimeout(resolve, 20000, STALLED))]))
+      .then((r) => { if (r === STALLED && recover && !destroyed) refetchLatest(false); }).catch(() => {});
+  };
   if (kind === 'dm') {
     offs.push(bus.on('state:dms', () => {
       if (destroyed) return;
@@ -429,15 +434,21 @@ export function mountChat(el, params) {
     el.querySelector('#m-info')?.classList.toggle('m-pin-dot', pinUnseen(kind, kind === 'dm' ? params.dmId : kind === 'thread' ? params.threadId : params.channelId));
   };
   offs.push(bus.on('state:threads', paintHeaderDots), bus.on('state:pins', paintHeaderDots));
-  const refetchLatest = () => enqueue(async () => {
+  const refetchLatest = (recover = true) => enqueue(async () => {
     if (!isLatest) return;
     const res = await scope.list({ limit: PAGE });
+    const sig = (list) => list.map((m) => `${m.id}:${m.editedAt || ''}:${(m.content || '').length}:${JSON.stringify(m.reactions || '').length}`).join();
+    const before = sig(messages);
     messages = reconcileLatest(messages, res.messages, PAGE);
     for (const id of deleted) messages = applyDelete(messages, id);
-    paint();
+    if (sig(messages) === before) return;
+    paint({ anchor: !stickToBottom });
     if (stickToBottom) scrollBottom();
-  });
+  }, recover);
   offs.push(bus.on('state:connection', (ok) => { if (ok) refetchLatest(); }));
+  // Safety net for a connection that looks alive but has silently stopped delivering: ask again now and then while visible.
+  const safetyNet = setInterval(() => { if (!document.hidden && !destroyed) refetchLatest(); }, 60000);
+  offs.push(() => clearInterval(safetyNet));
   // A chat left open while the app was in the background gets the line for what arrived meanwhile.
   offs.push(bus.on('m:resume', () => {
     const seen = kind === 'thread' || prefs.unreadLine === 'off' ? 0 : (state.readState.get(scopeKey) || 0);

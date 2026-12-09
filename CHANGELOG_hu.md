@@ -5,6 +5,7 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 ### 2026-12-09
 #### Javítva
 - Telefon: a háttérben érkezett üzenet hiányozhatott, amíg az alkalmazást be nem zártad és újra nem nyitottad. A háttérben elakadt kérés már nem blokkolja a csevegést, a 30 másodpercnél tovább akadó lekérések pedig feladásra kerülnek. Webes telepítés szükséges.
+- Telefon: a nyitott csevegés magától, csendben újra lekérdezi a szervert, ha egy lépés 20 másodpercig elakad, illetve percenként, amíg az alkalmazás látható, a görgetési pozíció mozgatása nélkül. Webes telepítés szükséges.
 #### Hozzáadva
 - Telefon: a legújabb üzeneten túl felfelé húzva (csevegések, szálak, fórumbejegyzések, szállisták) a szervertől lekéri az újdonságokat. A fórum és a szállista az alkalmazás visszatérésekor magától is frissül. Webes telepítés szükséges.
 

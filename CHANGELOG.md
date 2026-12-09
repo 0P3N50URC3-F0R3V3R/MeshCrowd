@@ -5,6 +5,7 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 ### 2026-12-09
 #### Fixed
 - Phone: a message that arrived while the app was in the background could stay missing until the app was closed and reopened. A request stalled in the background no longer blocks the chat from receiving anything after it, and reads that stall are given up after 30 seconds. Needs the web deploy.
+- Phone: an open chat quietly asks the server again by itself when a step stalls for 20 seconds, and once a minute while the app is visible, without moving your scroll position. Needs the web deploy.
 #### Added
 - Phone: pull up past the newest message (chats, threads, forum posts, thread lists) to fetch anything new from the server. Forum and thread lists also refresh themselves when the app comes back. Needs the web deploy.
 
