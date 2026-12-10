@@ -91,7 +91,6 @@
   padding: 2px 16px 2px 16px;
   margin-top: 17px;
   position: relative;
-  animation: rise-in var(--dur-med) var(--ease-out);
 }
 .msg-group:hover { background: var(--bg-message-hover); }
 .msg-group.msg-jump-highlight { animation: jump-highlight 2s ease-out; }

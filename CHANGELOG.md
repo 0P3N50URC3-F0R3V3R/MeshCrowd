@@ -3,6 +3,8 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-10
+#### Fixed
+- Desktop and browser: the message list no longer blinks every time a message is sent, received or read. Needs the web deploy.
 #### Version
 - 3.33 nightly builds start here (Android versionCode 36). 3.32 stays the stable release; 3.33 is on GitHub as a pre-release.
 #### Added: "Seen by" in channels

@@ -3,6 +3,8 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-10
+#### Javítva
+- Asztali és böngészős felület: az üzenetlista már nem villan fel minden elküldött, fogadott vagy elolvasott üzenetnél. Webes telepítés szükséges.
 #### Verzió
 - Innen indulnak a 3.33 nightly buildek (Android versionCode 36). A stabil kiadás továbbra is a 3.32; a 3.33 előzetes kiadásként érhető el a GitHubon.
 #### Új: „Látta” a csatornákban

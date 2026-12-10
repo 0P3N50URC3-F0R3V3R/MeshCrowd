@@ -77,6 +77,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   let sending = false;
   const typingUsers = new Map(); // userId -> {name, expiresAt}
   let typingTimer = null;
+  let paintedSeenTag = '';
 
   let wsQueue = Promise.resolve();
   let dmEmoji = [];
@@ -248,7 +249,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   });
   // Only matters for a DM: the other member's read pointer moving is what drives the "Seen" tag.
   const offDms = scope.kind === 'dm' ? bus.on('state:dms', () => {
-    renderAll();
+    if (renderSeenTag() !== paintedSeenTag) renderAll();
   }) : null;
   setComposerConnected(state.wsConnected);
   const onVisible = () => {
@@ -474,7 +475,8 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
       prev = m;
     }
     for (const e of ephemerals) html += renderEphemeral(e);
-    html += seen ? seen.tagHtml(messages, 'dm-seen-tag dm-seen-avatars channel-seen') : renderSeenTag();
+    paintedSeenTag = renderSeenTag();
+    html += seen ? seen.tagHtml(messages, 'dm-seen-tag dm-seen-avatars channel-seen') : paintedSeenTag;
     setHtmlKeepingMedia(listEl, html);
     if (editBox) {
       const body = listEl.querySelector(`.msg-group[data-id="${editingId}"] .body`);
