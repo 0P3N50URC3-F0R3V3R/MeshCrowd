@@ -3,14 +3,16 @@ import { t } from '../../js/i18n.js';
 import { renderBio } from '../../js/bioMarkup.mjs';
 import { nameAttrs, personalFx } from '../../js/nameStyle.js';
 import { escapeHtml, avatarHtml, customStatusLabel, toast, bannerStyle, cardStyle, initials } from '../../js/utils.js';
-import { rankFor, nameColorFor, restrictionsFor, cardNameFx, cardBioHtml } from '../../js/views/profile.js';
+import { rankFor, nameColorFor, restrictionsFor, cardNameFx, cardBioHtml, openReportModal, shareProfile, moderationItems } from '../../js/views/profile.js';
+import { openFullProfile } from '../../js/views/fullProfile.js';
 import { state, setFriends, setDms, presenceFor } from '../../js/state.js';
 import { icons } from '../../js/icons.js';
 import { nav } from '../router.js';
 import { handleError } from '../lib/errors.js';
 import { openEditProfile } from '../lib/editProfile.js';
-import { openDmWith } from '../lib/dmOpen.js';
-import { openSheet, actionSheet } from '../components/bottomSheet.js';
+import { openSheet } from '../components/bottomSheet.js';
+import { userActionItems } from '../../js/views/userMenu.js';
+import { presentMenu } from '../lib/menuSheet.js';
 
 function relation(userId) {
   if (state.friends.friends.some((f) => f.user.id === userId)) return 'friend';
@@ -30,36 +32,28 @@ export async function openProfileSheet(userId, { asStranger = false, serverId = 
   const nameColor = nameColorFor(serverId, userId);
   const restr = restrictionsFor(serverId, userId);
   const mutualServers = user.mutualServers || [];
-  const items = self ? [{ id: 'edit', label: t('profile.editProfileButton') }, { id: 'stranger', label: t('profile.viewAsStrangerMenuItem') }] : [
-    { id: 'dm', label: t('m.sendMessage') },
-    ...(rel === 'none' ? [{ id: 'add', label: t('m.addFriend') }] : []),
-    ...(rel === 'pending-incoming' ? [{ id: 'accept', label: t('m.accept') }] : []),
-    ...(rel === 'friend' ? [{ id: 'remove', label: t('m.removeFriend') }] : []),
-    rel === 'blocked' ? { id: 'unblock', label: t('m.unblockUser') } : { id: 'block', label: t('m.blockUser'), danger: true },
-    { id: 'report', label: t('m.actReport'), danger: true },
-  ];
-
   async function run(a) {
     try {
-      if (a === 'edit') { openEditProfile(); return; }
-      if (a === 'stranger') { await openProfileSheet(userId, { asStranger: true, serverId }); return; }
-      if (a === 'dm') { await openDmWith(userId); return; }
-      if (a === 'report') {
-        const reason = await actionSheet({ title: t('m.actReport'), items: [
-          { id: 'spam', label: t('m.reportReasonSpam') }, { id: 'harassment', label: t('m.reportReasonHarassment') }, { id: 'other', label: t('m.reportReasonOther') },
-        ] });
-        if (!reason) return;
-        await api.fileReport({ reportedUserId: userId, reason });
-        toast(t('m.reportSent'));
-        return;
-      }
       if (a === 'add') { await api.friendRequest(user.username); toast(t('m.friendRequestSent')); }
       if (a === 'accept') await api.friendAccept(userId);
-      if (a === 'remove' || a === 'unblock') await api.friendRemove(userId);
-      if (a === 'block') await api.friendBlock(userId);
       setFriends(await api.friends());
     } catch (err) { handleError(err); }
   }
+
+  const menuItems = () => (self ? [
+    { label: t('profile.editProfileButton'), onClick: () => openEditProfile() },
+    { label: t('profile.viewFullProfileMenuItem'), onClick: () => openFullProfile(userId, { serverId }) },
+    { label: t('profile.viewAsStrangerMenuItem'), onClick: () => openProfileSheet(userId, { asStranger: true, serverId }) },
+    { label: t('profile.shareProfileMenuItem'), onClick: () => shareProfile(user) },
+  ] : [
+    ...(rel === 'none' ? [{ label: t('m.addFriend'), onClick: () => run('add') }] : []),
+    ...(rel === 'pending-incoming' ? [{ label: t('m.accept'), onClick: () => run('accept') }] : []),
+    // The first entry of the shared menu opens the profile, which is already on screen.
+    { label: t('profile.viewFullProfileMenuItem'), onClick: () => openFullProfile(userId, { serverId }) },
+    { label: t('profile.shareProfileMenuItem'), onClick: () => shareProfile(user) },
+    ...userActionItems(user, { withMessage: true, onReport: openReportModal }).slice(1),
+    ...moderationItems(serverId, userId, user),
+  ]);
 
   openSheet({
     html: `<div class="m-profile">
@@ -85,8 +79,7 @@ export async function openProfileSheet(userId, { asStranger = false, serverId = 
     onMount: (body, close) => {
       body.querySelector('[data-more]')?.addEventListener('click', async () => {
         close();
-        const a = await actionSheet({ items });
-        if (a) await run(a);
+        await presentMenu(menuItems(), user.displayName);
       });
       body.querySelector('.m-profile-quick')?.addEventListener('keydown', async (e) => {
         if (e.key !== 'Enter' || e.isComposing) return;

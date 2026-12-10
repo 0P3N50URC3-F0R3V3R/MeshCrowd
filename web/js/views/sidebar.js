@@ -19,6 +19,84 @@ const CHANNEL_ICON = { public: icons.hash, private: icons.lock, announcement: ic
 
 // ---------------- server (channel) sidebar ----------------
 
+export function channelMuteItem(ch) {
+  if (isScopeMuted('channel', ch.id)) {
+    const until = state.notificationMuteUntil.get(`channel:${ch.id}`);
+    const forever = !until || Date.parse(until) > Date.now() + 365 * 24 * 3600 * 1000;
+    return {
+      label: t('sidebar.unmuteChannelMenuItem'),
+      icon: icons.bell,
+      sub: forever ? t('serverRail.mutedForeverSub') : t('serverRail.mutedUntilSub', { time: new Date(until).toLocaleString() }),
+      onClick: () => unmute('channel', ch.id),
+    };
+  }
+  return { label: t('sidebar.muteChannelMenuItem'), icon: icons.bellOff, submenu: muteSubmenu('channel', ch.id) };
+}
+
+// Reorders categories by moving `draggedId` in front of `targetId` (null = to the end). Positions are
+// recomputed as 0..n-1 so drift heals itself; `categories` is the array held in state.serverDetail.
+export function moveCategory(serverId, categories, draggedId, targetId, repaint) {
+  const dragged = categories.find((c) => c.id === draggedId);
+  if (!dragged) return;
+  categories.splice(categories.indexOf(dragged), 1);
+  const toIdx = categories.findIndex((c) => c.id === targetId);
+  categories.splice(toIdx === -1 ? categories.length : toIdx, 0, dragged);
+
+  repaint?.();
+  categories.forEach((cat, i) => {
+    if (cat.position === i) return;
+    cat.position = i;
+    api.updateCategory(serverId, cat.id, { position: i }).catch(() => toast(t('sidebar.couldNotSaveCategoryOrder'), { type: 'error' }));
+  });
+}
+
+// Moves a channel into `targetCategoryId` (null = uncategorized), in front of `targetChannelId` (null =
+// last). Every channel whose position or category changed is persisted.
+export function moveChannel(serverId, channels, draggedId, targetCategoryId, targetChannelId, repaint) {
+  const dragged = channels.find((c) => c.id === draggedId);
+  if (!dragged) return;
+  const categoryChanged = (dragged.category_id || null) !== (targetCategoryId || null);
+  dragged.category_id = targetCategoryId || null;
+
+  channels.splice(channels.indexOf(dragged), 1);
+  const toIdx = targetChannelId != null ? channels.findIndex((c) => c.id === targetChannelId) : -1;
+  channels.splice(toIdx === -1 ? channels.length : toIdx, 0, dragged);
+
+  repaint?.();
+  channels.forEach((ch, i) => {
+    const payload = {};
+    if (ch.position !== i) payload.position = i;
+    if (ch === dragged && categoryChanged) payload.categoryId = targetCategoryId || null;
+    if (Object.keys(payload).length === 0) return;
+    ch.position = i;
+    api.updateChannel(serverId, ch.id, payload).catch(() => toast(t('sidebar.couldNotSaveChannelOrder'), { type: 'error' }));
+  });
+}
+
+export async function createCategory(serverId) {
+  const name = await promptModal({ title: t('sidebar.createCategoryMenuItem'), label: t('sidebar.categoryNameLabel'), value: t('sidebar.newCategoryDefaultName'), confirmLabel: t('sidebar.createButton') });
+  if (!name) return;
+  api.createCategory(serverId, { name }).catch((err) => toast(apiErrorMessage(err, t('sidebar.couldNotCreateCategory')), { type: 'error' }));
+}
+
+export async function renameCategory(serverId, category) {
+  const name = await promptModal({ title: t('sidebar.renameCategoryMenuItem'), label: t('sidebar.categoryNameLabel'), value: category.name, confirmLabel: t('sidebar.renameButton') });
+  if (!name || name === category.name) return;
+  api.updateCategory(serverId, category.id, { name }).catch((err) => toast(apiErrorMessage(err, t('sidebar.couldNotRenameCategory')), { type: 'error' }));
+}
+
+export function deleteCategory(serverId, category) {
+  confirmModal({
+    title: t('sidebar.deleteCategoryMenuItem'),
+    message: t('sidebar.deleteCategoryConfirmMessage', { name: escapeHtml(category.name) }),
+    confirmLabel: t('sidebar.deleteCategoryMenuItem'),
+    async onConfirm() {
+      try { await api.deleteCategory(serverId, category.id); }
+      catch (err) { toast(apiErrorMessage(err, t('sidebar.couldNotDeleteCategory')), { type: 'error' }); }
+    },
+  });
+}
+
 export function mountChannelSidebar(container, detail) {
   const { server, channels, roles, members } = detail;
   const categories = detail.categories || [];
@@ -103,7 +181,7 @@ export function mountChannelSidebar(container, detail) {
       node.addEventListener('drop', (e) => {
         e.preventDefault();
         node.classList.remove('drag-over');
-        moveChannel(draggingChannelId, channels.find((c) => c.id === channelId)?.category_id ?? null, channelId);
+        moveChannel(server.id, channels, draggingChannelId, channels.find((c) => c.id === channelId)?.category_id ?? null, channelId, render);
         draggingChannelId = null;
       });
       node.addEventListener('dragend', () => {
@@ -142,10 +220,10 @@ export function mountChannelSidebar(container, detail) {
         e.preventDefault();
         node.classList.remove('drag-over');
         if (draggingChannelId !== null) {
-          moveChannel(draggingChannelId, catId, null);
+          moveChannel(server.id, channels, draggingChannelId, catId, null, render);
           draggingChannelId = null;
         } else if (draggingCategoryId !== null) {
-          moveCategory(draggingCategoryId, catId);
+          moveCategory(server.id, categories, draggingCategoryId, catId, render);
           draggingCategoryId = null;
         }
       });
@@ -161,8 +239,8 @@ export function mountChannelSidebar(container, detail) {
         const category = categories.find((c) => c.id === Number(node.dataset.catGear));
         openContextMenu(rect.left, rect.bottom + 4, [
           { label: t('sidebar.createChannelMenuItem'), icon: icons.plus, onClick: () => openServerSettings(server.id, { tab: 'channels', createNew: true }) },
-          { label: t('sidebar.renameCategoryMenuItem'), icon: icons.edit, onClick: () => renameCategory(category) },
-          { label: t('sidebar.deleteCategoryMenuItem'), icon: icons.trash, danger: true, onClick: () => deleteCategory(category) },
+          { label: t('sidebar.renameCategoryMenuItem'), icon: icons.edit, onClick: () => renameCategory(server.id, category) },
+          { label: t('sidebar.deleteCategoryMenuItem'), icon: icons.trash, danger: true, onClick: () => deleteCategory(server.id, category) },
         ]);
       });
     });
@@ -174,7 +252,7 @@ export function mountChannelSidebar(container, detail) {
       items.push({ label: t('sidebar.eventsMenuItem'), icon: icons.calendar, onClick: () => openEventsModal(server, { canManage: canManageServer, channels }) });
       if (canManageServer) items.push({ label: t('sidebar.serverSettingsMenuItem'), icon: icons.gear, onClick: () => openServerSettings(server.id) });
       if (canManageChannels) items.push({ label: t('sidebar.createChannelMenuItem'), icon: icons.plus, onClick: () => openServerSettings(server.id, { tab: 'channels', createNew: true }) });
-      if (canManageChannels) items.push({ label: t('sidebar.createCategoryMenuItem'), icon: icons.plus, onClick: () => createCategory() });
+      if (canManageChannels) items.push({ label: t('sidebar.createCategoryMenuItem'), icon: icons.plus, onClick: () => createCategory(server.id) });
       items.push('sep');
       if (isOwner) {
         items.push({ label: t('sidebar.deleteServerMenuItem'), icon: icons.trash, danger: true, onClick: () => deleteServer(server) });
@@ -205,7 +283,7 @@ export function mountChannelSidebar(container, detail) {
       channelsLabel.addEventListener('drop', (e) => {
         e.preventDefault();
         channelsLabel.classList.remove('drag-over');
-        moveChannel(draggingChannelId, null, null);
+        moveChannel(server.id, channels, draggingChannelId, null, null, render);
         draggingChannelId = null;
       });
     }
@@ -225,20 +303,6 @@ export function mountChannelSidebar(container, detail) {
       if (!pref.showAllChannels && !isUnread('channel', ch.id, ch.last_message_id)) return false;
       return true;
     });
-  }
-
-  function channelMuteItem(ch) {
-    if (isScopeMuted('channel', ch.id)) {
-      const until = state.notificationMuteUntil.get(`channel:${ch.id}`);
-      const forever = !until || Date.parse(until) > Date.now() + 365 * 24 * 3600 * 1000;
-      return {
-        label: t('sidebar.unmuteChannelMenuItem'),
-        icon: icons.bell,
-        sub: forever ? t('serverRail.mutedForeverSub') : t('serverRail.mutedUntilSub', { time: new Date(until).toLocaleString() }),
-        onClick: () => unmute('channel', ch.id),
-      };
-    }
-    return { label: t('sidebar.muteChannelMenuItem'), icon: icons.bellOff, submenu: muteSubmenu('channel', ch.id) };
   }
 
   function groupByCategory(chs, cats) {
@@ -304,78 +368,6 @@ export function mountChannelSidebar(container, detail) {
       return `<div class="ch-voice-user">${u ? avatarHtml(u, 18) : ''}<span class="name">${escapeHtml(u?.displayName || u?.username || '…')}</span></div>`;
     });
     return rows.length ? `<div class="ch-voice-users">${rows.join('')}</div>` : '';
-  }
-
-  // Reorders categories by dropping `draggedId` onto `targetId` - same recompute-every-position
-  // approach as moveChannel, just over the categories array instead of channels.
-  function moveCategory(draggedId, targetId) {
-    const dragged = categories.find((c) => c.id === draggedId);
-    if (!dragged) return;
-    const fromIdx = categories.indexOf(dragged);
-    categories.splice(fromIdx, 1);
-    const toIdx = categories.findIndex((c) => c.id === targetId);
-    categories.splice(toIdx === -1 ? categories.length : toIdx, 0, dragged);
-
-    render();
-    categories.forEach((cat, i) => {
-      if (cat.position === i) return;
-      cat.position = i;
-      api.updateCategory(server.id, cat.id, { position: i }).catch(() => toast(t('sidebar.couldNotSaveCategoryOrder'), { type: 'error' }));
-    });
-  }
-
-  // Moves the dragged channel into `targetCategoryId` (null = uncategorized) and repositions it
-  // next to `targetChannelId` (or, when dropped on a category header/empty group, appends it —
-  // still lands last within that category once grouped, since it gets the highest global position
-  // of anyone). `channels` is the same array reference held in state.serverDetail, so the mutation
-  // is visible everywhere else that reads it too; every channel whose position or category
-  // actually changed is then persisted. Recomputing position as 0..n-1 across the whole server
-  // (rather than a fractional slot between neighbors) keeps this simple and self-healing even if
-  // positions had drifted before.
-  function moveChannel(draggedId, targetCategoryId, targetChannelId) {
-    const dragged = channels.find((c) => c.id === draggedId);
-    if (!dragged) return;
-    const categoryChanged = (dragged.category_id || null) !== (targetCategoryId || null);
-    dragged.category_id = targetCategoryId || null;
-
-    const fromIdx = channels.indexOf(dragged);
-    channels.splice(fromIdx, 1);
-    const toIdx = targetChannelId != null ? channels.findIndex((c) => c.id === targetChannelId) : -1;
-    channels.splice(toIdx === -1 ? channels.length : toIdx, 0, dragged);
-
-    render();
-    channels.forEach((ch, i) => {
-      const payload = {};
-      if (ch.position !== i) payload.position = i;
-      if (ch === dragged && categoryChanged) payload.categoryId = targetCategoryId || null;
-      if (Object.keys(payload).length === 0) return;
-      ch.position = i;
-      api.updateChannel(server.id, ch.id, payload).catch(() => toast(t('sidebar.couldNotSaveChannelOrder'), { type: 'error' }));
-    });
-  }
-
-  async function createCategory() {
-    const name = await promptModal({ title: t('sidebar.createCategoryMenuItem'), label: t('sidebar.categoryNameLabel'), value: t('sidebar.newCategoryDefaultName'), confirmLabel: t('sidebar.createButton') });
-    if (!name) return;
-    api.createCategory(server.id, { name }).catch((err) => toast(apiErrorMessage(err, t('sidebar.couldNotCreateCategory')), { type: 'error' }));
-  }
-
-  async function renameCategory(category) {
-    const name = await promptModal({ title: t('sidebar.renameCategoryMenuItem'), label: t('sidebar.categoryNameLabel'), value: category.name, confirmLabel: t('sidebar.renameButton') });
-    if (!name || name === category.name) return;
-    api.updateCategory(server.id, category.id, { name }).catch((err) => toast(apiErrorMessage(err, t('sidebar.couldNotRenameCategory')), { type: 'error' }));
-  }
-
-  function deleteCategory(category) {
-    confirmModal({
-      title: t('sidebar.deleteCategoryMenuItem'),
-      message: t('sidebar.deleteCategoryConfirmMessage', { name: escapeHtml(category.name) }),
-      confirmLabel: t('sidebar.deleteCategoryMenuItem'),
-      async onConfirm() {
-        try { await api.deleteCategory(server.id, category.id); }
-        catch (err) { toast(apiErrorMessage(err, t('sidebar.couldNotDeleteCategory')), { type: 'error' }); }
-      },
-    });
   }
 
   function destroy() { offMsg(); offRead(); offPrefs(); offVoice(); offThreads(); }
@@ -456,6 +448,86 @@ export function leaveServer(server) {
 
 // ---------------- home sidebar (friends + DMs) ----------------
 
+async function updateDmPref(dm, patch) {
+  try { setDmPref((await api.setDmPref(dm.id, patch)).pref); } catch (err) { toast(apiErrorMessage(err), { type: 'error' }); }
+}
+
+async function markDmRead(dm) {
+  if (!dm.lastMessage) return;
+  try { await api.markRead('dm', dm.id, dm.lastMessage.id); setReadState('dm', dm.id, dm.lastMessage.id); } catch { /* best-effort */ }
+}
+
+// A 1:1 gets the full person menu; a group keeps the Delete (creator) / Leave split. Closing a
+// 1:1 only hides it, so it no longer offers a destructive "leave".
+export function openDmContextMenu(x, y, dm) {
+  const isCreator = dm.isGroup && dm.createdBy === state.me.id;
+  const label = dm.isGroup ? (dm.name || dm.members.map((m) => m.displayName).join(', ')) : ((dm.members[0] || dm.closedBy)?.displayName || t('sidebar.thisConversationFallback'));
+  const pref = dmPrefFor(dm.id);
+  const unread = isUnread('dm', dm.id, dm.lastMessage?.id);
+  const leaveOrDelete = () => {
+    confirmModal({
+      title: isCreator ? t('sidebar.deleteGroupMenuItem') : t('sidebar.leaveConversationMenuItem'),
+      message: isCreator
+        ? t('sidebar.deleteGroupConfirmMessage', { name: escapeHtml(label) })
+        : t('sidebar.leaveConversationConfirmMessage', { name: escapeHtml(label) }),
+      confirmLabel: isCreator ? t('common.deleteForever') : t('sidebar.leaveButton'),
+      onConfirm: async () => {
+        try {
+          if (isCreator) await api.deleteDm(dm.id); else await api.leaveDm(dm.id);
+          removeDm(dm.id);
+          if (state.view.type === 'dm' && state.view.dmId === dm.id) bus.emit('ui:navigate', { type: 'home' });
+        } catch (err) { toast(apiErrorMessage(err, t('sidebar.couldNotLeaveConversation')), { type: 'error' }); }
+      },
+    });
+  };
+  const close = async () => {
+    await updateDmPref(dm, { hidden: true });
+    if (state.view.type === 'dm' && state.view.dmId === dm.id) bus.emit('ui:navigate', { type: 'home' });
+  };
+  const muted = isScopeMuted('dm', dm.id);
+  const muteItem = muted
+    ? { label: dm.isGroup ? t('dmMenu.unmuteConversation') : t('dmMenu.unmuteUser', { name: label }), onClick: () => unmute('dm', dm.id) }
+    : { label: dm.isGroup ? t('dmMenu.muteConversation') : t('dmMenu.muteUser', { name: label }), submenu: muteSubmenu('dm', dm.id) };
+  const head = [
+    { label: t('serverRail.markAsReadMenuItem'), disabled: !unread, onClick: () => markDmRead(dm) },
+    'sep',
+    { label: pref.pinned ? t('dmMenu.unpin') : t('dmMenu.pin'), onClick: () => updateDmPref(dm, { pinned: !pref.pinned }) },
+    { label: pref.favorite ? t('dmMenu.unfavorite') : t('dmMenu.favorite'), onClick: () => updateDmPref(dm, { favorite: !pref.favorite }) },
+    'sep',
+  ];
+  if (dm.isGroup) {
+    openContextMenu(x, y, [
+      ...head,
+      muteItem,
+      'sep',
+      { label: isCreator ? t('sidebar.deleteGroupMenuItem') : t('sidebar.leaveConversationMenuItem'), icon: isCreator ? icons.trash : icons.logout, danger: true, onClick: leaveOrDelete },
+    ]);
+    return;
+  }
+  const other = dm.members[0];
+  const deleteOne = () => confirmModal({
+    title: t('dmMenu.deleteConversation'),
+    message: t('dmMenu.deleteConversationConfirm', { name: escapeHtml(label) }),
+    confirmLabel: t('common.deleteForever'),
+    onConfirm: async () => {
+      try {
+        await api.leaveDm(dm.id);
+        removeDm(dm.id);
+        if (state.view.type === 'dm' && state.view.dmId === dm.id) bus.emit('ui:navigate', { type: 'friends' });
+      } catch (err) { toast(apiErrorMessage(err, t('sidebar.couldNotLeaveConversation')), { type: 'error' }); }
+    },
+  });
+  const deleteItem = { label: t('dmMenu.deleteConversation'), icon: icons.trash, danger: true, onClick: deleteOne };
+  if (!other) { openContextMenu(x, y, [...head, deleteItem]); return; }
+  openContextMenu(x, y, [
+    ...head,
+    ...userActionItems(other, { openProfile: (id) => openFullProfile(id), withClose: { label: t('dmMenu.closeConversation'), onClick: close }, onReport: openReportModal }),
+    'sep',
+    muteItem,
+    deleteItem,
+  ]);
+}
+
 export function mountHomeSidebar(container) {
   render();
   const offDms = bus.on('state:dms', render);
@@ -509,86 +581,6 @@ export function mountHomeSidebar(container) {
       .map((dm, i) => ({ dm, i }))
       .sort((x, y) => rank(x.dm) - rank(y.dm) || x.i - y.i)
       .map((x) => x.dm);
-  }
-
-  async function updateDmPref(dm, patch) {
-    try { setDmPref((await api.setDmPref(dm.id, patch)).pref); } catch (err) { toast(apiErrorMessage(err), { type: 'error' }); }
-  }
-
-  async function markDmRead(dm) {
-    if (!dm.lastMessage) return;
-    try { await api.markRead('dm', dm.id, dm.lastMessage.id); setReadState('dm', dm.id, dm.lastMessage.id); } catch { /* best-effort */ }
-  }
-
-  // A 1:1 gets the full person menu; a group keeps the Delete (creator) / Leave split. Closing a
-  // 1:1 only hides it, so it no longer offers a destructive "leave".
-  function openDmContextMenu(x, y, dm) {
-    const isCreator = dm.isGroup && dm.createdBy === state.me.id;
-    const label = dm.isGroup ? (dm.name || dm.members.map((m) => m.displayName).join(', ')) : ((dm.members[0] || dm.closedBy)?.displayName || t('sidebar.thisConversationFallback'));
-    const pref = dmPrefFor(dm.id);
-    const unread = isUnread('dm', dm.id, dm.lastMessage?.id);
-    const leaveOrDelete = () => {
-      confirmModal({
-        title: isCreator ? t('sidebar.deleteGroupMenuItem') : t('sidebar.leaveConversationMenuItem'),
-        message: isCreator
-          ? t('sidebar.deleteGroupConfirmMessage', { name: escapeHtml(label) })
-          : t('sidebar.leaveConversationConfirmMessage', { name: escapeHtml(label) }),
-        confirmLabel: isCreator ? t('common.deleteForever') : t('sidebar.leaveButton'),
-        onConfirm: async () => {
-          try {
-            if (isCreator) await api.deleteDm(dm.id); else await api.leaveDm(dm.id);
-            removeDm(dm.id);
-            if (state.view.type === 'dm' && state.view.dmId === dm.id) bus.emit('ui:navigate', { type: 'home' });
-          } catch (err) { toast(apiErrorMessage(err, t('sidebar.couldNotLeaveConversation')), { type: 'error' }); }
-        },
-      });
-    };
-    const close = async () => {
-      await updateDmPref(dm, { hidden: true });
-      if (state.view.type === 'dm' && state.view.dmId === dm.id) bus.emit('ui:navigate', { type: 'home' });
-    };
-    const muted = isScopeMuted('dm', dm.id);
-    const muteItem = muted
-      ? { label: dm.isGroup ? t('dmMenu.unmuteConversation') : t('dmMenu.unmuteUser', { name: label }), onClick: () => unmute('dm', dm.id) }
-      : { label: dm.isGroup ? t('dmMenu.muteConversation') : t('dmMenu.muteUser', { name: label }), submenu: muteSubmenu('dm', dm.id) };
-    const head = [
-      { label: t('serverRail.markAsReadMenuItem'), disabled: !unread, onClick: () => markDmRead(dm) },
-      'sep',
-      { label: pref.pinned ? t('dmMenu.unpin') : t('dmMenu.pin'), onClick: () => updateDmPref(dm, { pinned: !pref.pinned }) },
-      { label: pref.favorite ? t('dmMenu.unfavorite') : t('dmMenu.favorite'), onClick: () => updateDmPref(dm, { favorite: !pref.favorite }) },
-      'sep',
-    ];
-    if (dm.isGroup) {
-      openContextMenu(x, y, [
-        ...head,
-        muteItem,
-        'sep',
-        { label: isCreator ? t('sidebar.deleteGroupMenuItem') : t('sidebar.leaveConversationMenuItem'), icon: isCreator ? icons.trash : icons.logout, danger: true, onClick: leaveOrDelete },
-      ]);
-      return;
-    }
-    const other = dm.members[0];
-    const deleteOne = () => confirmModal({
-      title: t('dmMenu.deleteConversation'),
-      message: t('dmMenu.deleteConversationConfirm', { name: escapeHtml(label) }),
-      confirmLabel: t('common.deleteForever'),
-      onConfirm: async () => {
-        try {
-          await api.leaveDm(dm.id);
-          removeDm(dm.id);
-          if (state.view.type === 'dm' && state.view.dmId === dm.id) bus.emit('ui:navigate', { type: 'friends' });
-        } catch (err) { toast(apiErrorMessage(err, t('sidebar.couldNotLeaveConversation')), { type: 'error' }); }
-      },
-    });
-    const deleteItem = { label: t('dmMenu.deleteConversation'), icon: icons.trash, danger: true, onClick: deleteOne };
-    if (!other) { openContextMenu(x, y, [...head, deleteItem]); return; }
-    openContextMenu(x, y, [
-      ...head,
-      ...userActionItems(other, { openProfile: (id) => openFullProfile(id), withClose: { label: t('dmMenu.closeConversation'), onClick: close }, onReport: openReportModal }),
-      'sep',
-      muteItem,
-      deleteItem,
-    ]);
   }
 
   function renderDmRow(dm) {

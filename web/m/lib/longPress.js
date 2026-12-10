@@ -6,9 +6,11 @@ export function onLongPress(root, selector, handler, ms = 450) {
   let sy = 0;
   const clear = () => { clearTimeout(timer); timer = null; };
   root.addEventListener('pointerdown', (e) => {
+    // Cleared for every press: another handler on the same root must not have its click swallowed.
+    fired = false;
     const target = e.target.closest(selector);
     if (!target) return;
-    fired = false; sx = e.clientX; sy = e.clientY;
+    sx = e.clientX; sy = e.clientY;
     timer = setTimeout(() => { fired = true; handler(target, e); }, ms);
   });
   root.addEventListener('pointermove', (e) => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) clear(); });

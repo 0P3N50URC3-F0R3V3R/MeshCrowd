@@ -1,6 +1,6 @@
 import { api } from '../js/api.js';
 import { bus } from '../js/bus.js';
-import { setMe, state, setServers } from '../js/state.js';
+import { setMe, state, setServers, removeServer } from '../js/state.js';
 import { initI18n, applyStaticI18n, t } from '../js/i18n.js';
 import '../js/animatedImages.js';
 import '../js/autoRefocus.js';
@@ -12,7 +12,11 @@ import { initRouter, nav } from './router.js';
 import { parseDeepLink } from './lib/deepLink.mjs';
 import { parseInviteHash } from '../js/inviteHash.mjs';
 import { peekInvite, redeemInviteCode } from '../js/inviteLink.js';
-import { confirmSheet } from './components/bottomSheet.js';
+import { confirmSheet, closeTopSheet } from './components/bottomSheet.js';
+import { setMenuPresenter } from '../js/views/modal.js';
+import { presentMenu } from './lib/menuSheet.js';
+import { ensureServerDetail } from './data.js';
+import { openProfileSheet } from './views/profileSheet.js';
 import { toast } from '../js/utils.js';
 import { installKeyboardSupport } from './lib/keyboard.js';
 import { mountCallBar } from './components/callBar.js';
@@ -103,6 +107,7 @@ async function boot() {
     setPref('lastPlace', place && JSON.stringify(place));
   });
   initCallSession();
+  wireSharedViews();
   mountCallBar(document.getElementById('m-callbar'));
   const pushChat = (target) => {
     if (target.kind !== 'dm') window.__mcShowTab?.('servers');
@@ -142,6 +147,39 @@ async function boot() {
   await revalidate(mePromise, dataPromise);
   // A server or DM first used last session is not in the cached start-up data yet.
   if (pending && nav.depth() === 1) restore();
+}
+
+// Menus, settings and dialogs shared with the desktop UI speak in desktop events.
+function wireSharedViews() {
+  setMenuPresenter(presentMenu);
+  bus.on('ui:openProfile', ({ userId, serverId }) => openProfileSheet(userId, { serverId }));
+  bus.on('ui:serverRemoved', (serverId) => removeServer(serverId));
+  bus.on('ui:serverCreated', async (server) => { setServers((await api.listServers()).servers); bus.emit('m:showServer', server.id); });
+  bus.on('ui:navigate', async (v) => {
+    const jumpToMessageId = v.jumpToMessageId;
+    if (v.type === 'dm') {
+      closeTopSheet();
+      nav.push('chat', { kind: 'dm', dmId: v.dmId, jumpToMessageId });
+      if (v.autoOpenCall) nav.push('voice', { kind: 'dm', dmId: v.dmId });
+      return;
+    }
+    if (v.type !== 'server') return;
+    closeTopSheet();
+    window.__mcShowTab?.('servers');
+    const { serverId, channelId, threadId } = v;
+    const detail = await ensureServerDetail(serverId);
+    if (detail.server.kind === 'site') return nav.push('site', { serverId });
+    if (threadId) return nav.push('chat', { kind: 'thread', serverId, channelId, threadId, jumpToMessageId });
+    const channel = detail.channels.find((c) => c.id === channelId);
+    if (!channel) {
+      bus.emit('m:showServer', serverId);
+      if (nav.depth() > 1) history.go(1 - nav.depth());
+      return;
+    }
+    if (channel.type === 'voice' || channel.type === 'stage') return nav.push('voice', { kind: 'channel', serverId, channelId });
+    if (channel.type === 'forum' || channel.type === 'notes') return nav.push(channel.type, { serverId, channelId });
+    nav.push('chat', { kind: 'channel', serverId, channelId, jumpToMessageId });
+  });
 }
 
 function registerServiceWorker() {

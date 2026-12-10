@@ -1298,6 +1298,10 @@
     "hintMentions": "említések: felhasználó"
   },
   "m": {
+    "moveToCategory": "Áthelyezés kategóriába",
+    "newFolderWith": "Új mappa ezzel…",
+    "moveDown": "Mozgatás lefelé",
+    "moveUp": "Mozgatás felfelé",
     "tabServers": "Szerverek",
     "tabMessages": "Üzenetek",
     "tabNotifications": "Értesítések",
@@ -1845,6 +1849,10 @@
     "couldNotJoinServer": "Nem sikerült csatlakozni a szerverhez."
   },
   "serverSettings": {
+    "seenUpTo": "Legfeljebb {n} tagig",
+    "seenOff": "Kikapcsolva",
+    "seenHint": "Csak a csatorna létrehozója vagy a szerver tulajdonosa módosíthatja. Magától kikapcsol, amíg a korlátnál több tag látja a csatornát, és a bekapcsolás előtti üzeneteket sosem jelöli.",
+    "seenLabel": "Mutassa, ki látta az üzeneteket",
     "transferNameMismatch": "A beírt szöveg nem egyezett ezzel: \"{expected}\" – a tulajdonjog nem lett átadva.",
     "transferOwnershipMenuItem": "Tulajdonjog átadása",
     "transferOwnershipMessage": "<b>{name}</b> legyen a(z) <b>{server}</b> tulajdonosa? Tag maradsz, de elveszíted a tulajdonosi jogokat. Visszaadni csak az új tulajdonos tudja.",
@@ -2079,6 +2087,8 @@
     "roleEffectHint": "Azok a tagok, akiknek ez a legmagasabb színes szerepköre, ezt az animált effektet kapják a nevükön ezen a szerveren. A szerepkör színe az alapszín."
   },
   "chat": {
+    "seenNobody": "Még senki sem látta",
+    "seenListTitle": "Látta",
     "slashAfkDesc": "Beállítja a státuszodat távollévőre, opcionális AFK-üzenettel.",
     "slashDmDesc": "DM-et nyit valakivel, opcionálisan egy első üzenettel.",
     "slashHelpDesc": "Megjeleníti az összes perjeles parancsot és billentyűparancsot.",
@@ -2460,6 +2470,7 @@
     "muted": "Némítva"
   },
   "msgMenu": {
+    "seenBy": "Ki látta…",
     "addReaction": "Reakció hozzáadása",
     "copyText": "Szöveg másolása",
     "copySelection": "Kijelölt szöveg másolása",

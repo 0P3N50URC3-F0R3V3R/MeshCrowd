@@ -2,6 +2,21 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-10
+#### Added: "Seen by" in channels
+- Off by default. The channel's creator (or the server owner) picks Off / up to 5, 10, 15, 20 or 25 members when creating or editing a text channel. It switches itself off while more people than that can see the channel and back on when the count drops, counting only from that moment.
+- A marker under the newest message shows who has seen it (click for the list); any newer message has "Seen by…" in its menu. Invisible users are never added until they read again while visible. Needs the server update and the web deploy.
+#### Added: phone parity with desktop (needs the web deploy)
+- Long press a channel: settings and icon, permissions, invite member, mute for a time, move up/down or to a category, delete. Long press a category: create channel, rename, move, delete.
+- Long press a server: invite code and link, events, settings, timed mute, hide muted channels, show all channels, privacy, server profile, folders and ordering, and the Site menu. Folders now show on the phone.
+- Long press a conversation, friend or member: the full desktop menu (favourite, mute for a time, profile, call, note, nickname, close, invite to server, remove, ignore, block, report). The profile sheet offers the same.
+- Group history cleanup, the "closed this conversation" banner, thread icons, friends' voice activity, custom status, notification settings and About.
+#### Added
+- Checklists (in chats and notes) can be edited from the right-click menu on desktop and by long press on the phone.
+#### Fixed
+- Desktop: the open channel or forum could jump to the end while you were scrolling, whenever anything about the server changed (someone joining, a nickname, a channel or category edit). Scroll position, draft and open edit are now kept. Needs the web deploy.
+- Phone: jumping from saved messages or from a profile did nothing, and leaving a server from its settings left it on screen. Needs the web deploy.
+
 ### 2026-12-09
 #### Added: updater
 - Opt-in update check for every program, against GitHub releases (pre-releases included), every 2-3 hours, silent when GitHub is unreachable. A prompt asks Update / Not now / Ignore this version; nothing is ever installed without asking. A Check for updates button and an on/off switch are in every client's settings (desktop: app settings; phone: You, Android settings; server: Launcher settings).

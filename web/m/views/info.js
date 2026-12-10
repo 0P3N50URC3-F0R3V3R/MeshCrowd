@@ -15,6 +15,10 @@ import { openImageViewer } from '../components/bottomSheet.js';
 import { canDownload } from '../../js/protection.mjs';
 import { channelFlags } from '../../js/protectionDom.js';
 import { openProfileSheet } from './profileSheet.js';
+import { userActionItems } from '../../js/views/userMenu.js';
+import { openReportModal } from '../../js/views/profile.js';
+import { onLongPress } from '../lib/longPress.js';
+import { presentMenu } from '../lib/menuSheet.js';
 
 const TABS = [['members', 'm.infoMembers'], ['media', 'm.infoMedia'], ['links', 'm.infoLinks'], ['files', 'm.infoFiles'], ['pins', 'm.infoPins']];
 
@@ -100,7 +104,7 @@ export function mountInfo(el, params) {
     const tb = e.target.closest('[data-t]');
     if (tb) { tab = tb.dataset.t; paintPane(); return; }
     const u = e.target.closest('[data-u]');
-    if (u) return openProfileSheet(Number(u.dataset.u));
+    if (u) return openProfileSheet(Number(u.dataset.u), { serverId: params.serverId });
     const pin = e.target.closest('[data-pin]');
     if (pin) return nav.push('chat', { kind, serverId: params.serverId, channelId: params.channelId, dmId: params.dmId, threadId: params.threadId, jumpToMessageId: Number(pin.dataset.pin) });
     const v = e.target.closest('[data-v]');
@@ -115,6 +119,11 @@ export function mountInfo(el, params) {
       const pref = notificationPrefFor('dm', params.dmId) === 'mute' ? 'all' : 'mute';
       try { await api.setNotificationPref('dm', params.dmId, pref); setPrefState('dm', params.dmId, pref); paintQuick(); } catch (err) { handleError(err); }
     }
+  });
+
+  onLongPress(pane, '[data-u]', (node) => {
+    const u = members.find((x) => x.id === Number(node.dataset.u));
+    if (u && u.id !== state.me.id) presentMenu(userActionItems(u, { openProfile: (id) => openProfileSheet(id, { serverId: params.serverId }), withMessage: true, onReport: openReportModal }), nameFor(u));
   });
 
   const offUpdate = bus.on('ws:message_update', ({ message }) => {

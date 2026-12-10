@@ -24,6 +24,8 @@ import { t } from '../i18n.js';
 import { EVENT_GROUPS } from '../eventText.js';
 import { VOICE_QUALITY_IDS, VOICE_QUALITY_PRESETS, DEFAULT_VOICE_QUALITY } from '../voiceQuality.js';
 
+const SEEN_TYPES = new Set(['public', 'private', 'announcement', 'readonly']);
+const SEEN_LIMITS = [0, 5, 10, 15, 20, 25];
 function channelTypes() {
   return [
     { value: 'public', title: t('serverSettings.channelTypePublicTitle'), desc: t('serverSettings.channelTypePublicDesc'), icon: icons.hash },
@@ -913,6 +915,11 @@ function buildServerSettings(serverId, opts) {
       selectedChannelId = null;
       if (ch) openChannelEditor(d, ch);
     }
+    if (opts.permissionsChannelId) {
+      const ch = d.channels.find((c) => c.id === opts.permissionsChannelId);
+      opts.permissionsChannelId = null;
+      if (ch) openChannelOverrides(d, ch);
+    }
   }
 
   function iconFor(type) {
@@ -923,6 +930,7 @@ function buildServerSettings(serverId, opts) {
     let type = channel?.type || 'public';
     // Owner only, whatever roles anyone else holds. The server enforces the same rule.
     const canProtect = !!channel && d.server.owner_id === state.me.id;
+    const canSetSeen = !channel || d.server.owner_id === state.me.id || channel.created_by === state.me.id;
     let disabledEvents;
     try { disabledEvents = new Set(JSON.parse(channel?.event_filter || '[]')); } catch { disabledEvents = new Set(); }
     const m = openModal({
@@ -974,6 +982,14 @@ function buildServerSettings(serverId, opts) {
               <label class="checkbox-row"><input type="checkbox" data-protect="${bit}" ${(channel.protect_flags || 0) & bit ? 'checked' : ''}> <span>${t(`protection.${key}`)}</span></label>
               <div class="hint">${t(`protection.${key}Hint`)}</div>
             </div>`).join('')}
+          </div>` : ''}
+          ${canSetSeen ? `
+          <div class="field" id="c-seen-field" ${SEEN_TYPES.has(type) ? '' : 'style="display:none"'}>
+            <label>${t('serverSettings.seenLabel')}</label>
+            <select class="input" id="c-seen">
+              ${SEEN_LIMITS.map((n) => `<option value="${n}" ${(channel?.seen_limit || 0) === n ? 'selected' : ''}>${n ? t('serverSettings.seenUpTo', { n }) : t('serverSettings.seenOff')}</option>`).join('')}
+            </select>
+            <div class="hint">${t('serverSettings.seenHint')}</div>
           </div>` : ''}
           <div class="field" id="c-vq-field" ${type === 'voice' || type === 'stage' ? '' : 'style="display:none"'}>
             <label>${t('serverSettings.voiceQualityLabel')} <span class="hint">${t('serverSettings.voiceQualityHint')}</span></label>
@@ -1033,7 +1049,7 @@ function buildServerSettings(serverId, opts) {
               <span class="ctp-icon">${ct.icon(20)}</span>
               <div class="ctp-text"><div class="ctp-title">${ct.title}</div><div class="ctp-desc">${ct.desc}</div></div>
             </div>`).join('');
-          ctp.querySelectorAll('[data-type]').forEach((n) => n.addEventListener('click', () => { type = n.dataset.type; body.querySelector('#c-vq-field').style.display = type === 'voice' || type === 'stage' ? '' : 'none'; body.querySelector('#c-nsfw-field').style.display = type === 'voice' || type === 'stage' || type === 'notes' ? 'none' : ''; body.querySelector('#c-events-field').style.display = type === 'announcement' ? '' : 'none'; const protectField = body.querySelector('#c-protect-field'); if (protectField) protectField.style.display = PROTECTABLE_TYPES.has(type) ? '' : 'none'; drawTypes(); }));
+          ctp.querySelectorAll('[data-type]').forEach((n) => n.addEventListener('click', () => { type = n.dataset.type; body.querySelector('#c-vq-field').style.display = type === 'voice' || type === 'stage' ? '' : 'none'; body.querySelector('#c-nsfw-field').style.display = type === 'voice' || type === 'stage' || type === 'notes' ? 'none' : ''; body.querySelector('#c-events-field').style.display = type === 'announcement' ? '' : 'none'; const protectField = body.querySelector('#c-protect-field'); if (protectField) protectField.style.display = PROTECTABLE_TYPES.has(type) ? '' : 'none'; const seenField = body.querySelector('#c-seen-field'); if (seenField) seenField.style.display = SEEN_TYPES.has(type) ? '' : 'none'; drawTypes(); }));
         }
         drawTypes();
       },
@@ -1054,9 +1070,11 @@ function buildServerSettings(serverId, opts) {
       const voiceQuality = !channel && (type === 'voice' || type === 'stage') ? m.body.querySelector('#c-voice-quality').value : undefined;
       const nsfw = m.body.querySelector('#c-nsfw').checked && type !== 'voice' && type !== 'stage' && type !== 'notes';
       const eventFilter = [...m.body.querySelectorAll('[data-event-type]')].filter((cb) => !cb.checked).map((cb) => cb.dataset.eventType);
+      const seenLimit = canSetSeen && SEEN_TYPES.has(type) ? Number(m.body.querySelector('#c-seen').value) : 0;
       try {
         if (channel) {
           await api.updateChannel(serverId, channel.id, { name, topic, type, categoryId, nsfw, eventFilter });
+          if (canSetSeen && SEEN_TYPES.has(type) && seenLimit !== (channel.seen_limit || 0)) await api.setChannelSeen(serverId, channel.id, seenLimit);
           const slowmodeInput = m.body.querySelector('#c-slowmode');
           if (slowmodeInput && Number(slowmodeInput.value) !== (channel.slowmode_seconds || 0)) {
             await api.setChannelSlowmode(serverId, channel.id, Number(slowmodeInput.value) || 0);
@@ -1066,7 +1084,7 @@ function buildServerSettings(serverId, opts) {
             if (flags !== (channel.protect_flags || 0)) await api.setChannelProtection(serverId, channel.id, flags);
           }
         } else {
-          await api.createChannel(serverId, { name, topic, type, categoryId, voiceQuality, nsfw, eventFilter });
+          await api.createChannel(serverId, { name, topic, type, categoryId, voiceQuality, nsfw, eventFilter, seenLimit });
         }
         await refresh();
         m.close();

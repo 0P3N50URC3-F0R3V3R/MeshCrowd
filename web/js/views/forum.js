@@ -13,6 +13,7 @@ import { markPinsSeen } from '../pinSeen.js';
 import { mountPinnedPanel } from './pinnedPanel.js';
 import { canEditPost, canDeletePost } from '../threadPerms.mjs';
 import { editPost, deletePost } from './postActions.js';
+import { carryOver, takeCarried } from '../carryOver.mjs';
 
 // Discord-style forum channel: a list of titled posts (each its own thread) instead of one flat
 // message log. Posting = creating a thread with a title + opening message.
@@ -76,15 +77,25 @@ export function mountForum(container, { serverId, channelId, channelName, canSen
   });
   const offThreadsUnread = bus.on('state:threads', () => { if (!loading) render(); });
 
+  const carried = takeCarried(`forum:${channelId}`);
+  if (carried) {
+    ({ posts, query, sort } = carried);
+    loading = false;
+    container.querySelector('#forum-search').value = query;
+    container.querySelector('#forum-sort').value = sort;
+    render();
+    const open = posts.find((p) => p.id === carried.openId);
+    if (open) openPost(open);
+  }
   load();
 
   async function load() {
-    loading = true;
+    loading = !posts.length;
     render();
     try {
       posts = (await api.listThreads(serverId, channelId)).threads;
     } catch {
-      posts = [];
+      /* a rebuilt forum keeps the posts it had */
     } finally {
       loading = false;
       render();
@@ -239,6 +250,7 @@ export function mountForum(container, { serverId, channelId, channelName, canSen
   }
 
   function destroy() {
+    carryOver(`forum:${channelId}`, { posts, query, sort, openId });
     offCreate(); offUpdate(); offDelete(); offMessage(); offThreadsUnread(); offChannelMsg();
     openChat?.destroy?.();
     pinsPanel?.destroy?.();

@@ -2,6 +2,21 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-10
+#### Új: „Látta” a csatornákban
+- Alapból kikapcsolva. A csatorna létrehozója (vagy a szerver tulajdonosa) szöveges csatorna létrehozásakor vagy szerkesztésekor választ: Kikapcsolva / legfeljebb 5, 10, 15, 20 vagy 25 tagig. Magától kikapcsol, amíg ennél többen látják a csatornát, és visszakapcsol, ha csökken a létszám, de csak onnantól számol.
+- A legújabb üzenet alatt jelzés mutatja, ki látta (kattintásra lista); minden újabb üzenet menüjében ott a „Ki látta…”. A láthatatlan felhasználó csak akkor kerül fel, ha látható állapotban újra olvas. Szerverfrissítés és webes telepítés szükséges.
+#### Új: a telefon felzárkózik az asztali változathoz (webes telepítés szükséges)
+- Csatorna hosszan nyomása: beállítások és ikon, jogosultságok, tag meghívása, időzített némítás, mozgatás fel/le vagy kategóriába, törlés. Kategória hosszan nyomása: csatorna létrehozása, átnevezés, mozgatás, törlés.
+- Szerver hosszan nyomása: meghívókód és link, események, beállítások, időzített némítás, némított csatornák elrejtése, összes csatorna mutatása, adatvédelem, szerverprofil, mappák és sorrend, valamint az Oldal menüje. A mappák már a telefonon is látszanak.
+- Beszélgetés, ismerős vagy tag hosszan nyomása: a teljes asztali menü (kedvenc, időzített némítás, profil, hívás, jegyzet, becenév, bezárás, meghívás szerverre, eltávolítás, mellőzés, blokkolás, jelentés). A profillap ugyanezt kínálja.
+- Csoportelőzmény törlése, „lezárta ezt a beszélgetést” sáv, szálikonok, ismerősök hangcsatorna-aktivitása, egyéni állapot, értesítési beállítások és Névjegy.
+#### Hozzáadva
+- Az ellenőrzőlisták (csevegésben és jegyzetben) asztalon jobb kattintással, telefonon hosszan nyomással is szerkeszthetők.
+#### Javítva
+- Asztal: a nyitott csatorna vagy fórum görgetés közben a végére ugorhatott, ha bármi változott a szerveren (csatlakozás, becenév, csatorna- vagy kategóriaszerkesztés). A görgetési pozíció, a piszkozat és a nyitott szerkesztés megmarad. Webes telepítés szükséges.
+- Telefon: a mentett üzenetekből vagy profilból való ugrás nem csinált semmit, és a szerver a beállításokból való kilépés után is a képernyőn maradt. Webes telepítés szükséges.
+
 ### 2026-12-09
 #### Új: frissítő
 - Minden programban opcionális frissítésellenőrzés a GitHub kiadások ellen (előzetes kiadásokkal együtt), 2-3 óránként, csendben kihagyva, ha a GitHub nem érhető el. Egy kérdés: Frissítés / Most nem / Ezt a verziót kihagyom; kérdezés nélkül semmi sem települ. Minden kliens beállításaiban van Frissítések keresése gomb és be/ki kapcsoló (asztal: alkalmazásbeállítások; telefon: Te, Android beállítások; szerver: Launcher beállítások).

@@ -368,3 +368,14 @@ button.m-att-file { width: 100%; border: 0; text-align: left; font: inherit; }
 #m-share-send { width: 100%; margin: 4px 0 8px; }
 .m-share-srv { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 10px; overflow: hidden; display: block; background: var(--bg-hover); font-size: 13px; font-weight: 700; color: #fff; }
 .m-share-list .avatar { flex: 0 0 auto; }
+
+.m-rail-folder { display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; border-radius: 16px; width: 52px; padding: 2px 0; }
+.m-folder-icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: #fff; overflow: hidden; }
+.m-folder-icon img { width: 100%; height: 100%; object-fit: cover; }
+.m-folder-icon .folder-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 4px; width: 100%; height: 100%; box-sizing: border-box; }
+.m-folder-icon .folder-grid-cell { overflow: hidden; border-radius: 4px; display: grid; place-items: center; min-width: 0; min-height: 0; }
+.m-folder-icon .folder-grid-cell > * { max-width: 100%; max-height: 100%; font-size: 8px; }
+.m-seen[data-seen] { min-height: 28px; cursor: pointer; }
+
+/* From shell.css, which the phone does not load; shared dialogs rely on it. */
+.hidden { display: none !important; }

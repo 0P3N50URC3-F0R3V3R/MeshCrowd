@@ -189,29 +189,7 @@ export async function openProfileModal(userId, { serverId, anchor, asStranger = 
           ? { label: t('userMenu.unblock'), danger: true, onClick: () => unblock(user) }
           : { label: t('userMenu.block'), danger: true, onClick: () => confirmBlock(user) },
       ].filter(Boolean);
-      if (canManageColor(serverId)) {
-        items.push({
-          label: t('profile.setNameColorMenuItem'),
-          icon: icons.edit,
-          onClick: () => openSetColorModal(serverId, userId, user),
-        });
-      }
-      if (canBan(serverId)) {
-        items.push({
-          label: t('profile.banFromServerMenuItem'),
-          icon: icons.trash,
-          danger: true,
-          onClick: () => confirmModal({
-            title: t('profile.banMemberTitle'),
-            message: t('profile.banMemberMessage', { name: escapeHtml(user.displayName) }),
-            confirmLabel: t('profile.banButton'),
-            onConfirm: async () => {
-              try { await api.banMember(serverId, userId); toast(t('profile.memberBannedToast')); m.close(); }
-              catch (err) { toast(apiErrorMessage(err), { type: 'error' }); }
-            },
-          }),
-        });
-      }
+      items.push(...moderationItems(serverId, userId, user, () => m.close()));
       items.push({
         label: t('profile.reportUserMenuItem'),
         icon: icons.flag,
@@ -316,6 +294,31 @@ export function openReportModal(user) {
   });
 }
 
+// Server-specific entries of a profile's menu, shared with the phone sheet.
+export function moderationItems(serverId, userId, user, onDone) {
+  const items = [];
+  if (canManageColor(serverId)) {
+    items.push({ label: t('profile.setNameColorMenuItem'), icon: icons.edit, onClick: () => openSetColorModal(serverId, userId, user) });
+  }
+  if (canBan(serverId)) {
+    items.push({
+      label: t('profile.banFromServerMenuItem'),
+      icon: icons.trash,
+      danger: true,
+      onClick: () => confirmModal({
+        title: t('profile.banMemberTitle'),
+        message: t('profile.banMemberMessage', { name: escapeHtml(user.displayName) }),
+        confirmLabel: t('profile.banButton'),
+        onConfirm: async () => {
+          try { await api.banMember(serverId, userId); toast(t('profile.memberBannedToast')); onDone?.(); }
+          catch (err) { toast(apiErrorMessage(err), { type: 'error' }); }
+        },
+      }),
+    });
+  }
+  return items;
+}
+
 function canBan(serverId) {
   if (!serverId) return false;
   const detail = getServerDetail(serverId);
@@ -387,7 +390,7 @@ function openSetColorModal(serverId, userId, user) {
   });
 }
 
-async function shareProfile(user) {
+export async function shareProfile(user) {
   const text = `${user.displayName} (@${user.username}) - ${location.origin}/#user=${user.id}`;
   try { await navigator.clipboard.writeText(text); toast(t('profile.profileCopiedToast')); } catch { toast(t('sidebar.couldNotCopyManual')); }
 }

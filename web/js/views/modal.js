@@ -149,7 +149,12 @@ export function confirmTypedModal({ title, message, expectedText, confirmLabel =
 // Right-click / kebab context menu. `items`: [{label, icon?, danger?, onClick} | 'sep']
 // Item shapes: 'sep' | { emojiRow: [emoji...], onPick(emoji) } | { label, icon, danger, onClick, sub (small second line), checked (renders a
 // checkbox), disabled, submenu: [items] (opens to the side on hover/click instead of onClick) }.
+// The phone UI shows the same menus as bottom sheets.
+let menuPresenter = null;
+export function setMenuPresenter(fn) { menuPresenter = fn; }
+
 export function openContextMenu(x, y, items) {
+  if (menuPresenter) return menuPresenter(items);
   document.querySelectorAll('.context-menu').forEach((n) => n.remove());
   const menus = [];
 

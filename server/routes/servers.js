@@ -39,6 +39,7 @@ const router = express.Router();
 const { VOICE_QUALITIES, DEFAULT_VOICE_QUALITY } = require('../lib/voiceQuality');
 const serverInvites = require('../lib/serverInvites');
 const { nsfwBlock } = require('../lib/ageGate');
+const channelSeen = require('../lib/channelSeen');
 const protection = require('../lib/protection');
 const { relayProtectionChange } = require('../lib/remoteChannelEvents');
 const { isLevel } = require('../lib/verification');
@@ -920,7 +921,8 @@ function cleanEventFilter(value) {
 }
 
 router.post('/:id/channels', requireMember, requirePerm(PERMISSIONS.MANAGE_CHANNELS), (req, res) => {
-  const { name, type, topic, categoryId, voiceQuality, nsfw, eventFilter } = req.body || {};
+  const { name, type, topic, categoryId, voiceQuality, nsfw, eventFilter, seenLimit = 0 } = req.body || {};
+  if (!channelSeen.LIMITS.includes(seenLimit)) return res.status(400).json({ error: 'invalid seenLimit' });
   if (typeof name !== 'string') return res.status(400).json({ error: 'channel name required' });
   const filter = eventFilter === undefined ? [] : cleanEventFilter(eventFilter);
   if (!filter) return res.status(400).json({ error: 'invalid eventFilter' });
@@ -931,9 +933,10 @@ router.post('/:id/channels', requireMember, requirePerm(PERMISSIONS.MANAGE_CHANN
   if (catId === undefined) return res.status(400).json({ error: 'invalid categoryId' });
   if (voiceQuality !== undefined && !VOICE_QUALITIES.has(voiceQuality)) return res.status(400).json({ error: 'invalid voiceQuality' });
   const maxPos = db.prepare('SELECT MAX(position) AS m FROM channels WHERE server_id = ?').get(req.server.id).m || 0;
-  const info = db.prepare('INSERT INTO channels (server_id, name, type, topic, position, category_id, voice_quality, nsfw, event_filter) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .run(req.server.id, cleanName, chType, singleLine(topic, 200), maxPos + 1, catId, voiceQuality || DEFAULT_VOICE_QUALITY, nsfw && chType !== 'notes' ? 1 : 0, JSON.stringify(filter));
+  const info = db.prepare('INSERT INTO channels (server_id, name, type, topic, position, category_id, voice_quality, nsfw, event_filter, created_by, seen_limit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(req.server.id, cleanName, chType, singleLine(topic, 200), maxPos + 1, catId, voiceQuality || DEFAULT_VOICE_QUALITY, nsfw && chType !== 'notes' ? 1 : 0, JSON.stringify(filter), req.user.id, channelSeen.TYPES.has(chType) ? seenLimit : 0);
   const channel = db.prepare('SELECT * FROM channels WHERE id = ?').get(info.lastInsertRowid);
+  channelSeen.sync(channel);
   logAudit(req.server.id, req.user.id, 'channel_create', 'channel', channel.id, { name: cleanName, type: chType });
   broadcastToChannel(channel, { type: 'channel_create', channel });
   postServerEvent(req.server.id, 'channel_create', null, { channel: channel.name }, req.user.id);
@@ -1079,6 +1082,20 @@ router.put('/:id/channels/:channelId/protection', requireMember, (req, res) => {
   broadcastToServer(req.server.id, { type: 'server_refresh', serverId: req.server.id });
   relayProtectionChange(updated);
   res.json({ channel: updated });
+});
+
+// The channel's creator, or the server owner, who also covers channels older than the creator record.
+router.put('/:id/channels/:channelId/seen', requireMember, (req, res) => {
+  const channel = db.prepare('SELECT * FROM channels WHERE id = ? AND server_id = ?').get(req.params.channelId, req.server.id);
+  if (!channel) return res.status(404).json({ error: 'channel not found' });
+  if (req.server.owner_id !== req.user.id && channel.created_by !== req.user.id) return res.status(403).json({ error: 'only the channel creator can change this' });
+  if (!channelSeen.TYPES.has(channel.type)) return res.status(400).json({ error: 'this channel type has no seen markers' });
+  const limit = req.body?.limit;
+  if (!channelSeen.LIMITS.includes(limit)) return res.status(400).json({ error: 'invalid limit' });
+  db.prepare('UPDATE channels SET seen_limit = ? WHERE id = ?').run(limit, channel.id);
+  logAudit(req.server.id, req.user.id, 'channel_update', 'channel', channel.id, { seenLimit: limit });
+  broadcastToServer(req.server.id, { type: 'server_refresh', serverId: req.server.id });
+  res.json({ channel: db.prepare('SELECT * FROM channels WHERE id = ?').get(channel.id) });
 });
 
 router.put('/:id/channels/:channelId/overrides/:roleId', requireMember, requirePerm(PERMISSIONS.MANAGE_CHANNELS), (req, res) => {

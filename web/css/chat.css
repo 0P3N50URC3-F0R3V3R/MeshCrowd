@@ -394,6 +394,7 @@
 .dm-seen-avatars .avatar, .dm-seen-avatars .avatar-fallback { width: 16px; height: 16px; margin-left: -6px; border: 1.5px solid var(--bg-primary); border-radius: 50%; }
 .dm-seen-avatars .avatar:first-child, .dm-seen-avatars .avatar-fallback:first-child { margin-left: 0; }
 
+.channel-seen { cursor: pointer; }
 .typing-indicator {
   height: 22px;
   padding: 0 16px;

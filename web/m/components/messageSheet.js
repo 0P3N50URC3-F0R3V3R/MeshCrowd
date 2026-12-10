@@ -10,7 +10,8 @@ import { openEmojiSheet, QUICK_EMOJI } from './emojiSheet.js';
 import { copyText } from '../views/serversTab.js';
 import { PROTECT } from '../../js/protection.mjs';
 import { channelFlags } from '../../js/protectionDom.js';
-import { messageAsText } from '../../js/checklistModel.mjs';
+import { messageAsText, checklistLevel } from '../../js/checklistModel.mjs';
+import { openChecklistSheet } from './checklistCard.js';
 import { notesTargets, saveMessageToNotes } from '../../js/saveToNotes.js';
 
 const REMINDERS = [['remind5m', 5], ['remind1h', 60], ['remind3h', 180], ['remind24h', 1440], ['remind3d', 4320]];
@@ -88,6 +89,7 @@ export async function openMessageSheet(msg, ctx) {
     ctx.canSend && { id: 'reply', icon: icons.reply(20), label: t('m.actReply') },
     copyAllowed && messageAsText(msg) && { id: 'copy', icon: icons.copy(20), label: t('m.actCopy') },
     (mine || ctx.canEditOthers) && ctx.canSend && { id: 'edit', icon: icons.edit(20), label: t('m.actEdit') },
+    checklistLevel(msg.checklist, state.me.id) === 'edit' && { id: 'checklist', icon: icons.check(20), label: t('checklist.editTitle') },
     (ctx.kind === 'dm' || ctx.canManage) && { id: msg.pinnedAt ? 'unpin' : 'pin', icon: icons.pin(20), label: msg.pinnedAt ? t('m.actUnpin') : t('m.actPin') },
     ctx.kind === 'channel' && ctx.canSend && { id: 'thread', icon: icons.messageSquare(20), label: t('m.actThread') },
     copyAllowed && { id: 'forward', icon: icons.forward(20), label: t('m.actForward') },
@@ -97,6 +99,7 @@ export async function openMessageSheet(msg, ctx) {
     { id: 'link', icon: icons.link(20), label: t('msgMenu.copyLink') },
     // Android's WebView has no speech synthesis, so the app itself never offers this.
     typeof speechSynthesis !== 'undefined' && messageAsText(msg) && { id: 'speak', icon: icons.headphones(20), label: t('msgMenu.readAloud') },
+    ctx.seen?.eligible(msg) && { id: 'seen', icon: icons.eye(20), label: t('msgMenu.seenBy') },
     !mine && { id: 'report', icon: icons.flag(20), label: t('m.actReport') },
     (mine || ctx.canManage) && { id: 'delete', icon: icons.trash(20), label: t('m.actDelete'), danger: true },
   ].filter(Boolean);
@@ -110,6 +113,7 @@ export async function openMessageSheet(msg, ctx) {
       case 'reply': ctx.composer.setReply(msg); break;
       case 'copy': await copyText(messageAsText(msg)); toast(t('m.copied')); break;
       case 'edit': ctx.composer.setEdit(msg); break;
+      case 'checklist': openChecklistSheet(ctx, msg); break;
       case 'pin': await api.pinMessage(msg.id); break;
       case 'unpin': await api.unpinMessage(msg.id); break;
       case 'thread': await createThread(msg, ctx); break;
@@ -120,6 +124,7 @@ export async function openMessageSheet(msg, ctx) {
       case 'remind': await remind(msg); break;
       case 'link': await copyText(messageLink(msg, ctx)); toast(t('msgMenu.linkCopiedToast')); break;
       case 'speak': speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(messageAsText(msg))); break;
+      case 'seen': ctx.seen.open(msg); break;
       case 'report': await report(msg); break;
       case 'delete': if (await confirmSheet(t('m.deleteConfirm'))) await api.deleteMessage(msg.id); break;
       default: break;

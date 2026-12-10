@@ -143,6 +143,9 @@ const COLUMN_MIGRATIONS = [
   { table: 'users', column: 'notes_quota_mb', ddl: 'ALTER TABLE users ADD COLUMN notes_quota_mb INTEGER' },
   { table: 'federation_peers', column: 'protect_aware', ddl: 'ALTER TABLE federation_peers ADD COLUMN protect_aware INTEGER NOT NULL DEFAULT 0' },
   { table: 'channels', column: 'protect_flags', ddl: 'ALTER TABLE channels ADD COLUMN protect_flags INTEGER NOT NULL DEFAULT 0' },
+  { table: 'channels', column: 'seen_limit', ddl: 'ALTER TABLE channels ADD COLUMN seen_limit INTEGER NOT NULL DEFAULT 0' },
+  { table: 'channels', column: 'seen_since_id', ddl: 'ALTER TABLE channels ADD COLUMN seen_since_id INTEGER' },
+  { table: 'channels', column: 'created_by', ddl: 'ALTER TABLE channels ADD COLUMN created_by INTEGER' },
 ];
 for (const { table, column, ddl } of COLUMN_MIGRATIONS) {
   const cols = db.prepare(`PRAGMA table_info(${table})`).all();

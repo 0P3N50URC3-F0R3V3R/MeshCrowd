@@ -12,6 +12,10 @@ import { redeemInviteCode } from '../inviteLink.js';
 import { refreshRemoteServers, confirmLeaveRemote } from './remoteServer.js';
 import { canEditSite, deleteSite } from './site.js';
 
+// Which folders are currently expanded — deliberately local/session-only UI state, not part
+// of the persisted layout (matches Discord: folder open/closed state doesn't sync).
+export const expandedFolders = new Set();
+
 // A function (not a module-level constant) so the names re-evaluate against the current
 // language — see userBar.js's statusOptions() for why a plain top-level array would freeze.
 function folderColors() {
@@ -36,12 +40,412 @@ export async function joinWithCode(code) {
   }
 }
 
+// Reconciles the persisted layout against the live server list: drops folder/server entries
+// for servers we're no longer in, and appends any server the layout doesn't mention yet
+// (freshly joined, or layout never customized) as a plain top-level item.
+export function resolveLayout() {
+  const knownIds = new Set(state.servers.map((s) => s.id));
+  const placed = new Set();
+  const items = [];
+  for (const entry of state.serverLayout) {
+    if (entry.type === 'server') {
+      if (knownIds.has(entry.id) && !placed.has(entry.id)) { items.push(entry); placed.add(entry.id); }
+    } else if (entry.type === 'folder') {
+      const servers = entry.servers.filter((id) => knownIds.has(id) && !placed.has(id));
+      if (servers.length === 0) continue;
+      servers.forEach((id) => placed.add(id));
+      items.push({ ...entry, servers });
+    }
+  }
+  for (const s of state.servers) if (!placed.has(s.id)) items.push({ type: 'server', id: s.id });
+  return items;
+}
+
+// The collapsed folder icon: a custom uploaded image if set, else a chosen built-in glyph
+// tinted onto the folder's color, else (the original/default) a 2x2 preview grid of the
+// folder's own member server icons.
+export function renderFolderGlyph(folder, memberServers) {
+  const icon = folder.icon || { kind: 'auto' };
+  if (icon.kind === 'image' && icon.value) {
+    return `<img src="${escapeHtml(icon.value)}" alt="" draggable="false" style="width:100%;height:100%;object-fit:cover">`;
+  }
+  if (icon.kind === 'builtin' && icons[icon.value]) {
+    return icons[icon.value](24);
+  }
+  return `<div class="folder-grid">${memberServers.slice(0, 4).map((s) => `<div class="folder-grid-cell">${serverIconHtml(s, 20)}</div>`).join('')}</div>`;
+}
+
+// A one-server "folder" isn't meaningful — dissolve it back to a plain top-level item in the
+// same spot rather than leaving a folder pouch around a single icon.
+function dissolveSingletonFolders(layout) {
+  const out = [];
+  for (const e of layout) {
+    if (e.type === 'folder' && e.servers.length === 1) {
+      expandedFolders.delete(e.id);
+      out.push({ type: 'server', id: e.servers[0] });
+    } else {
+      out.push(e);
+    }
+  }
+  return out;
+}
+
+function saveLayout(layout) {
+  const cleaned = dissolveSingletonFolders(layout);
+  setServerLayout(cleaned); // optimistic — re-renders immediately off local state
+  api.setServerLayout(cleaned).catch(() => toast(t('serverRail.couldNotSaveLayout'), { type: 'error' }));
+}
+
+function removeServerFromLayout(layout, serverId) {
+  return layout
+    .map((e) => (e.type === 'folder' ? { ...e, servers: e.servers.filter((id) => id !== serverId) } : e))
+    .filter((e) => e.type !== 'folder' || e.servers.length > 0)
+    .filter((e) => !(e.type === 'server' && e.id === serverId));
+}
+
+export function moveServerIntoFolder(serverId, folderId) {
+  const layout = removeServerFromLayout(resolveLayout(), serverId);
+  const idx = layout.findIndex((e) => e.type === 'folder' && e.id === folderId);
+  if (idx === -1) return;
+  layout[idx] = { ...layout[idx], servers: [...layout[idx].servers, serverId] };
+  saveLayout(layout);
+}
+
+export function createFolderWithServers(serverIdA, serverIdB) {
+  const layout = resolveLayout();
+  const originalIdx = layout.findIndex((e) => e.type === 'server' && e.id === serverIdA);
+  const withoutBoth = removeServerFromLayout(removeServerFromLayout(layout, serverIdA), serverIdB);
+  const folder = { type: 'folder', id: `f${Date.now()}`, name: t('serverRail.defaultFolderName'), color: folderColors()[0].hex, icon: { kind: 'auto' }, servers: [serverIdA, serverIdB] };
+  withoutBoth.splice(Math.min(originalIdx === -1 ? withoutBoth.length : originalIdx, withoutBoth.length), 0, folder);
+  saveLayout(withoutBoth);
+  expandedFolders.add(folder.id); // show the merge happening, rather than a silent icon swap
+}
+
+function removeServerFromFolder(serverId) {
+  const layout = removeServerFromLayout(resolveLayout(), serverId);
+  layout.push({ type: 'server', id: serverId });
+  saveLayout(layout);
+}
+
+export function reorderEntry(dType, dId, targetType, targetId) {
+  const layout = resolveLayout();
+  const matches = (e, type, id) => (type === 'server' ? e.type === 'server' && e.id === id : e.type === 'folder' && e.id === id);
+  const dIdx = layout.findIndex((e) => matches(e, dType, dId));
+  if (dIdx === -1) return;
+  const [dragged] = layout.splice(dIdx, 1);
+  const tIdx = layout.findIndex((e) => matches(e, targetType, targetId));
+  layout.splice(tIdx === -1 ? layout.length : tIdx, 0, dragged);
+  saveLayout(layout);
+}
+
+function updateFolder(folderId, patch) {
+  const layout = resolveLayout().map((e) => (e.type === 'folder' && e.id === folderId ? { ...e, ...patch } : e));
+  saveLayout(layout);
+}
+
+function deleteFolder(folderId) {
+  const layout = resolveLayout();
+  const folder = layout.find((e) => e.type === 'folder' && e.id === folderId);
+  if (!folder) return;
+  const withoutFolder = layout.filter((e) => !(e.type === 'folder' && e.id === folderId));
+  const idx = layout.indexOf(folder);
+  withoutFolder.splice(Math.min(idx, withoutFolder.length), 0, ...folder.servers.map((id) => ({ type: 'server', id })));
+  expandedFolders.delete(folderId);
+  saveLayout(withoutFolder);
+}
+
+// Marks every channel in a server read in one shot — the rail's own unread pill has no
+// per-channel granularity to click, so this is the only way to clear it without opening each
+// channel individually.
+async function markServerRead(serverId) {
+  const channels = getServerDetail(serverId)?.channels || [];
+  for (const ch of channels) {
+    if (!ch.last_message_id || !isUnread('channel', ch.id, ch.last_message_id)) continue;
+    try { await api.markRead('channel', ch.id, ch.last_message_id); setReadState('channel', ch.id, ch.last_message_id); } catch { /* best-effort */ }
+  }
+}
+
+function moveServerToFolderAt(serverId, folderId, where) {
+  const layout = removeServerFromLayout(resolveLayout(), serverId);
+  const idx = layout.findIndex((e) => e.type === 'folder' && e.id === folderId);
+  if (idx === -1) return;
+  const servers = where === 'first' ? [serverId, ...layout[idx].servers] : [...layout[idx].servers, serverId];
+  layout[idx] = { ...layout[idx], servers };
+  saveLayout(layout);
+  expandedFolders.add(folderId);
+}
+
+async function updateServerPref(serverId, patch) {
+  try {
+    const res = await api.setServerPrefs(serverId, patch);
+    setServerPref(res.pref);
+  } catch { toast(t('serverRail.couldNotSaveServerPrefs'), { type: 'error' }); }
+}
+
+function muteMenuItem(serverId) {
+  const pref = serverPrefFor(serverId);
+  if (isServerMuted(serverId)) {
+    const forever = Date.parse(pref.mutedUntil) > Date.now() + 365 * 24 * 3600 * 1000;
+    return {
+      label: t('serverRail.unmuteServerMenuItem'),
+      icon: icons.bell,
+      sub: forever ? t('serverRail.mutedForeverSub') : t('serverRail.mutedUntilSub', { time: new Date(pref.mutedUntil).toLocaleString() }),
+      onClick: () => updateServerPref(serverId, { mute: null }),
+    };
+  }
+  const durations = [['mute15m', 15], ['mute1h', 60], ['mute3h', 180], ['mute8h', 480], ['mute24h', 1440]];
+  return {
+    label: t('serverRail.muteServerMenuItem'),
+    icon: icons.bellOff,
+    submenu: [
+      ...durations.map(([key, minutes]) => ({ label: t(`serverRail.${key}`), onClick: () => updateServerPref(serverId, { mute: { minutes } }) })),
+      { label: t('serverRail.muteForever'), onClick: () => updateServerPref(serverId, { mute: { forever: true } }) },
+    ],
+  };
+}
+
+function notificationMenuItem(serverId) {
+  const level = serverPrefFor(serverId).notifLevel;
+  const options = [['all', 'shell.allMessagesOption'], ['mentions', 'shell.onlyMentionsOption'], ['mute', 'shell.nothingOption']];
+  const current = options.find(([v]) => v === level);
+  return {
+    label: t('serverRail.notificationSettingsMenuItem'),
+    sub: current ? t(current[1]) : t('serverRail.notifDefaultSub'),
+    submenu: options.map(([value, key]) => ({ label: t(key), checked: level === value, onClick: () => updateServerPref(serverId, { notifLevel: value }) })),
+  };
+}
+
+function moveToMenuItem(serverId) {
+  const folders = resolveLayout().filter((e) => e.type === 'folder');
+  if (!folders.length) return null;
+  const inFolder = folders.some((f) => f.servers.includes(serverId));
+  return {
+    label: t('serverRail.moveToMenuItem'),
+    submenu: [
+      ...(inFolder ? [{ label: t('serverRail.noFolderMenuItem'), onClick: () => removeServerFromFolder(serverId) }] : []),
+      ...folders.map((f) => ({
+        label: f.name,
+        submenu: [
+          { label: t('serverRail.firstInFolderMenuItem'), onClick: () => moveServerToFolderAt(serverId, f.id, 'first') },
+          { label: t('serverRail.lastInFolderMenuItem'), onClick: () => moveServerToFolderAt(serverId, f.id, 'last') },
+        ],
+      })),
+    ],
+  };
+}
+
+function openPrivacyModal(server) {
+  const m = openModal({
+    title: t('serverRail.privacyModalTitle', { server: server.name }),
+    render(body) {
+      body.innerHTML = `
+        <label class="checkbox-row"><input type="checkbox" id="pv-allow" ${serverPrefFor(server.id).allowDms ? 'checked' : ''}> <span>${t('serverRail.allowDmsLabel')}</span></label>
+        <p style="color:var(--text-secondary);font-size:13px;margin:8px 0 16px">${t('serverRail.allowDmsHint')}</p>
+        <div style="display:flex;justify-content:flex-end"><button class="btn btn-primary" id="pv-save">${t('serverRail.saveButton')}</button></div>`;
+      body.querySelector('#pv-save').addEventListener('click', async () => {
+        await updateServerPref(server.id, { allowDms: body.querySelector('#pv-allow').checked });
+        m.close();
+      });
+    },
+  });
+}
+
+function openServerProfileModal(server) {
+  const mine = getServerDetail(server.id)?.members.find((mem) => mem.user.id === state.me.id);
+  const m = openModal({
+    title: t('serverRail.serverProfileModalTitle', { server: server.name }),
+    render(body) {
+      body.innerHTML = `
+        <div class="field">
+          <label for="sp-nick">${t('serverRail.serverNicknameLabel')}</label>
+          <input class="input" id="sp-nick" maxlength="32" value="${escapeHtml(mine?.nickname || '')}" placeholder="${escapeHtml(state.me.displayName)}">
+          <p style="color:var(--text-secondary);font-size:13px;margin:6px 0 0">${t('serverRail.serverNicknameHint')}</p>
+        </div>
+        <div style="display:flex;justify-content:flex-end"><button class="btn btn-primary" id="sp-save">${t('serverRail.saveButton')}</button></div>`;
+      body.querySelector('#sp-save').addEventListener('click', async () => {
+        const nickname = body.querySelector('#sp-nick').value.trim();
+        try {
+          await api.setNickname(server.id, state.me.id, nickname || null);
+          m.close();
+        } catch (err) { toast(apiErrorMessage(err, t('serverRail.couldNotSaveNickname')), { type: 'error' }); }
+      });
+    },
+  });
+}
+
+function openSiteContextMenu(x, y, server) {
+  const editable = canEditSite(server);
+  const items = [{ label: t('sites.settings.clearData'), icon: icons.trash, onClick: () => clearSiteData(server) }];
+  if (editable) items.push('sep');
+  if (editable) {
+    const act = (action) => () => {
+      bus.emit('ui:navigate', { type: 'server', serverId: server.id });
+      setTimeout(() => bus.emit('ui:siteAction', { serverId: server.id, action }), 50);
+    };
+    items.push(
+      { label: t('sites.editButton'), icon: icons.edit, onClick: act('edit') },
+      { label: t('sites.settingsButton'), icon: icons.gear, onClick: act('settings') },
+      'sep',
+      { label: t('sites.deleteButton'), icon: icons.trash, danger: true, onClick: () => deleteSite(server) },
+    );
+  }
+  if (items.length) openContextMenu(x, y, items);
+}
+
+export function openServerContextMenu(x, y, serverId) {
+  const server = state.servers.find((s) => s.id === serverId);
+  if (!server) return;
+  if (server.kind === 'site') return openSiteContextMenu(x, y, server);
+  openContextMenu(x, y, serverMenuItems(server));
+}
+
+export function serverMenuItems(server) {
+  const serverId = server.id;
+  const pref = serverPrefFor(serverId);
+  const detail = getServerDetail(serverId);
+  const isOwner = server.owner_id === state.me.id;
+  let canChangeNickname = true;
+  if (detail) {
+    const myMember = detail.members.find((mem) => mem.user.id === state.me.id);
+    canChangeNickname = isOwner || has(memberPermissionBits(detail.server, detail.roles, myMember, state.me.id), PERMISSIONS.CHANGE_NICKNAME);
+  }
+  const moveTo = moveToMenuItem(serverId);
+  return [
+    { label: t('serverRail.markAsReadMenuItem'), onClick: () => markServerRead(serverId) },
+    'sep',
+    { label: t('sidebar.inviteMenuItem'), onClick: () => openInviteModal(server) },
+    'sep',
+    muteMenuItem(serverId),
+    notificationMenuItem(serverId),
+    { label: t('serverRail.hideMutedChannelsMenuItem'), checked: pref.hideMutedChannels, onClick: () => updateServerPref(serverId, { hideMutedChannels: !pref.hideMutedChannels }) },
+    { label: t('serverRail.showAllChannelsMenuItem'), checked: pref.showAllChannels, onClick: () => updateServerPref(serverId, { showAllChannels: !pref.showAllChannels }) },
+    'sep',
+    { label: t('serverRail.privacySettingsMenuItem'), onClick: () => openPrivacyModal(server) },
+    ...(canChangeNickname ? [{ label: t('serverRail.editServerProfileMenuItem'), onClick: () => openServerProfileModal(server) }] : []),
+    ...(moveTo ? ['sep', moveTo] : []),
+    'sep',
+    isOwner
+      ? { label: t('sidebar.deleteServerMenuItem'), danger: true, onClick: () => deleteServer(server) }
+      : { label: t('sidebar.leaveServerMenuItem'), danger: true, onClick: () => leaveServer(server) },
+  ];
+}
+
+export function openFolderContextMenu(x, y, folderId) {
+  const folder = resolveLayout().find((e) => e.type === 'folder' && e.id === folderId);
+  if (!folder) return;
+  openContextMenu(x, y, [
+    { label: t('serverRail.customizeFolderMenuItem'), icon: icons.edit, onClick: () => openFolderCustomizeModal(folderId) },
+    'sep',
+    { label: t('serverRail.deleteFolderMenuItem'), icon: icons.trash, danger: true, onClick: () => deleteFolder(folderId) },
+  ]);
+}
+
+function openFolderCustomizeModal(folderId) {
+  const original = resolveLayout().find((e) => e.type === 'folder' && e.id === folderId);
+  if (!original) return;
+  let name = original.name;
+  let color = original.color;
+  let icon = original.icon || { kind: 'auto' };
+  let uploading = false;
+  const memberServers = original.servers.map((id) => state.servers.find((s) => s.id === id)).filter(Boolean);
+
+  const m = openModal({
+    title: t('serverRail.customizeFolderMenuItem'),
+    render(body) {
+      draw();
+      function draw() {
+        body.innerHTML = `
+          <div class="field">
+            <label>${t('serverRail.folderNameLabel')}</label>
+            <input class="input" id="fc-name" maxlength="48" value="${escapeHtml(name)}">
+          </div>
+          <div class="field">
+            <label>${t('serverRail.colorLabel')}</label>
+            <div class="folder-color-swatches">
+              ${folderColors().map(({ hex, name: cName }) => `
+                <button type="button" class="folder-swatch ${hex === color ? 'selected' : ''}" data-color="${hex}" title="${escapeHtml(cName)}" style="background:${hex}">
+                  ${hex === color ? icons.check(14) : ''}
+                </button>`).join('')}
+            </div>
+          </div>
+          <div class="field">
+            <label>${t('serverRail.iconLabel')}</label>
+            <div class="tabs-row">
+              <button type="button" class="tab-btn ${icon.kind === 'auto' ? 'active' : ''}" data-icon-tab="auto">${t('serverRail.serverIconsTab')}</button>
+              <button type="button" class="tab-btn ${icon.kind === 'builtin' ? 'active' : ''}" data-icon-tab="builtin">${t('serverRail.chooseAnIconTab')}</button>
+              <button type="button" class="tab-btn ${icon.kind === 'image' ? 'active' : ''}" data-icon-tab="image">${t('serverRail.uploadImageTab')}</button>
+            </div>
+            ${icon.kind === 'builtin' ? `
+              <div class="folder-icon-grid">
+                ${FOLDER_BUILTIN_ICONS.map((name2) => `
+                  <button type="button" class="folder-icon-choice ${icon.value === name2 ? 'selected' : ''}" data-builtin-icon="${name2}" style="background:${color}">
+                    ${icons[name2](20)}
+                  </button>`).join('')}
+              </div>` : ''}
+            ${icon.kind === 'image' ? `
+              <div class="folder-image-upload">
+                <div class="folder-preview" style="background:${color}">
+                  ${icon.value ? `<img src="${escapeHtml(icon.value)}" alt="">` : `<span class="hint">${t('serverRail.noImageYet')}</span>`}
+                </div>
+                <input type="file" id="fc-image-input" class="hidden" accept="image/png,image/jpeg,image/gif,image/webp">
+                <button type="button" class="btn btn-secondary" id="fc-image-btn" ${uploading ? 'disabled' : ''}>${uploading ? t('serverRail.uploadingButton') : t('serverRail.chooseImageButton')}</button>
+              </div>` : ''}
+            ${icon.kind === 'auto' ? `<p class="hint">${t('serverRail.autoIconHint')}</p>` : ''}
+          </div>
+          <div class="preview-row">
+            <div class="rail-icon folder-icon" style="width:48px;height:48px;background:${color};color:#fff">${renderFolderGlyph({ icon, color }, memberServers)}</div>
+            <span class="hint">${t('serverRail.livePreviewLabel')}</span>
+          </div>
+          <div class="error-text" id="fc-error"></div>
+          <button class="btn btn-primary btn-block" id="fc-save">${t('common.save')}</button>`;
+
+        body.querySelector('#fc-name').addEventListener('input', (e) => { name = e.target.value; });
+        body.querySelectorAll('[data-color]').forEach((btn) => {
+          btn.addEventListener('click', () => { color = btn.dataset.color; draw(); });
+        });
+        body.querySelectorAll('[data-icon-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const kind = btn.dataset.iconTab;
+            icon = kind === 'builtin' ? { kind, value: FOLDER_BUILTIN_ICONS[0] }
+              : kind === 'image' ? { kind, value: icon.kind === 'image' ? icon.value : null }
+                : { kind: 'auto' };
+            draw();
+          });
+        });
+        body.querySelectorAll('[data-builtin-icon]').forEach((btn) => {
+          btn.addEventListener('click', () => { icon = { kind: 'builtin', value: btn.dataset.builtinIcon }; draw(); });
+        });
+        const imageInput = body.querySelector('#fc-image-input');
+        body.querySelector('#fc-image-btn')?.addEventListener('click', () => imageInput.click());
+        imageInput?.addEventListener('change', async () => {
+          const file = imageInput.files[0];
+          if (!file) return;
+          uploading = true;
+          draw();
+          try {
+            const res = await api.uploadFolderIcon(file);
+            icon = { kind: 'image', value: res.iconPath };
+          } catch (err) {
+            body.querySelector('#fc-error').textContent = apiErrorMessage(err, t('serverRail.couldNotUploadImage'));
+          } finally {
+            uploading = false;
+            draw();
+          }
+        });
+        body.querySelector('#fc-save').addEventListener('click', () => {
+          const trimmed = name.trim().slice(0, 48);
+          if (!trimmed) { body.querySelector('#fc-error').textContent = t('serverRail.folderNameEmptyError'); return; }
+          updateFolder(folderId, { name: trimmed, color, icon });
+          m.close();
+        });
+      }
+    },
+  });
+}
+
 // The narrow left-most rail: Home (DMs), joined servers (optionally grouped into drag-and-drop
 // folders), create/join button.
 export function mountServerRail(container) {
-  // Which folders are currently expanded — deliberately local/session-only UI state, not part
-  // of the persisted layout (matches Discord: folder open/closed state doesn't sync).
-  const expandedFolders = new Set();
   let dragging = null; // {type:'server'|'folder', id} while a drag is in progress
 
   render();
@@ -56,27 +460,6 @@ export function mountServerRail(container) {
   // can be checked for unread — there's no cheap way to know about the rest without fetching
   // every joined server's channels up front just for a rail dot.
   const offMsg = bus.on('ws:message_create', ({ message }) => { if (message.scopeType === 'channel') render(); });
-
-  // Reconciles the persisted layout against the live server list: drops folder/server entries
-  // for servers we're no longer in, and appends any server the layout doesn't mention yet
-  // (freshly joined, or layout never customized) as a plain top-level item.
-  function resolveLayout() {
-    const knownIds = new Set(state.servers.map((s) => s.id));
-    const placed = new Set();
-    const items = [];
-    for (const entry of state.serverLayout) {
-      if (entry.type === 'server') {
-        if (knownIds.has(entry.id) && !placed.has(entry.id)) { items.push(entry); placed.add(entry.id); }
-      } else if (entry.type === 'folder') {
-        const servers = entry.servers.filter((id) => knownIds.has(id) && !placed.has(id));
-        if (servers.length === 0) continue;
-        servers.forEach((id) => placed.add(id));
-        items.push({ ...entry, servers });
-      }
-    }
-    for (const s of state.servers) if (!placed.has(s.id)) items.push({ type: 'server', id: s.id });
-    return items;
-  }
 
   function serverUnread(id) {
     return (getServerDetail(id)?.channels || []).some((ch) => isUnread('channel', ch.id, ch.last_message_id));
@@ -107,20 +490,6 @@ export function mountServerRail(container) {
         <div class="rail-icon">${serverIconHtml({ name: r.name }, 48)}</div>
         <div class="rail-badge">${icons.globe(11)}</div>
       </div>`;
-  }
-
-  // The collapsed folder icon: a custom uploaded image if set, else a chosen built-in glyph
-  // tinted onto the folder's color, else (the original/default) a 2x2 preview grid of the
-  // folder's own member server icons.
-  function renderFolderGlyph(folder, memberServers) {
-    const icon = folder.icon || { kind: 'auto' };
-    if (icon.kind === 'image' && icon.value) {
-      return `<img src="${escapeHtml(icon.value)}" alt="" draggable="false" style="width:100%;height:100%;object-fit:cover">`;
-    }
-    if (icon.kind === 'builtin' && icons[icon.value]) {
-      return icons[icon.value](24);
-    }
-    return `<div class="folder-grid">${memberServers.slice(0, 4).map((s) => `<div class="folder-grid-cell">${serverIconHtml(s, 20)}</div>`).join('')}</div>`;
   }
 
   function renderFolderItem(folder) {
@@ -271,369 +640,6 @@ export function mountServerRail(container) {
     } else if (dType === 'folder') {
       reorderEntry('folder', dId, targetType, targetId);
     }
-  }
-
-  // A one-server "folder" isn't meaningful — dissolve it back to a plain top-level item in the
-  // same spot rather than leaving a folder pouch around a single icon.
-  function dissolveSingletonFolders(layout) {
-    const out = [];
-    for (const e of layout) {
-      if (e.type === 'folder' && e.servers.length === 1) {
-        expandedFolders.delete(e.id);
-        out.push({ type: 'server', id: e.servers[0] });
-      } else {
-        out.push(e);
-      }
-    }
-    return out;
-  }
-
-  function saveLayout(layout) {
-    const cleaned = dissolveSingletonFolders(layout);
-    setServerLayout(cleaned); // optimistic — re-renders immediately off local state
-    api.setServerLayout(cleaned).catch(() => toast(t('serverRail.couldNotSaveLayout'), { type: 'error' }));
-  }
-
-  function removeServerFromLayout(layout, serverId) {
-    return layout
-      .map((e) => (e.type === 'folder' ? { ...e, servers: e.servers.filter((id) => id !== serverId) } : e))
-      .filter((e) => e.type !== 'folder' || e.servers.length > 0)
-      .filter((e) => !(e.type === 'server' && e.id === serverId));
-  }
-
-  function moveServerIntoFolder(serverId, folderId) {
-    const layout = removeServerFromLayout(resolveLayout(), serverId);
-    const idx = layout.findIndex((e) => e.type === 'folder' && e.id === folderId);
-    if (idx === -1) return;
-    layout[idx] = { ...layout[idx], servers: [...layout[idx].servers, serverId] };
-    saveLayout(layout);
-  }
-
-  function createFolderWithServers(serverIdA, serverIdB) {
-    const layout = resolveLayout();
-    const originalIdx = layout.findIndex((e) => e.type === 'server' && e.id === serverIdA);
-    const withoutBoth = removeServerFromLayout(removeServerFromLayout(layout, serverIdA), serverIdB);
-    const folder = { type: 'folder', id: `f${Date.now()}`, name: t('serverRail.defaultFolderName'), color: folderColors()[0].hex, icon: { kind: 'auto' }, servers: [serverIdA, serverIdB] };
-    withoutBoth.splice(Math.min(originalIdx === -1 ? withoutBoth.length : originalIdx, withoutBoth.length), 0, folder);
-    saveLayout(withoutBoth);
-    expandedFolders.add(folder.id); // show the merge happening, rather than a silent icon swap
-  }
-
-  function removeServerFromFolder(serverId) {
-    const layout = removeServerFromLayout(resolveLayout(), serverId);
-    layout.push({ type: 'server', id: serverId });
-    saveLayout(layout);
-  }
-
-  function reorderEntry(dType, dId, targetType, targetId) {
-    const layout = resolveLayout();
-    const matches = (e, type, id) => (type === 'server' ? e.type === 'server' && e.id === id : e.type === 'folder' && e.id === id);
-    const dIdx = layout.findIndex((e) => matches(e, dType, dId));
-    if (dIdx === -1) return;
-    const [dragged] = layout.splice(dIdx, 1);
-    const tIdx = layout.findIndex((e) => matches(e, targetType, targetId));
-    layout.splice(tIdx === -1 ? layout.length : tIdx, 0, dragged);
-    saveLayout(layout);
-  }
-
-  function updateFolder(folderId, patch) {
-    const layout = resolveLayout().map((e) => (e.type === 'folder' && e.id === folderId ? { ...e, ...patch } : e));
-    saveLayout(layout);
-  }
-
-  function deleteFolder(folderId) {
-    const layout = resolveLayout();
-    const folder = layout.find((e) => e.type === 'folder' && e.id === folderId);
-    if (!folder) return;
-    const withoutFolder = layout.filter((e) => !(e.type === 'folder' && e.id === folderId));
-    const idx = layout.indexOf(folder);
-    withoutFolder.splice(Math.min(idx, withoutFolder.length), 0, ...folder.servers.map((id) => ({ type: 'server', id })));
-    expandedFolders.delete(folderId);
-    saveLayout(withoutFolder);
-  }
-
-  // Marks every channel in a server read in one shot — the rail's own unread pill has no
-  // per-channel granularity to click, so this is the only way to clear it without opening each
-  // channel individually.
-  async function markServerRead(serverId) {
-    const channels = getServerDetail(serverId)?.channels || [];
-    for (const ch of channels) {
-      if (!ch.last_message_id || !isUnread('channel', ch.id, ch.last_message_id)) continue;
-      try { await api.markRead('channel', ch.id, ch.last_message_id); setReadState('channel', ch.id, ch.last_message_id); } catch { /* best-effort */ }
-    }
-  }
-
-  function moveServerToFolderAt(serverId, folderId, where) {
-    const layout = removeServerFromLayout(resolveLayout(), serverId);
-    const idx = layout.findIndex((e) => e.type === 'folder' && e.id === folderId);
-    if (idx === -1) return;
-    const servers = where === 'first' ? [serverId, ...layout[idx].servers] : [...layout[idx].servers, serverId];
-    layout[idx] = { ...layout[idx], servers };
-    saveLayout(layout);
-    expandedFolders.add(folderId);
-  }
-
-  async function updateServerPref(serverId, patch) {
-    try {
-      const res = await api.setServerPrefs(serverId, patch);
-      setServerPref(res.pref);
-    } catch { toast(t('serverRail.couldNotSaveServerPrefs'), { type: 'error' }); }
-  }
-
-  function muteMenuItem(serverId) {
-    const pref = serverPrefFor(serverId);
-    if (isServerMuted(serverId)) {
-      const forever = Date.parse(pref.mutedUntil) > Date.now() + 365 * 24 * 3600 * 1000;
-      return {
-        label: t('serverRail.unmuteServerMenuItem'),
-        icon: icons.bell,
-        sub: forever ? t('serverRail.mutedForeverSub') : t('serverRail.mutedUntilSub', { time: new Date(pref.mutedUntil).toLocaleString() }),
-        onClick: () => updateServerPref(serverId, { mute: null }),
-      };
-    }
-    const durations = [['mute15m', 15], ['mute1h', 60], ['mute3h', 180], ['mute8h', 480], ['mute24h', 1440]];
-    return {
-      label: t('serverRail.muteServerMenuItem'),
-      icon: icons.bellOff,
-      submenu: [
-        ...durations.map(([key, minutes]) => ({ label: t(`serverRail.${key}`), onClick: () => updateServerPref(serverId, { mute: { minutes } }) })),
-        { label: t('serverRail.muteForever'), onClick: () => updateServerPref(serverId, { mute: { forever: true } }) },
-      ],
-    };
-  }
-
-  function notificationMenuItem(serverId) {
-    const level = serverPrefFor(serverId).notifLevel;
-    const options = [['all', 'shell.allMessagesOption'], ['mentions', 'shell.onlyMentionsOption'], ['mute', 'shell.nothingOption']];
-    const current = options.find(([v]) => v === level);
-    return {
-      label: t('serverRail.notificationSettingsMenuItem'),
-      sub: current ? t(current[1]) : t('serverRail.notifDefaultSub'),
-      submenu: options.map(([value, key]) => ({ label: t(key), checked: level === value, onClick: () => updateServerPref(serverId, { notifLevel: value }) })),
-    };
-  }
-
-  function moveToMenuItem(serverId) {
-    const folders = resolveLayout().filter((e) => e.type === 'folder');
-    if (!folders.length) return null;
-    const inFolder = folders.some((f) => f.servers.includes(serverId));
-    return {
-      label: t('serverRail.moveToMenuItem'),
-      submenu: [
-        ...(inFolder ? [{ label: t('serverRail.noFolderMenuItem'), onClick: () => removeServerFromFolder(serverId) }] : []),
-        ...folders.map((f) => ({
-          label: f.name,
-          submenu: [
-            { label: t('serverRail.firstInFolderMenuItem'), onClick: () => moveServerToFolderAt(serverId, f.id, 'first') },
-            { label: t('serverRail.lastInFolderMenuItem'), onClick: () => moveServerToFolderAt(serverId, f.id, 'last') },
-          ],
-        })),
-      ],
-    };
-  }
-
-  function openPrivacyModal(server) {
-    const m = openModal({
-      title: t('serverRail.privacyModalTitle', { server: server.name }),
-      render(body) {
-        body.innerHTML = `
-          <label class="checkbox-row"><input type="checkbox" id="pv-allow" ${serverPrefFor(server.id).allowDms ? 'checked' : ''}> <span>${t('serverRail.allowDmsLabel')}</span></label>
-          <p style="color:var(--text-secondary);font-size:13px;margin:8px 0 16px">${t('serverRail.allowDmsHint')}</p>
-          <div style="display:flex;justify-content:flex-end"><button class="btn btn-primary" id="pv-save">${t('serverRail.saveButton')}</button></div>`;
-        body.querySelector('#pv-save').addEventListener('click', async () => {
-          await updateServerPref(server.id, { allowDms: body.querySelector('#pv-allow').checked });
-          m.close();
-        });
-      },
-    });
-  }
-
-  function openServerProfileModal(server) {
-    const mine = getServerDetail(server.id)?.members.find((mem) => mem.user.id === state.me.id);
-    const m = openModal({
-      title: t('serverRail.serverProfileModalTitle', { server: server.name }),
-      render(body) {
-        body.innerHTML = `
-          <div class="field">
-            <label for="sp-nick">${t('serverRail.serverNicknameLabel')}</label>
-            <input class="input" id="sp-nick" maxlength="32" value="${escapeHtml(mine?.nickname || '')}" placeholder="${escapeHtml(state.me.displayName)}">
-            <p style="color:var(--text-secondary);font-size:13px;margin:6px 0 0">${t('serverRail.serverNicknameHint')}</p>
-          </div>
-          <div style="display:flex;justify-content:flex-end"><button class="btn btn-primary" id="sp-save">${t('serverRail.saveButton')}</button></div>`;
-        body.querySelector('#sp-save').addEventListener('click', async () => {
-          const nickname = body.querySelector('#sp-nick').value.trim();
-          try {
-            await api.setNickname(server.id, state.me.id, nickname || null);
-            m.close();
-          } catch (err) { toast(apiErrorMessage(err, t('serverRail.couldNotSaveNickname')), { type: 'error' }); }
-        });
-      },
-    });
-  }
-
-  function openSiteContextMenu(x, y, server) {
-    const editable = canEditSite(server);
-    const items = [{ label: t('sites.settings.clearData'), icon: icons.trash, onClick: () => clearSiteData(server) }];
-    if (editable) items.push('sep');
-    if (editable) {
-      const act = (action) => () => {
-        bus.emit('ui:navigate', { type: 'server', serverId: server.id });
-        setTimeout(() => bus.emit('ui:siteAction', { serverId: server.id, action }), 50);
-      };
-      items.push(
-        { label: t('sites.editButton'), icon: icons.edit, onClick: act('edit') },
-        { label: t('sites.settingsButton'), icon: icons.gear, onClick: act('settings') },
-        'sep',
-        { label: t('sites.deleteButton'), icon: icons.trash, danger: true, onClick: () => deleteSite(server) },
-      );
-    }
-    if (items.length) openContextMenu(x, y, items);
-  }
-
-  function openServerContextMenu(x, y, serverId) {
-    const server = state.servers.find((s) => s.id === serverId);
-    if (!server) return;
-    if (server.kind === 'site') return openSiteContextMenu(x, y, server);
-    const pref = serverPrefFor(serverId);
-    const detail = getServerDetail(serverId);
-    const isOwner = server.owner_id === state.me.id;
-    let canChangeNickname = true;
-    if (detail) {
-      const myMember = detail.members.find((mem) => mem.user.id === state.me.id);
-      canChangeNickname = isOwner || has(memberPermissionBits(detail.server, detail.roles, myMember, state.me.id), PERMISSIONS.CHANGE_NICKNAME);
-    }
-    const moveTo = moveToMenuItem(serverId);
-    openContextMenu(x, y, [
-      { label: t('serverRail.markAsReadMenuItem'), onClick: () => markServerRead(serverId) },
-      'sep',
-      { label: t('sidebar.inviteMenuItem'), onClick: () => openInviteModal(server) },
-      'sep',
-      muteMenuItem(serverId),
-      notificationMenuItem(serverId),
-      { label: t('serverRail.hideMutedChannelsMenuItem'), checked: pref.hideMutedChannels, onClick: () => updateServerPref(serverId, { hideMutedChannels: !pref.hideMutedChannels }) },
-      { label: t('serverRail.showAllChannelsMenuItem'), checked: pref.showAllChannels, onClick: () => updateServerPref(serverId, { showAllChannels: !pref.showAllChannels }) },
-      'sep',
-      { label: t('serverRail.privacySettingsMenuItem'), onClick: () => openPrivacyModal(server) },
-      ...(canChangeNickname ? [{ label: t('serverRail.editServerProfileMenuItem'), onClick: () => openServerProfileModal(server) }] : []),
-      ...(moveTo ? ['sep', moveTo] : []),
-      'sep',
-      isOwner
-        ? { label: t('sidebar.deleteServerMenuItem'), danger: true, onClick: () => deleteServer(server) }
-        : { label: t('sidebar.leaveServerMenuItem'), danger: true, onClick: () => leaveServer(server) },
-    ]);
-  }
-
-  function openFolderContextMenu(x, y, folderId) {
-    const folder = resolveLayout().find((e) => e.type === 'folder' && e.id === folderId);
-    if (!folder) return;
-    openContextMenu(x, y, [
-      { label: t('serverRail.customizeFolderMenuItem'), icon: icons.edit, onClick: () => openFolderCustomizeModal(folderId) },
-      'sep',
-      { label: t('serverRail.deleteFolderMenuItem'), icon: icons.trash, danger: true, onClick: () => deleteFolder(folderId) },
-    ]);
-  }
-
-  function openFolderCustomizeModal(folderId) {
-    const original = resolveLayout().find((e) => e.type === 'folder' && e.id === folderId);
-    if (!original) return;
-    let name = original.name;
-    let color = original.color;
-    let icon = original.icon || { kind: 'auto' };
-    let uploading = false;
-    const memberServers = original.servers.map((id) => state.servers.find((s) => s.id === id)).filter(Boolean);
-
-    const m = openModal({
-      title: t('serverRail.customizeFolderMenuItem'),
-      render(body) {
-        draw();
-        function draw() {
-          body.innerHTML = `
-            <div class="field">
-              <label>${t('serverRail.folderNameLabel')}</label>
-              <input class="input" id="fc-name" maxlength="48" value="${escapeHtml(name)}">
-            </div>
-            <div class="field">
-              <label>${t('serverRail.colorLabel')}</label>
-              <div class="folder-color-swatches">
-                ${folderColors().map(({ hex, name: cName }) => `
-                  <button type="button" class="folder-swatch ${hex === color ? 'selected' : ''}" data-color="${hex}" title="${escapeHtml(cName)}" style="background:${hex}">
-                    ${hex === color ? icons.check(14) : ''}
-                  </button>`).join('')}
-              </div>
-            </div>
-            <div class="field">
-              <label>${t('serverRail.iconLabel')}</label>
-              <div class="tabs-row">
-                <button type="button" class="tab-btn ${icon.kind === 'auto' ? 'active' : ''}" data-icon-tab="auto">${t('serverRail.serverIconsTab')}</button>
-                <button type="button" class="tab-btn ${icon.kind === 'builtin' ? 'active' : ''}" data-icon-tab="builtin">${t('serverRail.chooseAnIconTab')}</button>
-                <button type="button" class="tab-btn ${icon.kind === 'image' ? 'active' : ''}" data-icon-tab="image">${t('serverRail.uploadImageTab')}</button>
-              </div>
-              ${icon.kind === 'builtin' ? `
-                <div class="folder-icon-grid">
-                  ${FOLDER_BUILTIN_ICONS.map((name2) => `
-                    <button type="button" class="folder-icon-choice ${icon.value === name2 ? 'selected' : ''}" data-builtin-icon="${name2}" style="background:${color}">
-                      ${icons[name2](20)}
-                    </button>`).join('')}
-                </div>` : ''}
-              ${icon.kind === 'image' ? `
-                <div class="folder-image-upload">
-                  <div class="folder-preview" style="background:${color}">
-                    ${icon.value ? `<img src="${escapeHtml(icon.value)}" alt="">` : `<span class="hint">${t('serverRail.noImageYet')}</span>`}
-                  </div>
-                  <input type="file" id="fc-image-input" class="hidden" accept="image/png,image/jpeg,image/gif,image/webp">
-                  <button type="button" class="btn btn-secondary" id="fc-image-btn" ${uploading ? 'disabled' : ''}>${uploading ? t('serverRail.uploadingButton') : t('serverRail.chooseImageButton')}</button>
-                </div>` : ''}
-              ${icon.kind === 'auto' ? `<p class="hint">${t('serverRail.autoIconHint')}</p>` : ''}
-            </div>
-            <div class="preview-row">
-              <div class="rail-icon folder-icon" style="width:48px;height:48px;background:${color};color:#fff">${renderFolderGlyph({ icon, color }, memberServers)}</div>
-              <span class="hint">${t('serverRail.livePreviewLabel')}</span>
-            </div>
-            <div class="error-text" id="fc-error"></div>
-            <button class="btn btn-primary btn-block" id="fc-save">${t('common.save')}</button>`;
-
-          body.querySelector('#fc-name').addEventListener('input', (e) => { name = e.target.value; });
-          body.querySelectorAll('[data-color]').forEach((btn) => {
-            btn.addEventListener('click', () => { color = btn.dataset.color; draw(); });
-          });
-          body.querySelectorAll('[data-icon-tab]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-              const kind = btn.dataset.iconTab;
-              icon = kind === 'builtin' ? { kind, value: FOLDER_BUILTIN_ICONS[0] }
-                : kind === 'image' ? { kind, value: icon.kind === 'image' ? icon.value : null }
-                  : { kind: 'auto' };
-              draw();
-            });
-          });
-          body.querySelectorAll('[data-builtin-icon]').forEach((btn) => {
-            btn.addEventListener('click', () => { icon = { kind: 'builtin', value: btn.dataset.builtinIcon }; draw(); });
-          });
-          const imageInput = body.querySelector('#fc-image-input');
-          body.querySelector('#fc-image-btn')?.addEventListener('click', () => imageInput.click());
-          imageInput?.addEventListener('change', async () => {
-            const file = imageInput.files[0];
-            if (!file) return;
-            uploading = true;
-            draw();
-            try {
-              const res = await api.uploadFolderIcon(file);
-              icon = { kind: 'image', value: res.iconPath };
-            } catch (err) {
-              body.querySelector('#fc-error').textContent = apiErrorMessage(err, t('serverRail.couldNotUploadImage'));
-            } finally {
-              uploading = false;
-              draw();
-            }
-          });
-          body.querySelector('#fc-save').addEventListener('click', () => {
-            const trimmed = name.trim().slice(0, 48);
-            if (!trimmed) { body.querySelector('#fc-error').textContent = t('serverRail.folderNameEmptyError'); return; }
-            updateFolder(folderId, { name: trimmed, color, icon });
-            m.close();
-          });
-        }
-      },
-    });
   }
 
   function openDownloadModal() {

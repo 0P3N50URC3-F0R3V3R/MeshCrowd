@@ -1,4 +1,5 @@
 import { escapeHtml, toast } from '../../js/utils.js';
+import { nextZIndex } from '../../js/zstack.js';
 import { icons } from '../../js/icons.js';
 import { t } from '../../js/i18n.js';
 import { canDownload } from '../../js/protection.mjs';
@@ -27,6 +28,7 @@ export function openSheet({ title = '', html = '', full = false, onMount, onClos
   removeCurrent();
   const back = document.createElement('div');
   back.className = `m-sheet-back${full ? ' full' : ''}`;
+  back.style.zIndex = nextZIndex();
   back.innerHTML = `
     <div class="m-sheet" role="dialog">
       <div class="m-sheet-grip"></div>

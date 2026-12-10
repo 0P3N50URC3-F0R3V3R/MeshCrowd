@@ -185,6 +185,8 @@ export const api = {
   revokeChannelInvite: (serverId, channelId, inviteId) => del(`/api/servers/${serverId}/channels/${channelId}/invites/${inviteId}`),
 
   // channels
+  setChannelSeen: (serverId, channelId, limit) => put(`/api/servers/${serverId}/channels/${channelId}/seen`, { limit }),
+  getChannelSeen: (channelId) => get(`/api/read-state/seen/${channelId}`),
   createChannel: (serverId, payload) => post(`/api/servers/${serverId}/channels`, payload),
   updateChannel: (serverId, channelId, payload) => patch(`/api/servers/${serverId}/channels/${channelId}`, payload),
   deleteChannel: (serverId, channelId) => del(`/api/servers/${serverId}/channels/${channelId}`),

@@ -5,7 +5,9 @@ const { db } = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { has, PERMISSIONS } = require('../lib/permissions');
 const { getChannelPermissionBits } = require('../lib/channelAccess');
-const { broadcastToDm } = require('../socket/hub');
+const { broadcastToDm, notifyUserIds } = require('../socket/hub');
+const channelSeen = require('../lib/channelSeen');
+const { toPublicUser } = require('../lib/publicUser');
 const pinSeen = require('../lib/pinSeen');
 const { unreadThreads } = require('../lib/threadUnread');
 const { isInvisible } = require('../lib/invisible');
@@ -31,6 +33,17 @@ router.put('/pins/:scopeType/:scopeId', (req, res) => {
   res.json({ seenAt: pinSeen.markSeen(req.user.id, scopeType, scopeId) });
 });
 
+router.get('/seen/:channelId', (req, res) => {
+  const channel = db.prepare('SELECT * FROM channels WHERE id = ?').get(Number(req.params.channelId));
+  if (!channel || !has(getChannelPermissionBits(channel, req.user.id), PERMISSIONS.VIEW_CHANNEL)) {
+    return res.status(403).json({ error: 'no access to this channel' });
+  }
+  const { viewers } = channelSeen.sync(channel);
+  if (!viewers) return res.json({ since: null, readers: [] });
+  const user = db.prepare('SELECT * FROM users WHERE id = ?');
+  res.json({ since: channel.seen_since_id, readers: channelSeen.readers(channel, viewers).map((r) => ({ ...r, user: toPublicUser(user.get(r.userId), {}) })) });
+});
+
 router.put('/:scopeType/:scopeId', (req, res) => {
   const { scopeType } = req.params;
   const scopeId = Number(req.params.scopeId);
@@ -39,8 +52,9 @@ router.put('/:scopeType/:scopeId', (req, res) => {
     return res.status(400).json({ error: 'invalid read-state update' });
   }
 
+  let channel;
   if (scopeType === 'channel') {
-    const channel = db.prepare('SELECT * FROM channels WHERE id = ?').get(scopeId);
+    channel = db.prepare('SELECT * FROM channels WHERE id = ?').get(scopeId);
     if (!channel || !has(getChannelPermissionBits(channel, req.user.id), PERMISSIONS.VIEW_CHANNEL)) {
       return res.status(403).json({ error: 'no access to this channel' });
     }
@@ -55,7 +69,7 @@ router.put('/:scopeType/:scopeId', (req, res) => {
   const force = req.body?.force === true;
   // `seen_id` is what other people see as "read": it stops advancing while the reader is invisible,
   // so going visible again never reveals what was read in the meantime.
-  const hidden = scopeType === 'dm' && isInvisible(req.user.id);
+  const hidden = scopeType !== 'thread' && isInvisible(req.user.id);
   const newLast = 'CASE WHEN ? THEN excluded.last_read_message_id ELSE MAX(last_read_message_id, excluded.last_read_message_id) END';
   db.prepare(
     `INSERT INTO read_state (user_id, scope_type, scope_id, last_read_message_id, seen_id, updated_at)
@@ -66,11 +80,13 @@ router.put('/:scopeType/:scopeId', (req, res) => {
        updated_at = excluded.updated_at`
   ).run(req.user.id, scopeType, scopeId, messageId, hidden ? 0 : messageId, hidden ? 1 : 0, force ? 1 : 0, force ? 1 : 0);
 
-  // Lets the other side of a DM show a live "Seen" marker — channels don't get this broadcast,
-  // there's no per-message "seen by" concept for a multi-member room, just each viewer's own
-  // unread state (which they already have locally the moment they open the channel).
+  // Live "Seen" markers: always in DMs, in a channel only while "seen by" is switched on there.
   if (scopeType === 'dm' && !hidden) {
     broadcastToDm(scopeId, { type: 'dm_read', dmId: scopeId, userId: req.user.id, messageId });
+  } else if (channel && channel.seen_since_id !== null && !hidden) {
+    // Only while on, so a channel over its limit costs a read nothing; membership events switch it back.
+    const { viewers } = channelSeen.sync(channel);
+    if (viewers) notifyUserIds(viewers, { type: 'channel_read', channelId: channel.id, userId: req.user.id, messageId });
   }
   // A phone that already announced something from this scope should take it down: wake it (coalesced) for a poll.
   const announced = !force && (scopeType === 'thread'

@@ -4,13 +4,14 @@ import { icons } from '../../js/icons.js';
 import { t } from '../../js/i18n.js';
 import { escapeHtml, avatarHtml, statusEmojiBadge, formatShortTime, toast } from '../../js/utils.js';
 import {
-  state, isUnread, nameFor, dmPrefFor, setDmPrefs, removeDm, setReadState, setNotificationPref as setPrefState, notificationPrefFor, presenceFor,
+  state, isUnread, nameFor, dmPrefFor, presenceFor,
 } from '../../js/state.js';
 import { nav } from '../router.js';
 import { handleError } from '../lib/errors.js';
 import { onLongPress } from '../lib/longPress.js';
 import { dmPreview, dmTitle } from '../lib/dmPreview.mjs';
-import { actionSheet, confirmSheet, promptSheet } from '../components/bottomSheet.js';
+import { promptSheet } from '../components/bottomSheet.js';
+import { openDmContextMenu } from '../../js/views/sidebar.js';
 
 export function mountMessagesTab(host) {
   let filter = '';
@@ -28,7 +29,7 @@ export function mountMessagesTab(host) {
   const sorted = () => state.dms
     .filter((d) => !dmPrefFor(d.id).hidden)
     .filter((d) => !filter || dmTitle(d, nameFor).toLowerCase().includes(filter))
-    .sort((a, b) => (Number(dmPrefFor(b.id).pinned) - Number(dmPrefFor(a.id).pinned)) || ((b.lastMessage?.id || 0) - (a.lastMessage?.id || 0)));
+    .sort((a, b) => (Number(dmPrefFor(b.id).pinned) - Number(dmPrefFor(a.id).pinned)) || (Number(!!dmPrefFor(b.id).favorite) - Number(!!dmPrefFor(a.id).favorite)) || ((b.lastMessage?.id || 0) - (a.lastMessage?.id || 0)));
 
   function paint() {
     const dms = sorted();
@@ -38,7 +39,7 @@ export function mountMessagesTab(host) {
       const status = d.isGroup ? '' : `<i class="m-status s-${escapeHtml(presenceFor(who)?.status || 'offline')}"></i>${statusEmojiBadge(presenceFor(who))}`;
       return `<button class="m-row m-dm${unread ? ' unread' : ''}" data-dm="${d.id}">
         <span class="m-dm-avatar">${avatarHtml(d.isGroup ? { id: d.id, displayName: dmTitle(d, nameFor) } : who, 44)}${status}</span>
-        <span class="m-grow"><b>${escapeHtml(dmTitle(d, nameFor))}</b>
+        <span class="m-grow"><b>${escapeHtml(dmTitle(d, nameFor))}${dmPrefFor(d.id).pinned ? ` ${icons.pin(12)}` : ''}${dmPrefFor(d.id).favorite ? ` ${icons.star(12)}` : ''}</b>
           <small>${escapeHtml(dmPreview(d, { attachmentLabel: t('m.dmPreviewAttachment'), stickerLabel: t('m.dmPreviewSticker') }))}</small></span>
         <span class="m-dm-meta">${d.lastMessage ? `<small>${formatShortTime(d.lastMessage.createdAt)}</small>` : ''}${unread ? '<i class="m-dot"></i>' : ''}</span></button>`;
     }).join('') : `<div class="m-empty">${t('m.noDms')}</div>`;
@@ -48,24 +49,9 @@ export function mountMessagesTab(host) {
     const row = e.target.closest('[data-dm]');
     if (row) nav.push('chat', { kind: 'dm', dmId: Number(row.dataset.dm) });
   });
-  onLongPress(list, '[data-dm]', async (row) => {
+  onLongPress(list, '[data-dm]', (row) => {
     const d = state.dms.find((x) => x.id === Number(row.dataset.dm));
-    if (!d) return;
-    const pinned = dmPrefFor(d.id).pinned;
-    const muted = notificationPrefFor('dm', d.id) === 'mute';
-    const id = await actionSheet({ title: dmTitle(d, nameFor), items: [
-      { id: 'pin', icon: icons.pin(20), label: pinned ? t('m.actUnpin') : t('m.actPin') },
-      { id: 'read', icon: icons.check(20), label: t('m.markRead') },
-      { id: 'mute', icon: icons.bell(20), label: muted ? t('m.unmute') : t('m.mute') },
-      { id: 'leave', icon: icons.x(20), label: d.isGroup ? t('m.leaveServer') : t('dmMenu.deleteConversation'), danger: true },
-    ].filter(Boolean) });
-    const creator = d.isGroup && d.createdBy === state.me.id;
-    try {
-      if (id === 'pin') { await api.setDmPref(d.id, { pinned: !pinned }); setDmPrefs((await api.getDmPrefs()).prefs); bus.emit('state:dms'); }
-      else if (id === 'read' && d.lastMessage) { setReadState('dm', d.id, d.lastMessage.id); api.markRead('dm', d.id, d.lastMessage.id).catch(() => {}); }
-      else if (id === 'mute') { const pref = muted ? 'all' : 'mute'; await api.setNotificationPref('dm', d.id, pref); setPrefState('dm', d.id, pref); }
-      else if (id === 'leave' && await confirmSheet(creator ? t('m.deleteGroupConfirm') : d.isGroup ? t('m.leaveConfirm') : t('dmMenu.deleteConversationConfirm', { name: dmTitle(d, nameFor) }), { okLabel: d.isGroup ? t('m.leaveServer') : t('common.deleteForever') })) { await api.leaveDm(d.id); removeDm(d.id); }
-    } catch (err) { handleError(err); }
+    if (d) openDmContextMenu(0, 0, d);
   });
 
   host.querySelector('#m-filter').addEventListener('input', (e) => { filter = e.target.value.trim().toLowerCase(); paint(); });
@@ -85,7 +71,7 @@ export function mountMessagesTab(host) {
   }
   paintFriendsBadge();
   const offFriends = bus.on('state:friends', paintFriendsBadge);
-  const offs = ['state:dms', 'state:readState', 'state:presence'].map((ev) => bus.on(ev, paint));
+  const offs = ['state:dms', 'state:readState', 'state:presence', 'state:annotations', 'state:notificationPrefs'].map((ev) => bus.on(ev, paint));
   paint();
   return { destroy: () => { offs.forEach((off) => off()); offFriends(); } };
 }

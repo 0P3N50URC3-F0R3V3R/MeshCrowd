@@ -2,7 +2,7 @@ import { api } from '../api.js';
 import { icons } from '../icons.js';
 import { state } from '../state.js';
 import { escapeHtml, formatTimestamp, apiErrorMessage, toast, refocusInput, formatBytes } from '../utils.js';
-import { confirmModal, promptModal, openModal } from './modal.js';
+import { confirmModal, promptModal, openModal, openContextMenu } from './modal.js';
 import { openRef } from '../saveToNotes.js';
 import { getNotesKey, encryptNote, decryptNote, encryptBytes, decryptBytes, newFileTag, packNote, unpackNote } from '../e2ee/notes.js';
 import { t } from '../i18n.js';
@@ -257,10 +257,17 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
     if (!n?.body?.checklist) return;
     const toggle = e.target.closest('[data-cl-toggle]');
     if (toggle) return persistChecklist(n, n.body.checklist.map((i) => (String(i.id) === toggle.dataset.clToggle ? { ...i, checked: !i.checked } : i)));
-    if (e.target.closest('[data-cl-edit]')) {
-      openChecklistForm({ openPanel: noteOpenPanel, mode: 'local', items: n.body.checklist, title: n.body.checklistTitle || '', onSave: (items, title) => persistChecklist(n, items, title) });
-    }
+    if (e.target.closest('[data-cl-edit]')) editNoteChecklist(n);
   });
+  // Right click on a computer, long press on a phone.
+  listEl.addEventListener('contextmenu', (e) => {
+    if (!e.target.closest('.note-checklist')) return;
+    const n = notes.find((x) => x.id === Number(e.target.closest('.note-entry')?.dataset.id));
+    if (!n?.body?.checklist) return;
+    e.preventDefault();
+    openContextMenu(e.clientX, e.clientY, [{ label: t('checklist.editTitle'), icon: icons.edit, onClick: () => editNoteChecklist(n) }]);
+  });
+  const editNoteChecklist = (n) => openChecklistForm({ openPanel: noteOpenPanel, mode: 'local', items: n.body.checklist, title: n.body.checklistTitle || '', onSave: (items, title) => persistChecklist(n, items, title) });
 
   async function openOriginal(ref) {
     let exists = false;

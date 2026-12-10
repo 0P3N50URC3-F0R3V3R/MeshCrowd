@@ -24,9 +24,19 @@ function broadcastToDm(dmChannelId, payload) {
   for (const m of members) notifyUser(m.user_id, payload);
 }
 
+// Who can see a channel changes with these, and "seen by" switches on or off with the head count.
+const SEEN_EVENTS = new Set(['member_join', 'member_leave', 'member_kick', 'member_ban', 'member_role_update', 'role_update', 'role_delete', 'server_refresh']);
+function refreshChannelSeen(serverId, type) {
+  if (!SEEN_EVENTS.has(type)) return;
+  for (const { channel } of require('../lib/channelSeen').syncServer(serverId)) {
+    broadcastToChannel(channel, { type: 'channel_seen', serverId, channelId: channel.id });
+  }
+}
+
 // For events whose payload carries no channel-specific secrets (member/role/server-metadata
 // changes) — never use this for a per-channel payload, since it does no VIEW_CHANNEL filtering.
 function broadcastToServer(serverId, payload) {
+  refreshChannelSeen(serverId, payload.type);
   const members = db.prepare('SELECT user_id FROM server_members WHERE server_id = ?').all(serverId);
   for (const m of members) notifyUser(m.user_id, payload);
 }
@@ -35,6 +45,7 @@ function broadcastToServer(serverId, payload) {
 // server_members live — required when the membership row is already gone by the time we
 // broadcast (kick/ban/delete all remove the row before notifying).
 function notifyUserIds(userIds, payload) {
+  if (payload.serverId) refreshChannelSeen(payload.serverId, payload.type);
   for (const uid of userIds) notifyUser(uid, payload);
 }
 

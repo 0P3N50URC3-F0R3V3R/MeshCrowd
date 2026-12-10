@@ -1298,6 +1298,10 @@
     "hintMentions": "mentions: user"
   },
   "m": {
+    "moveToCategory": "Move to category",
+    "newFolderWith": "New folder with…",
+    "moveDown": "Move down",
+    "moveUp": "Move up",
     "tabServers": "Servers",
     "tabMessages": "Messages",
     "tabNotifications": "Notifications",
@@ -1845,6 +1849,10 @@
     "couldNotJoinServer": "Could not join server."
   },
   "serverSettings": {
+    "seenUpTo": "Up to {n} members",
+    "seenOff": "Off",
+    "seenHint": "Only the channel's creator or the server owner can change this. It switches itself off while more members than the limit can see the channel, and never marks messages sent before it switched on.",
+    "seenLabel": "Show who has seen messages",
     "transferNameMismatch": "Typed text didn't match \"{expected}\" — ownership was not transferred.",
     "transferOwnershipMenuItem": "Transfer ownership",
     "transferOwnershipMessage": "Make <b>{name}</b> the owner of <b>{server}</b>? You will stay a member and lose owner rights. Only the new owner can give them back.",
@@ -2079,6 +2087,8 @@
     "roleEffectHint": "Members whose top colored role is this one get this animated effect on their name in this server. The role color is the base color."
   },
   "chat": {
+    "seenNobody": "Nobody has seen this yet",
+    "seenListTitle": "Seen by",
     "slashAfkDesc": "Set your status to idle with an optional AFK message.",
     "slashDmDesc": "Open a DM with someone, optionally sending a first message.",
     "slashHelpDesc": "Show every slash command and keyboard shortcut.",
@@ -2460,6 +2470,7 @@
     "muted": "Muted"
   },
   "msgMenu": {
+    "seenBy": "Seen by…",
     "addReaction": "Add Reaction",
     "copyText": "Copy Text",
     "copySelection": "Copy Selection",

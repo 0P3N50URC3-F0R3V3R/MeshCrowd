@@ -13,6 +13,7 @@ import { resolveStartView } from '../lib/startPlace.mjs';
 import { actionSheet, openSheet } from '../components/bottomSheet.js';
 import { openUserSettings } from '../../js/views/userSettings.js';
 import { openBookmarksModal } from '../../js/views/bookmarks.js';
+import { openAboutModal } from '../../js/views/dialogs.js';
 import { openAdminPanel } from '../../js/views/admin.js';
 import { openScheduleModal } from '../../js/views/scheduled.js';
 import { clearSnapshot } from '../lib/stateCache.js';
@@ -36,6 +37,8 @@ export function mountYouTab(host) {
       ${row('status', icons.smile(20), t('m.setStatus'), t(STATUSES.find(([v]) => v === me.status)?.[1] || 'm.statusOnline'))}
       ${row('profile', icons.user(20), t('m.profile'))}
       ${row('tab:account', icons.gear(20), t('userSettings.myAccountTab'))}
+      ${row('tab:status', icons.smile(20), t('userSettings.statusTab'))}
+      ${row('tab:notifications', icons.bell(20), t('userSettings.notificationsTab'))}
       ${row('tab:appearance', icons.palette ? icons.palette(20) : icons.gear(20), t('userSettings.appearanceTab'))}
       ${row('tab:voice', icons.mic(20), t('userSettings.voiceVideoTab'))}
       ${row('tab:privacy', icons.shield(20), t('userSettings.privacySafetyTab'))}
@@ -51,6 +54,7 @@ export function mountYouTab(host) {
       ${row('language', icons.menu(20), t('m.language'), currentLanguage())}
       ${bridge ? row('android', icons.bell(20), t('m.androidSection')) : ''}
       ${row('syncDevices', icons.link(20), t('userSync.syncDevicesButton'))}
+      ${row('about', icons.info(20), t('shell.aboutMeshcordTitle'))}
       ${row('desktop', icons.link(20), t('m.openDesktop'))}
       ${row('logout', icons.x(20), t('m.logout'))}
     </div>`;
@@ -92,6 +96,7 @@ export function mountYouTab(host) {
       } else if (id === 'profile') openEditProfile();
       else if (id.startsWith('tab:')) openUserSettings(id.slice(4));
       else if (id === 'saved') openBookmarksModal();
+      else if (id === 'about') openAboutModal();
       else if (id === 'scheduled') openScheduleModal({ scope: null });
       else if (id === 'admin') openAdminPanel();
       else if (id === 'android') androidSettings();

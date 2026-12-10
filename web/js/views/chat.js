@@ -15,7 +15,7 @@ import { openStickerPicker } from './stickerPicker.js';
 import { stickerRef, previewText } from '../stickers.mjs';
 import { confirmModal, promptModal, openModal } from './modal.js';
 import { mentionNamesFor, mentionedUser } from '../mentionNames.mjs';
-import { messageAsText } from '../checklistModel.mjs';
+import { messageAsText, checklistLevel } from '../checklistModel.mjs';
 import { MAX_TEXT_FILE_BYTES, textByteLength, textToFile, isMessageTooLong, adoptServerLimit } from '../longText.js';
 import { openInviteModal } from './sidebar.js';
 import { memberNameColor, memberNameFx, memberPermissionBits, channelPermissionBits, has, PERMISSIONS } from '../permissions.js';
@@ -38,6 +38,8 @@ import { playSoundboardAudio } from '../soundboardPrefs.js';
 import { canRecordVoice, openRecorderBar, voiceMessageHtml, wireVoicePlayers } from '../voiceMessage.js';
 import { emojiFor, emojiForReaction } from '../dmEmoji.mjs';
 import { setHtmlKeepingMedia } from '../keepMedia.mjs';
+import { channelSeen } from '../channelSeen.js';
+import { carryOver, takeCarried } from '../carryOver.mjs';
 import { RESIZE_PRESETS, resizeImageFile } from '../resizeImage.js';
 import { PROTECT, canDownload } from '../protection.mjs';
 import { protect, unprotect, channelFlags } from '../protectionDom.js';
@@ -190,8 +192,15 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   });
 
   let dmStickers = null;
+  const carryKey = `chat:${scopeType}:${scopeId}:${scope.jumpToMessageId || ''}`;
+  const carried = takeCarried(carryKey);
+  const seen = scope.kind === 'channel' ? channelSeen(scope.channelId, () => { if (!messages.length) return; const stick = isNearBottom(); renderAll(); if (stick) scrollToBottom(); }) : null;
+  listEl.addEventListener('click', (e) => {
+    const tag = e.target.closest('[data-seen]');
+    if (tag) seen.open(messages.find((m) => String(m.id) === tag.dataset.seen));
+  });
   renderComposer();
-  loadInitial();
+  if (!carried) loadInitial();
 
   loadBotCommands();
   const offEphemeral = bus.on('ws:ephemeral_message', onEphemeral);
@@ -465,7 +474,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
       prev = m;
     }
     for (const e of ephemerals) html += renderEphemeral(e);
-    html += renderSeenTag();
+    html += seen ? seen.tagHtml(messages, 'dm-seen-tag dm-seen-avatars channel-seen') : renderSeenTag();
     setHtmlKeepingMedia(listEl, html);
     if (editBox) {
       const body = listEl.querySelector(`.msg-group[data-id="${editingId}"] .body`);
@@ -912,9 +921,11 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
       ...(copyAllowed() ? saveToNotesItems(msg) : []),
       { label: t('msgMenu.remindMe'), submenu: REMINDERS.map(([key, minutes]) => ({ label: t(`msgMenu.${key}`), onClick: () => remindMe(msg, minutes) })) },
       { label: t('msgMenu.copyLink'), onClick: () => copyToClipboard(messageLink(msg), 'msgMenu.linkCopiedToast') },
+      ...(seen?.eligible(msg) ? [{ label: t('msgMenu.seenBy'), onClick: () => seen.open(msg) }] : []),
       ...(text ? [{ label: t('msgMenu.readAloud'), onClick: () => readAloud(text) }] : []),
       ...((scope.kind === 'dm' || scope.canManage) ? [{ label: msg.pinnedAt ? t('chat.unpinMessageTitle') : t('chat.pinMessageTitle'), onClick: () => togglePin(msg) }] : []),
       ...(canEditMessage(msg) ? [{ label: t('events.editTitle'), onClick: () => startEdit(msg, groupEl) }] : []),
+      ...(checklistLevel(msg.checklist, state.me.id) === 'edit' ? [{ label: t('checklist.editTitle'), onClick: () => openChecklistModal(msg) }] : []),
       ...(mine || scope.canManage ? [{ label: t('admin.deleteButton'), danger: true, onClick: () => doDelete(msg) }] : []),
       ...(!mine ? ['sep', { label: t('msgMenu.report'), danger: true, onClick: () => openMessageReportModal(msg) }] : []),
     ];
@@ -2102,7 +2113,50 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     typingEl.innerHTML = `<span class="typing-dots"><span></span><span></span><span></span></span> ${escapeHtml(text)}…`;
   }
 
+  // The shell rebuilds the main column when the server changes (a member joins, a channel is edited);
+  // the reader must stay where they were, with their draft.
+  function snapshot() {
+    const input = composerWrap.querySelector('#composer-input');
+    const edit = isEditing() ? listEl.querySelector('.msg-edit-box textarea') : null;
+    captureViewAnchor();
+    return {
+      messages, hasMore, hasNewer, unreadAfterId, unreadUpTo, unreadUpToSet, bannerDismissed, userScrolled, replyingTo,
+      atBottom: pinBottom || isNearBottom(), anchor: viewAnchor, files: uploadFiles, ephemerals: [...ephemerals],
+      draft: input?.value || '', caret: input && document.activeElement === input ? [input.selectionStart, input.selectionEnd] : null,
+      edit: edit && { id: editingId, text: edit.value },
+    };
+  }
+
+  function restore(s) {
+    ({ messages, hasMore, hasNewer, unreadAfterId, unreadUpTo, unreadUpToSet, bannerDismissed, userScrolled, replyingTo } = s);
+    uploadFiles = s.files;
+    ephemerals.push(...s.ephemerals);
+    renderComposer();
+    renderUploadTray();
+    const input = composerWrap.querySelector('#composer-input');
+    if (input && s.draft) { input.value = s.draft; autoGrow(input); }
+    renderAll();
+    if (s.atBottom) scrollToBottom();
+    else if (s.anchor) {
+      const el = listEl.querySelector(`[data-id="${s.anchor.id}"]`);
+      if (el) scrollEl.scrollTop += el.getBoundingClientRect().top - scrollEl.getBoundingClientRect().top - s.anchor.offset;
+    }
+    captureViewAnchor();
+    paintJumpLatest();
+    const editing = s.edit && messages.find((m) => m.id === s.edit.id);
+    const group = editing && listEl.querySelector(`.msg-group[data-id="${s.edit.id}"]`);
+    if (group) {
+      startEdit(editing, group);
+      const ta = group.querySelector('.msg-edit-box textarea');
+      ta.value = s.edit.text;
+      autoGrow(ta);
+    } else if (input && s.caret) { input.focus({ preventScroll: true }); input.setSelectionRange(...s.caret); }
+  }
+
   function destroy() {
+    seen?.destroy();
+    const keep = messages.length > 0;
+    if (keep) carryOver(carryKey, snapshot());
     closeLightbox?.();
     document.removeEventListener('visibilitychange', onVisible);
     offUploadProgress(); offUploadDone();
@@ -2111,8 +2165,9 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     pinObserver?.disconnect();
     resizeObserver?.disconnect();
     clearTimeout(typingTimer);
-    for (const f of uploadFiles) releaseObjectUrl(f);
+    if (!keep) for (const f of uploadFiles) releaseObjectUrl(f);
   }
 
+  if (carried) restore(carried);
   return { destroy };
 }

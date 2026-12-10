@@ -5,7 +5,7 @@ import { wirePullRefresh } from '../lib/pullRefresh.js';
 import { icons } from '../../js/icons.js';
 import { t } from '../../js/i18n.js';
 import { avatarHtml, escapeHtml, toast } from '../../js/utils.js';
-import { state, pinUnseen, channelHasUnreadThreads, setReadState, nameFor, getKnownUser } from '../../js/state.js';
+import { state, pinUnseen, channelHasUnreadThreads, setReadState, nameFor, getKnownUser, removeDm } from '../../js/state.js';
 import { PERMISSIONS, has, memberPermissionBits, channelPermissionBits } from '../../js/permissions.js';
 import { nav } from '../router.js';
 import { ensureServerDetail } from '../data.js';
@@ -22,11 +22,13 @@ import { openMessageSheet } from '../components/messageSheet.js';
 import { onPollClick, openPollSheet } from '../components/pollCard.js';
 import { onChecklistClick, openChecklistSheet } from '../components/checklistCard.js';
 import { openDmPicker, addPeople } from '../../js/dmPicker.js';
+import { openDmPruneModal } from '../../js/views/dialogs.js';
 import { parsePollArgs, parseChecklistArgs } from '../../js/slashLists.mjs';
 import { openEmojiSheet, openStickerSheet, openSoundSheet } from '../components/emojiSheet.js';
 import { stickerRef } from '../../js/stickers.mjs';
 import { playSoundboardAudio } from '../../js/soundboardPrefs.js';
 import { channelFlags } from '../../js/protectionDom.js';
+import { channelSeen } from '../../js/channelSeen.js';
 import { openImageViewer, openSheet, promptSheet, actionSheet, confirmSheet } from '../components/bottomSheet.js';
 import { editPostSheet } from '../components/postSheets.js';
 import { canEditPost, canDeletePost } from '../../js/threadPerms.mjs';
@@ -71,6 +73,7 @@ export function mountChat(el, params) {
   const deleted = new Set(); // ids deleted over the websocket, so a racing create cannot bring them back
   let pending = uploads.forScope(scopeKey);
   let detail = null; let channel = null; let thread = null;
+  let canManageChannels = false;
   let canSend = true; let canManage = false; let canEditOthers = !!state.me?.canEditAnyMessage; let canChecklist = false;
   let atStart = false; let isLatest = true; let loadingOlder = false; let destroyed = false; let stickToBottom = true;
   let composer = null; let readTimer = null; let queue = Promise.resolve();
@@ -82,6 +85,7 @@ export function mountChat(el, params) {
   const myEmoji = () => emojiOf(state.me.id);
   const ephemerals = [];
   const dm = () => (kind === 'dm' ? state.dms.find((d) => d.id === params.dmId) : null);
+  const seen = kind === 'channel' ? channelSeen(params.channelId, () => { if (!messages.length) return; paint({ anchor: true }); if (stickToBottom) msgsEl.scrollTop = msgsEl.scrollHeight; }) : null;
 
   const scope = {
     list: (q) => (kind === 'dm' ? api.listDmMessages(params.dmId, q)
@@ -104,6 +108,7 @@ export function mountChat(el, params) {
       <div class="m-msgs m-scroll" id="m-msgs"></div>
       <button class="m-jump" id="m-jump" hidden aria-label="${t('m.jumpLatest')}">${icons.chevronDown(18)}</button>
     </div>
+    <div class="dm-closed-banner" id="m-closed" hidden></div>
     <div class="m-typing" id="m-typing"></div>
     <div class="m-slash" id="m-slash" hidden></div>
     <div id="m-composer-host"></div>`;
@@ -113,6 +118,18 @@ export function mountChat(el, params) {
   const jumpEl = el.querySelector('#m-jump');
   const unreadBannerEl = el.querySelector('#m-unread-banner');
   el.querySelector('#m-back').addEventListener('click', () => nav.back());
+
+  // The other person closed a 1:1: say so and offer to delete it, as on desktop.
+  function paintClosed() {
+    const d = dm();
+    const box = el.querySelector('#m-closed');
+    box.hidden = !(d?.closedBy && !d.isGroup);
+    if (box.hidden) return;
+    box.innerHTML = `<span>${escapeHtml(t('dmMenu.closedBanner', { name: d.closedBy.displayName }))}</span><button class="btn btn-danger btn-sm">${t('dmMenu.deleteConversation')}</button>`;
+    box.querySelector('button').addEventListener('click', async () => {
+      try { await api.leaveDm(d.id); removeDm(d.id); nav.back(); } catch (err) { handleError(err); }
+    });
+  }
 
   // ---------- context ----------
   function isGroupCreator() { const d = dm(); return kind === 'dm' && !!d?.isGroup && d.createdBy === state.me.id; }
@@ -124,6 +141,7 @@ export function mountChat(el, params) {
     const chBits = channelPermissionBits(channel, detail.roles, me, memberBits, isOwner);
     canSend = has(chBits, PERMISSIONS.SEND_MESSAGES) && !(me?.timeoutUntil && new Date(me.timeoutUntil) > new Date()) && !thread?.archived;
     canManage = has(chBits, PERMISSIONS.MANAGE_MESSAGES);
+    canManageChannels = has(chBits, PERMISSIONS.MANAGE_CHANNELS);
     canEditOthers = !!state.me?.canEditAnyMessage || has(chBits, PERMISSIONS.EDIT_MESSAGES);
     canChecklist = channel.type === 'private' || canManage || has(chBits, PERMISSIONS.CREATE_CHECKLISTS);
   }
@@ -134,6 +152,7 @@ export function mountChat(el, params) {
       canManage = canEditOthers = isGroupCreator();
       const title = dmTitle(d, nameFor);
       el.querySelector('#m-title').textContent = title;
+      paintClosed();
       api.listDmEmoji(params.dmId).then((r) => { dmEmoji = r.emoji; if (!destroyed && messages.length) paint({ anchor: true }); }).catch(() => {});
       return { placeholder: t('m.composerPhDm', { name: title }) };
     }
@@ -179,8 +198,9 @@ export function mountChat(el, params) {
     paintUnreadBanner();
   }
   const revealed = new Set(); // ignored authors' messages the reader opened
-  // DMs only: "Seen" under a 1:1, reader avatars in a group, like the desktop view.
+  // "Seen" under a 1:1, reader avatars in a group or channel, like the desktop view.
   function seenHtml() {
+    if (seen) return isLatest ? seen.tagHtml(messages, 'm-seen') : '';
     const cur = dm();
     const lastMine = cur && isLatest && [...messages].reverse().find((m) => !m.eventType && m.author.id === state.me.id);
     if (!lastMine) return '';
@@ -375,6 +395,7 @@ export function mountChat(el, params) {
       const was = canManage;
       canManage = canEditOthers = isGroupCreator();
       if (was !== canManage) paintHeaderActions();
+      paintClosed();
       paint({ anchor: true });
     }));
     offs.push(bus.on('ws:dm_kicked', ({ dmId }) => { if (dmId === params.dmId) { toast(t('dmMembers.kickedToast')); nav.back(); } }));
@@ -517,7 +538,7 @@ export function mountChat(el, params) {
     paint(); scrollBottom(); markReadSoon();
   }));
 
-  const ctxForSheets = () => ({ customEmoji: myEmoji(), kind, scopeType, scopeId, params, detail, channel, thread, canSend, canManage, canEditOthers, dm: dm(), composer, scrollToMessage });
+  const ctxForSheets = () => ({ customEmoji: myEmoji(), kind, scopeType, scopeId, params, detail, channel, thread, canSend, canManage, canEditOthers, dm: dm(), composer, scrollToMessage, seen });
 
   async function showEdited(message) {
     if (messages.some((m) => m.id === message.id)) {
@@ -830,7 +851,7 @@ export function mountChat(el, params) {
       + (kind === 'dm' && dm() && !dm().closedBy ? `<button class="m-icon-btn" id="m-add-people" aria-label="${t('dmPicker.addTitle')}">${icons.userPlus(20)}</button>` : '')
       + (isGroupCreator() ? `<button class="m-icon-btn" id="m-dm-members" aria-label="${t('dmMembers.title')}">${icons.gear(20)}</button>` : '')
       + (kind === 'channel' ? `<button class="m-icon-btn${channelHasUnreadThreads(params.channelId) ? ' m-pin-dot' : ''}" id="m-threads" aria-label="${t('m.threads')}">${icons.messageSquare(20)}</button>` : '')
-      + (kind === 'thread' && thread && (canEditPost(thread, state.me, { canEditOthers }) || canDeletePost(thread, state.me, { canManage })) ? `<button class="m-icon-btn" id="m-post-menu" aria-label="${t('forum.postActions')}">${icons.more(20)}</button>` : '')
+      + (kind === 'thread' && thread && (canEditPost(thread, state.me, { canEditOthers }) || canDeletePost(thread, state.me, { canManage }) || canEditIcon()) ? `<button class="m-icon-btn" id="m-post-menu" aria-label="${t('forum.postActions')}">${icons.more(20)}</button>` : '')
       + `<button class="m-icon-btn${pinUnseen(kind, kind === 'dm' ? params.dmId : kind === 'thread' ? params.threadId : params.channelId) ? ' m-pin-dot' : ''}" id="m-info" aria-label="${t('m.infoMembers')}">${icons.users(20)}</button>`;
     box.querySelector('#m-call')?.addEventListener('click', () => nav.push('voice', { kind: 'dm', dmId: params.dmId }));
     box.querySelector('#m-add-people')?.addEventListener('click', () => {
@@ -846,7 +867,11 @@ export function mountChat(el, params) {
     });
     box.querySelector('#m-dm-members')?.addEventListener('click', async () => {
       const cur = dm();
-      const id = await actionSheet({ title: t('dmMembers.title'), items: cur.members.map((u) => ({ id: String(u.id), icon: icons.x(20), label: `${t('dmMembers.removeButton')}: ${nameFor(u)}`, danger: true })) });
+      const id = await actionSheet({ title: t('dmMembers.title'), items: [
+        ...cur.members.map((u) => ({ id: String(u.id), icon: icons.x(20), label: `${t('dmMembers.removeButton')}: ${nameFor(u)}`, danger: true })),
+        { id: 'prune', icon: icons.trash(20), label: t('shell.pruneGroupHistoryTitle'), danger: true },
+      ] });
+      if (id === 'prune') return openDmPruneModal(cur);
       const target = id && cur.members.find((u) => String(u.id) === id);
       if (!target || !(await confirmSheet(t('m.removeMemberConfirm', { name: nameFor(target) }), { okLabel: t('dmMembers.removeButton') }))) return;
       try {
@@ -860,12 +885,28 @@ export function mountChat(el, params) {
     box.querySelector('#m-info').addEventListener('click', () => nav.push('info', { kind, serverId: params.serverId, channelId: params.channelId, dmId: params.dmId, threadId: params.threadId }));
   }
 
+  // Same rule as the desktop thread header.
+  const canEditIcon = () => thread.createdBy.id === state.me.id || canManageChannels;
+  function pickThreadIcon() {
+    const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp' });
+    input.addEventListener('change', async () => {
+      if (!input.files[0]) return;
+      try {
+        thread = (await api.uploadThreadIcon(params.serverId, params.channelId, params.threadId, input.files[0])).thread;
+        el.querySelector('#m-title-icon').innerHTML = `<img class="m-chan-img" src="${escapeHtml(thread.iconPath)}" alt="">`;
+      } catch (err) { handleError(err); }
+    });
+    input.click();
+  }
+
   async function openPostMenu() {
     const id = await actionSheet({ items: [
+      canEditIcon() && { id: 'icon', icon: icons.image(20), label: t('shell.threadIconTitle') },
       canEditPost(thread, state.me, { canEditOthers }) && { id: 'edit', icon: icons.edit(20), label: t('forum.editPost') },
       canDeletePost(thread, state.me, { canManage }) && { id: 'delete', icon: icons.trash(20), label: t('forum.deletePost'), danger: true },
     ].filter(Boolean) });
-    if (id === 'edit') editPostSheet(params.serverId, params.channelId, params.threadId);
+    if (id === 'icon') pickThreadIcon();
+    else if (id === 'edit') editPostSheet(params.serverId, params.channelId, params.threadId);
     else if (id === 'delete' && await confirmSheet(t('forum.deleteConfirm', { title: thread.title }))) {
       try { await api.deleteThread(params.serverId, params.channelId, params.threadId); } catch (err) { handleError(err, 'forum.deleteError'); }
     }
@@ -929,6 +970,10 @@ export function mountChat(el, params) {
     }
     if (msg && !onChecklistClick(e.target, msg, ctxForSheets())) onPollClick(e.target, msg);
   });
+  msgsEl.addEventListener('click', (e) => {
+    const tag = e.target.closest('[data-seen]');
+    if (tag) seen.open(messages.find((m) => String(m.id) === tag.dataset.seen));
+  });
   onLongPress(msgsEl, '.m-msg[data-id]', (node) => { const msg = findMsg(node); if (msg) openMessageSheet(msg, ctxForSheets()); });
   onLongPress(msgsEl, '.m-event[data-id]', async (node) => {
     const msg = findMsg(node);
@@ -957,7 +1002,7 @@ export function mountChat(el, params) {
   setOpen(true);
   boot();
   return {
-    destroy() { destroyed = true; resizeWatch?.disconnect(); saveCached(); clearTimeout(readTimer); offs.forEach((off) => off()); setOpen(false); },
+    destroy() { destroyed = true; resizeWatch?.disconnect(); saveCached(); clearTimeout(readTimer); offs.forEach((off) => off()); seen?.destroy(); setOpen(false); },
     onShow() { setOpen(true); markReadSoon(); },
     onHide() { setOpen(false); },
   };
