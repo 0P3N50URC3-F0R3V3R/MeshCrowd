@@ -39,6 +39,8 @@ Minden meghívókód linkként is működik: `https://a-te-szervered:8443/i/<kó
 
 Csatornát a **Csatornák** melletti **+** gombbal hozhatsz létre, és **kategóriákba** rendezheted húzással. A csatornának lehet ikonja, témája és **lassított módja**. A szöveges csatorna **korhatárosnak** is megjelölhető; lásd: [Moderáció és biztonság](moderation.html).
 
+A szöveges csatornáknak **Mutassa, ki látta az üzeneteket** beállítása is van, alapból kikapcsolva; lásd: [Ki látta](messaging.html#ki-l-tta).
+
 ## Csatornavédelem
 
 A **szerver tulajdonosa** védetté teheti az érzékeny adatokat tartalmazó csatornákat: szerkeszd a csatornát, és használd a **Védelem** részt. Ezeket a kapcsolókat semmilyen szerepkör nem módosíthatja, még az Adminisztrátor sem, és a példány adminisztrátora sem, hacsak nem ő a szerver tulajdonosa. Minden tagra vonatkoznak, a tulajdonosra is. Szöveges, bejelentés, csak olvasható, fórum és jegyzet csatornákon érhetők el, hang- és színpadcsatornákon és privát üzenetekben nem. A védett csatornákat pajzs jelöli a csatornalistában.
@@ -119,7 +121,7 @@ Az adminisztrátorok egy-egy embernek módosíthatják a korlátot, lásd: [Admi
 
 ## Szerversáv és mappák
 
-A szerversávod személyes: húzd a szervereket **mappákba**, saját ikonnal és színnel. Egy szervert vagy csatornát elnémíthatsz, vagy az értesítéseket csak a megemlítésekre korlátozhatod a jobb gombos menüből.
+A szerversávod személyes: húzd a szervereket **mappákba**, saját ikonnal és színnel. Egy szervert vagy csatornát elnémíthatsz, vagy az értesítéseket csak a megemlítésekre korlátozhatod a jobb gombos menüből. Telefonon ugyanezek a menük **hosszú nyomásra** nyílnak meg szerveren, mappán, csatornán vagy kategórián, a jogosultsággal rendelkezőknek a csatorna beállításaival és ikonjával, jogosultságaival, sorrendjével és törlésével együtt.
 
 ## Üdvözlőképernyő és események
 

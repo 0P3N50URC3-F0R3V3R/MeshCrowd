@@ -53,7 +53,8 @@
           <li><b>A red "New" line</b> marks the first unread message when you open a chat, and the view jumps there. How far it jumps and how many messages load is up to you. A banner offers jump and mark-as-read.</li>
           <li><b>Discord-style profile cards</b> pop up next to the name you click. Your own card has Edit Profile, others have Message and a quick-message field.</li>
           <li><b>Polls</b>, pins, link previews, code blocks with syntax highlighting and spoilers.</li>
-          <li><b>Checklists</b>: a shopping or to-do list people tick off. Unticked items are red, ticked ones green, and the whole card turns green when everything is done. Post them in channels, threads, DMs and Notes; the creator can edit the list later and let chosen members tick or edit items. Public channels need the Create Checklists permission; private channels and DMs let anyone start one.</li>
+          <li><b>Checklists</b>: a shopping or to-do list people tick off. Unticked items are red, ticked ones green, and the whole card turns green when everything is done. Post them in channels, threads, DMs and Notes; the creator can edit the list later (pencil, right click or long press) and let chosen members tick or edit items. Public channels need the Create Checklists permission; private channels and DMs let anyone start one.</li>
+          <li><b>Seen by</b>: small channels can show who has read each message. Off by default; the channel's creator or the server owner sets a limit of 5 to 25 members, and Invisible users are never listed.</li>
           <li><b>Voice messages</b> up to five minutes with an inline player, recorded in the browser, desktop app or phone.</li>
           <li><b>Scheduled messages</b>: pick a time and the message is posted as you, with the same checks as a normal one. Pending ones can be edited from the list.</li>
           <li><b>Search</b> across message text (SQLite FTS5), usernames, channel names and attachment names.</li>
@@ -216,7 +217,7 @@
       <div class="grid c3">
         <div class="card"><div class="ic"><i data-icon="globe"></i></div><h3>Web</h3><p>Nothing to install, every feature available in any modern browser.</p></div>
         <div class="card"><div class="ic"><i data-icon="monitor"></i></div><h3>Desktop</h3><p>A tray badge with your own colors, a clickable list of recent notifications in the tray menu, native notifications, download progress, close to tray and certificate pinning for self-signed servers. Comes as an Electron app and as a smaller single-exe WebView2 client.</p></div>
-        <div class="card"><div class="ic"><i data-icon="phone"></i></div><h3>Android</h3><p>A phone-first interface with local background notifications and optional UnifiedPush, no Google services needed. Recent chats and servers stay readable offline. Share links, text, pictures and files from any app straight into a chat with <b>Send to MeshCrowd</b>.</p></div>
+        <div class="card"><div class="ic"><i data-icon="phone"></i></div><h3>Android</h3><p>A phone-first interface with the desktop menus behind a long press, local background notifications and optional UnifiedPush, no Google services needed. Recent chats and servers stay readable offline. Share links, text, pictures and files from any app straight into a chat with <b>Send to MeshCrowd</b>.</p></div>
       </div>
     </section>
 
@@ -231,7 +232,8 @@
           <li><b>Portable bundle</b> with its own runtime, and a backup that is just a folder copy.</li>
           <li><b>Admin console</b> in the server window or over SSH (password plus TOTP), with account, ban, config and backup commands, plus scheduled zip backups, restore and leveled log files.</li>
           <li>An optional <b>Launcher</b> control panel for Windows that edits every setting and starts, stops and restarts the server.</li>
-          <li>Plenty of automated tests (the suite currently has more than 1,300).</li>
+          <li><b>Update check</b> in the clients, the Android app and the Launcher: it asks before installing anything and can be switched off.</li>
+          <li>Plenty of automated tests (the suite currently has more than 1,700).</li>
         </ul>
         <figure class="shot"><div class="window"><img src="assets/img/settings-overview.jpg" alt="Server overview settings including the verification level" loading="lazy"></div><figcaption>Server settings, including the verification level.</figcaption></figure>
       </div>

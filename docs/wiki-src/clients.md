@@ -56,7 +56,7 @@ The desktop apps (Electron and C#) can check for a newer release on GitHub, pre-
 
 ## Phone interface
 
-The server serves a phone-first interface at `/m/`, used by Android browsers and by the Android app. It has four tabs (Servers, Messages, Notifications, You), long-press menus, bottom sheets, voice messages, polls, scheduling by holding the send button, slash command chips and calls. See the [Android app](android.html) guide for installation and notifications.
+The server serves a phone-first interface at `/m/`, used by Android browsers and by the Android app. It has four tabs (Servers, Messages, Notifications, You), long-press menus matching the desktop right-click menus, bottom sheets, voice messages, polls, scheduling by holding the send button, slash command chips and calls. See the [Android app](android.html) guide for installation and notifications.
 
 ![The phone interface](../assets/img/m-chat.jpg)
 

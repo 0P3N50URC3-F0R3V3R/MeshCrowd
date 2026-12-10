@@ -56,7 +56,7 @@ A **Frissítés** letölti a csomagot, ellenőrzi az SHA-256-ját a GitHub álta
 
 ## Telefonos felület
 
-A szerver telefonra tervezett felületet szolgál ki a `/m/` címen, amelyet az Android-böngészők és az Android-alkalmazás használ. Négy füle van (Szerverek, Üzenetek, Értesítések, Te), hosszú nyomásos menüi, alsó lapjai, hangüzenetei, szavazásai, időzítése a küldés gomb lenyomva tartásával, perjeles parancs chipjei és hívásai. Telepítésről és értesítésekről az [Android-alkalmazás](android.html) útmutatóban olvashatsz.
+A szerver telefonra tervezett felületet szolgál ki a `/m/` címen, amelyet az Android-böngészők és az Android-alkalmazás használ. Négy füle van (Szerverek, Üzenetek, Értesítések, Te), az asztali jobb gombos menükkel egyező hosszú nyomásos menüi, alsó lapjai, hangüzenetei, szavazásai, időzítése a küldés gomb lenyomva tartásával, perjeles parancs chipjei és hívásai. Telepítésről és értesítésekről az [Android-alkalmazás](android.html) útmutatóban olvashatsz.
 
 ![A telefonos felület](../assets/img/m-chat.jpg)
 

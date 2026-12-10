@@ -56,6 +56,19 @@ A telefonos felület ugyanazokat a funkciókat fedi le, mint az asztali:
 
 A beállítási és admin képernyők ugyanazok az oldalak, mint az asztali alkalmazásban, görgethető fülsávval felül és a tartalommal alatta.
 
+### Hosszú nyomásos menük
+
+A 3.33-as szerverfrissítéstől a telefon is tudja, amit az asztali jobb gombos menük:
+
+- **Szerver**: meghívókód és link, események, beállítások, időzített némítás, némított csatornák elrejtése, minden csatorna megjelenítése, adatvédelem, szerverprofil, mappák és sorrend, valamint a Webhely menü. A szervermappák látszanak a sávban.
+- **Csatorna**: olvasottnak jelölés, értesítések, időzített némítás, csatornabeállítások és ikon, jogosultságok, tag meghívása, mozgatás fel, le vagy kategóriába, törlés. **Kategória**: csatorna létrehozása, átnevezés, mozgatás, törlés.
+- **Beszélgetés, barát vagy tag**: kedvenc, időzített némítás, profil, hívás, jegyzet, becenév, bezárás, meghívás szerverre, eltávolítás, figyelmen kívül hagyás, letiltás és jelentés. A profillap ugyanezt kínálja.
+- **Ellenőrzőlista**: szerkesztés.
+
+A telefonon elérhető még: csoportos előzmények takarítása, szálikonok, a barátok hangaktivitása, egyéni állapot, értesítési beállítások és a Névjegy. A legújabb üzeneten túlhúzva felfelé lekéri az újdonságokat a szerverről.
+
+![Egy csatorna hosszú nyomásos menüje telefonon](../assets/img/m-channel-menu.jpg)
+
 ![Az értesítési rács telefonon](../assets/img/m-notif.jpg)
 
 ![Állapot beállítása automatikus távolléttel](../assets/img/m-status.jpg)

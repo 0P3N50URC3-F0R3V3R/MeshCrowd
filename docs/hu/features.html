@@ -53,7 +53,8 @@
           <li><b>Piros „Új” vonal</b> jelöli az első olvasatlan üzenetet egy csevegés megnyitásakor, és a nézet oda ugrik. Te döntöd el, milyen messzire ugorjon, és hány üzenet töltődjön be. Egy sáv felkínálja az ugrást és az olvasottnak jelölést.</li>
           <li><b>Discord-stílusú profilkártyák</b> a kattintott név mellett jelennek meg. A sajátodon Profil szerkesztése van, másokén Üzenet és gyors üzenet mező.</li>
           <li><b>Szavazások</b>, kitűzések, linkelőnézetek, kódblokkok szintaxiskiemeléssel és spoilerek.</li>
-          <li><b>Ellenőrzőlisták</b>: bevásárló- vagy teendőlista, amit az emberek kipipálnak. A pipálatlan tételek pirosak, a pipáltak zöldek, és az egész kártya zöld lesz, ha minden kész. Küldhető csatornákba, szálakba, privát üzenetekbe és Jegyzetekbe; a létrehozó később szerkesztheti a listát, és kiválasztott tagoknak pipálási vagy szerkesztési jogot adhat. Nyilvános csatornában az Ellenőrzőlisták létrehozása jog kell; privát csatornában és privát üzenetben bárki indíthat egyet.</li>
+          <li><b>Ellenőrzőlisták</b>: bevásárló- vagy teendőlista, amit az emberek kipipálnak. A pipálatlan tételek pirosak, a pipáltak zöldek, és az egész kártya zöld lesz, ha minden kész. Küldhető csatornákba, szálakba, privát üzenetekbe és Jegyzetekbe; a létrehozó később szerkesztheti a listát (ceruza, jobb gomb vagy hosszú nyomás), és kiválasztott tagoknak pipálási vagy szerkesztési jogot adhat. Nyilvános csatornában az Ellenőrzőlisták létrehozása jog kell; privát csatornában és privát üzenetben bárki indíthat egyet.</li>
+          <li><b>Ki látta</b>: kis csatornák megmutathatják, ki olvasta az egyes üzeneteket. Alapból ki van kapcsolva; a csatorna létrehozója vagy a szerver tulajdonosa 5-től 25 tagig állíthat korlátot, a Láthatatlan felhasználók pedig sosem kerülnek a listára.</li>
           <li><b>Hangüzenetek</b> öt percig, beépített lejátszóval, a böngészőben, az asztali alkalmazásban vagy a telefonon rögzítve.</li>
           <li><b>Időzített üzenetek</b>: válassz időpontot, és az üzenet a nevedben megy ki, ugyanazokkal az ellenőrzésekkel, mint egy sima üzenet. A függőben lévők a listából szerkeszthetők.</li>
           <li><b>Keresés</b> az üzenetszövegben (SQLite FTS5), a felhasználónevekben, a csatornanevekben és a mellékletnevekben.</li>
@@ -216,7 +217,7 @@
       <div class="grid c3">
         <div class="card"><div class="ic"><i data-icon="globe"></i></div><h3>Web</h3><p>Nincs mit telepíteni, minden funkció elérhető bármely modern böngészőben.</p></div>
         <div class="card"><div class="ic"><i data-icon="monitor"></i></div><h3>Asztali</h3><p>Tálcaikon-jelvény saját színekkel, kattintható legutóbbi értesítések listája a tálcamenüben, natív értesítések, letöltési folyamatjelző, tálcára zárás és tanúsítvány-rögzítés önaláírt szerverekhez. Electron-alkalmazásként és kisebb, egyetlen exe-s WebView2 kliensként is elérhető.</p></div>
-        <div class="card"><div class="ic"><i data-icon="phone"></i></div><h3>Android</h3><p>Telefonra tervezett felület helyi háttérértesítésekkel és opcionális UnifiedPush-sal, Google-szolgáltatások nélkül. A legutóbbi csevegések és szerverek offline is olvashatók. Linkeket, szöveget, képeket és fájlokat bármely appból egyenesen egy csevegésbe oszthatsz meg a <b>Küldés a MeshCrowdnak</b> funkcióval.</p></div>
+        <div class="card"><div class="ic"><i data-icon="phone"></i></div><h3>Android</h3><p>Telefonra tervezett felület az asztali menükkel hosszú nyomásra, helyi háttérértesítésekkel és opcionális UnifiedPush-sal, Google-szolgáltatások nélkül. A legutóbbi csevegések és szerverek offline is olvashatók. Linkeket, szöveget, képeket és fájlokat bármely appból egyenesen egy csevegésbe oszthatsz meg a <b>Küldés a MeshCrowdnak</b> funkcióval.</p></div>
       </div>
     </section>
 
@@ -231,7 +232,8 @@
           <li><b>Hordozható csomag</b> saját futtatókörnyezettel, és mentés, ami egyszerűen egy mappa másolata.</li>
           <li><b>Admin konzol</b> a szerverablakban vagy SSH-n át (jelszó és TOTP), fiók-, tiltás-, beállítás- és mentésparancsokkal, valamint ütemezett zip-mentések, visszaállítás és szintezett naplófájlok.</li>
           <li>Opcionális <b>Launcher</b> vezérlőpult Windowsra: szerkeszti az összes beállítást, és elindítja, leállítja, újraindítja a szervert.</li>
-          <li>Sok automatizált teszt (a készlet jelenleg több mint 1300-at tartalmaz).</li>
+          <li><b>Frissítés-ellenőrzés</b> a kliensekben, az Android-alkalmazásban és a Launcherben: semmit sem telepít rákérdezés nélkül, és kikapcsolható.</li>
+          <li>Sok automatizált teszt (a készlet jelenleg több mint 1700-at tartalmaz).</li>
         </ul>
         <figure class="shot"><div class="window"><img src="../assets/img/settings-overview.jpg" alt="Szerver áttekintő beállításai az ellenőrzési szinttel" loading="lazy"></div><figcaption>Szerverbeállítások, az ellenőrzési szinttel együtt.</figcaption></figure>
       </div>

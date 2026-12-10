@@ -39,6 +39,8 @@ Every invite code also works as a link: `https://your-server:8443/i/<code>`. It 
 
 Create channels with the **+** next to **Channels** and organize them into **categories** by dragging. A channel can have an icon, a topic and **slowmode**. A text channel can also be marked **age-restricted**; see [Moderation and safety](moderation.html).
 
+Text channels also have **Show who has seen messages**, off by default; see [Seen by](messaging.html#seen-by).
+
 ## Channel protection
 
 The **server owner** can protect channels that hold sensitive information: edit the channel and use the **Protection** section. No role, not even Administrator, can change these switches, and the instance admin cannot either unless they own the server. They apply to every member, the owner included. They exist for text, announcement, read-only, forum and notes channels, not for voice, stage or direct messages. A shield marks protected channels in the channel list.
@@ -119,7 +121,7 @@ Administrators can change the limit for a single person, see [Administration](ad
 
 ## Server rail and folders
 
-Your server rail is personal: drag servers into **folders** with their own icon and color. Mute a server or a channel, or limit notifications to mentions, from the right-click menu.
+Your server rail is personal: drag servers into **folders** with their own icon and color. Mute a server or a channel, or limit notifications to mentions, from the right-click menu. On a phone the same menus open with a **long press** on a server, folder, channel or category, including channel settings and icon, permissions, ordering and delete, for people with the permission.
 
 ## Welcome screen and events
 

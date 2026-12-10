@@ -36,6 +36,18 @@ Az `@felhasználónév` egy embert értesít, az `@szerepkörnév` egy szerepkö
 
 Kattints egy reakcióra, hogy a tiéd is megjelenjen. A **szavazások** kérdést és opciókat kapnak, és élő százalékokat mutatnak; ha a szavazás engedi, több opciót is választhatsz. A kitűzött üzenetek a kitűzési panelen láthatók.
 
+## Ki látta
+
+Egy csatorna megmutathatja, ki olvasta az üzeneteit. **Alapból ki van kapcsolva.** A csatorna létrehozója vagy a szerver tulajdonosa a **Mutassa, ki látta az üzeneteket** alatt választ: **Kikapcsolva**, vagy **Legfeljebb 5, 10, 15, 20 vagy 25 tagig**, nyilvános, privát, közlemény vagy csak olvasható csatorna létrehozásakor, vagy később a beállításaiban. A 3.33 előtt készült csatornáknak nincs rögzített létrehozója, ezért azokat csak a szerver tulajdonosa módosíthatja.
+
+- A legújabb üzenet alatti kis jelzés mutatja, ki látta; kattints vagy koppints rá a listáért. Más üzenetnél az üzenetmenü **Ki látta…** pontját válaszd.
+- Amíg a korlátnál több tag látja a csatornát, magától kikapcsol, és visszakapcsol, ha a létszám újra lecsökken. A botok nem számítanak.
+- A bekapcsolás (vagy visszakapcsolás) előtt küldött üzenetek sosem kapnak jelzést.
+- **Láthatatlan** állapotban nem kerülsz fel egyetlen listára sem, amíg látható állapotban újra el nem olvasod a csatornát.
+- A párosított szervereken lévők beleszámítanak a korlátba, de az olvasásuk nem jelenik meg.
+
+![Egy üzenet Látta listája](../assets/img/seen-by.jpg)
+
 ## Ellenőrzőlisták
 
 Az **ellenőrzőlista** olyan tételek listája, amelyeket az emberek pipálnak ki, például egy bevásárlólista vagy teendőlista. Használd az üzenetmező melletti **pipa** gombot (telefonon a **+**, majd az **Ellenőrzőlista létrehozása**), adj neki címet (ez a kártya fejléce), és soronként egy tételt. Begépelheted azt is, hogy `/checklist Cím | tétel | tétel` vagy `/poll Kérdés | opció | opció`. A pipálatlan tételek pirosak, a pipáltak zöldek, és az egész kártya zöld lesz, ha minden kész. A kártya követi a témádat.
@@ -43,7 +55,7 @@ Az **ellenőrzőlista** olyan tételek listája, amelyeket az emberek pipálnak 
 - **Hol:** nyilvános és privát csatornákban, szálakban, privát üzenetekben, csoportos privát üzenetekben és a Jegyzet csatornákban. Végpontok közt titkosított privát üzenetben nem elérhető.
 - **Ki hozhatja létre:** nyilvános csatornában az **Ellenőrzőlisták létrehozása** szerepköri jog kell (az adminok és az **Üzenetek kezelése** joggal rendelkező moderátorok mindig létrehozhatnak). Privát csatornában és privát üzenetben bármely tag. Jegyzet csatornában mindig te.
 - **Ki pipálhat:** alapból csak a létrehozó. A létrehozó a kártya ceruza gombjával **Pipálhat** (tételek kipipálása) vagy **Szerkeszthet** (tételek hozzáadása, átnevezése, törlése, átrendezése és a cím módosítása is) hozzáférést adhat másoknak. Hogy kinek van hozzáférése, azt csak a létrehozó módosíthatja.
-- **Későbbi szerkesztés:** a létrehozó és a **Szerkeszthet** jogúak bármikor módosíthatják a listát; a változások élőben megjelennek mindenkinél.
+- **Későbbi szerkesztés:** a létrehozó és a **Szerkeszthet** jogúak bármikor módosíthatják a listát a kártya ceruzájával, asztali gépen a kártyára jobb gombbal, telefonon hosszú nyomással; a változások élőben megjelennek mindenkinél.
 - **Jegyzetben:** az ellenőrzőlista a titkosított jegyzeten belül tárolódik, így a szerver és az adminok nem olvashatják. Használd a Jegyzet szövegmezőjének pipa gombját; a fejléc ott nem kötelező. A mentett jegyzeten pipálhatsz és szerkeszthetsz, a fejlécet is módosíthatod.
 
 ![Az emojiválasztó a legutóbb használt emojikkal](../assets/img/emoji-recents.jpg)

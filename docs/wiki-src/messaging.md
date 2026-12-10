@@ -36,6 +36,18 @@ Type in the box at the bottom and press **Enter**. Use **Shift+Enter** for a new
 
 Click a reaction to add yours. **Polls** take a question and options and show live percentages; you can choose several options when the poll allows it. Pinned messages are listed in the pin panel.
 
+## Seen by
+
+A channel can show who has read its messages. It is **off by default**. The person who created the channel, or the server owner, picks **Off** or **Up to 5, 10, 15, 20 or 25 members** under **Show who has seen messages**, when creating a public, private, announcement or read-only channel or later in its settings. Channels made before version 3.33 have no recorded creator, so only the server owner can change them.
+
+- A small marker under the newest message shows who has seen it; click or tap it for the list. For other messages choose **Seen by…** from the message menu.
+- While more members than the limit can see the channel it switches itself off, and back on when the number drops again. Bots are not counted.
+- Messages sent before it switched on (or back on) are never marked.
+- While your status is **Invisible** you are not added to any list until you read the channel again with a visible status.
+- People on paired servers count towards the limit, but their reading is not shown.
+
+![The Seen by list of a message](../assets/img/seen-by.jpg)
+
 ## Checklists
 
 A **checklist** is a list of items that people tick off, such as a shopping list or a to-do list. Use the **check** button next to the message box (on a phone, **+** then **Create Checklist**), give it a title (shown as the card's header) and add one item per line. You can also type `/checklist Title | item | item` or `/poll Question | option | option`. Unticked items are red, ticked items are green, and the whole card turns green when every item is done. The card follows your theme.
@@ -43,7 +55,7 @@ A **checklist** is a list of items that people tick off, such as a shopping list
 - **Where:** public and private channels, threads, DMs, group DMs and your Notes channels. Checklists are not available in end-to-end encrypted DMs.
 - **Who can create:** in public channels you need the **Create Checklists** role permission (admins and moderators with **Manage Messages** always can). In private channels and DMs every member can create one. In a Notes channel it is always you.
 - **Who can tick:** by default only the creator. The creator can give other members **Can check** (tick items) or **Can edit** (also add, rename, remove and reorder items and change the title) from the pencil on the card. Only the creator changes who has access.
-- **Editing later:** the creator and members with **Can edit** can change the list at any time; changes appear live for everyone.
+- **Editing later:** the creator and members with **Can edit** can change the list at any time, with the pencil on the card, by right-clicking the card on desktop or by long-pressing it on a phone; changes appear live for everyone.
 - **In Notes:** a checklist is stored inside the encrypted note, so the server and admins cannot read it. Use the check button in the Notes composer; the header is optional there. Tick and edit items, and change the header, on the saved note.
 
 ![The emoji picker with your recently used emoji](../assets/img/emoji-recents.jpg)

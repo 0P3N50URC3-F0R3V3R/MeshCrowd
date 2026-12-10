@@ -56,6 +56,19 @@ The phone interface covers the same features as the desktop one:
 
 Settings and admin screens use the same pages as the desktop app, laid out as a scrolling tab strip with the content below.
 
+### Long press menus
+
+From the 3.33 server update the phone offers what the desktop right-click menus do:
+
+- **Server**: invite code and link, events, settings, timed mute, hide muted channels, show all channels, privacy, server profile, folders and ordering, and the Site menu. Server folders show in the rail.
+- **Channel**: mark as read, notifications, timed mute, channel settings and icon, permissions, invite member, move up or down or to a category, delete. **Category**: create channel, rename, move, delete.
+- **Conversation, friend or member**: favourite, timed mute, profile, call, note, nickname, close, invite to server, remove, ignore, block and report. The profile sheet offers the same.
+- **Checklist**: edit.
+
+Also on the phone: group history cleanup, thread icons, friends' voice activity, custom status, notification settings and About. Pull up past the newest message to fetch anything new from the server.
+
+![The long press menu of a channel on a phone](../assets/img/m-channel-menu.jpg)
+
 ![The notification grid on the phone](../assets/img/m-notif.jpg)
 
 ![Set status with Auto away](../assets/img/m-status.jpg)

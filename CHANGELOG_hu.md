@@ -4,7 +4,7 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 
 ### 2026-12-10
 #### Verzió
-- Innen indulnak a 3.33 nightly buildek (Android versionCode 36). A stabil kiadás továbbra is a 3.32.
+- Innen indulnak a 3.33 nightly buildek (Android versionCode 36). A stabil kiadás továbbra is a 3.32; a 3.33 előzetes kiadásként érhető el a GitHubon.
 #### Új: „Látta” a csatornákban
 - Alapból kikapcsolva. A csatorna létrehozója (vagy a szerver tulajdonosa) szöveges csatorna létrehozásakor vagy szerkesztésekor választ: Kikapcsolva / legfeljebb 5, 10, 15, 20 vagy 25 tagig. Magától kikapcsol, amíg ennél többen látják a csatornát, és visszakapcsol, ha csökken a létszám, de csak onnantól számol.
 - A legújabb üzenet alatt jelzés mutatja, ki látta (kattintásra lista); minden újabb üzenet menüjében ott a „Ki látta…”. A láthatatlan felhasználó csak akkor kerül fel, ha látható állapotban újra olvas. Szerverfrissítés és webes telepítés szükséges.
@@ -18,6 +18,8 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 #### Javítva
 - Asztal: a nyitott csatorna vagy fórum görgetés közben a végére ugorhatott, ha bármi változott a szerveren (csatlakozás, becenév, csatorna- vagy kategóriaszerkesztés). A görgetési pozíció, a piszkozat és a nyitott szerkesztés megmarad. Webes telepítés szükséges.
 - Telefon: a mentett üzenetekből vagy profilból való ugrás nem csinált semmit, és a szerver a beállításokból való kilépés után is a képernyőn maradt. Webes telepítés szükséges.
+#### Dokumentáció
+- Weboldal és wiki (EN/HU): „Ki látta”, a telefon hosszú nyomásos menüi, ellenőrzőlista szerkesztése a menüből, frissítés-ellenőrzés, két új képernyőkép, aktuális verziószámok a letöltési oldalon.
 
 ### 2026-12-09
 #### Új: frissítő
