@@ -42,7 +42,13 @@ Drag the edges of the channel list and the member list to resize them; the sizes
 
 ## When you open MeshCrowd
 
-Under **Settings, Appearance** choose what the app shows at start: the Home screen, or **Resume where I left off** (the last server and channel you used).
+Under **Settings, Appearance** choose what the app shows at start, on desktop and phone:
+
+- **Go to Home** (default): friends and direct messages.
+- **Resume where I left off**: the last place you used.
+- **Go to Servers**: your servers instead of direct messages. The desktop opens the server you used last, or the first one in the server rail; the phone opens its **Servers** tab.
+
+The phone also has its own **Open on start** setting under the **You** tab. A pick made there wins on that phone until you change the choice above on the same phone.
 
 ## Unread messages
 

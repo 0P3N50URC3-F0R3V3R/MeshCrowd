@@ -42,7 +42,13 @@ Húzd a csatornalista és a taglista szélét az átméretezéshez; a méretek a
 
 ## A MeshCrowd megnyitásakor
 
-A **Beállítások, Megjelenés** alatt választhatod, mit mutasson az alkalmazás induláskor: a Kezdőlapot, vagy a **Folytatás onnan, ahol abbahagytam** opciót (az utoljára használt szerver és csatorna).
+A **Beállítások, Megjelenés** alatt választhatod, mit mutasson az alkalmazás induláskor, asztali gépen és telefonon:
+
+- **Ugrás a Kezdőlapra** (alapértelmezett): barátok és közvetlen üzenetek.
+- **Folytatás onnan, ahol abbahagytam**: az utoljára használt hely.
+- **Ugrás a Szerverekre**: a szervereid a közvetlen üzenetek helyett. Asztali gépen az utoljára használt szerver nyílik meg, vagy a szerversáv első szervere; telefonon a **Szerverek** fül.
+
+A telefonnak saját **Indításkor megnyílik** beállítása is van a **Te** fülön. Az ott választott érték az adott telefonon elsőbbséget élvez, amíg a fenti választást ugyanazon a telefonon meg nem változtatod.
 
 ## Olvasatlan üzenetek
 
