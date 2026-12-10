@@ -49,19 +49,27 @@ internal static class Program
 
         UpdateGlue.Start();
         var form = new MainForm();
-        form.Shown += (_, _) =>
+        // Not form.Shown: "Start hidden in tray" never shows the window, so that would hold auto-start until it is opened.
+        void Boot(object? sender, EventArgs e)
         {
+            Application.Idle -= Boot;
             if (startPage != null) form.GoTo(startPage);
             if (skeleton.Created.Count > 0)
                 App.Host.PostLine(new LogLine(DateTime.Now, "SYS", "launcher", "prepared: " + string.Join(", ", skeleton.Created.Take(6)) + (skeleton.Created.Count > 6 ? $" and {skeleton.Created.Count - 6} more" : ""), ""));
             foreach (var p in skeleton.Problems) App.Host.PostLine(new LogLine(DateTime.Now, "ERROR", "launcher", p, p));
-            if (skeleton.Problems.Count > 0) Dlg.Info(form, "Setup problem", string.Join("\n\n", skeleton.Problems));
+            if (skeleton.Problems.Count > 0) Complain("Setup problem", string.Join("\n\n", skeleton.Problems));
             else if (App.Settings.Bool("autoStart"))
             {
                 var err = App.Host.Start();
-                if (err != null) Dlg.Info(form, "Cannot start the server", err);
+                if (err != null) Complain("Cannot start the server", err);
             }
-        };
+        }
+        void Complain(string title, string text)
+        {
+            if (!form.Visible) form.ShowFromTray();
+            Dlg.Info(form, title, text);
+        }
+        Application.Idle += Boot;
         Application.Run(form);
     }
 }

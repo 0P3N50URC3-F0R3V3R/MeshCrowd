@@ -6,6 +6,7 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 #### Added
 - Settings > Appearance > "When you open MeshCrowd" has a third choice, "Go to Servers": desktop and phone start on your servers instead of direct messages. Needs the server update and the web deploy.
 #### Fixed
+- Server Launcher: with "Start hidden in tray" on, the server did not auto-start (grey tray dot) until the window was opened, including after an update.
 - Desktop and browser: the message list no longer blinks every time a message is sent, received or read. Needs the web deploy.
 #### Version
 - 3.33 nightly builds start here (Android versionCode 36). 3.32 stays the stable release; 3.33 is on GitHub as a pre-release.

@@ -6,6 +6,7 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 #### Hozzáadva
 - A Beállítások > Megjelenés > „A MeshCrowd megnyitásakor” listában van egy harmadik választás, az „Ugrás a Szerverekre”: asztali gépen és telefonon is a szervereiddel indul a közvetlen üzenetek helyett. Szerverfrissítés és webes telepítés szükséges.
 #### Javítva
+- Szerverindító (Launcher): bekapcsolt „Indítás a tálcára rejtve” mellett a szerver nem indult el automatikusan (szürke tálcaikon-pötty), amíg meg nem nyitottad az ablakot, frissítés után sem.
 - Asztali és böngészős felület: az üzenetlista már nem villan fel minden elküldött, fogadott vagy elolvasott üzenetnél. Webes telepítés szükséges.
 #### Verzió
 - Innen indulnak a 3.33 nightly buildek (Android versionCode 36). A stabil kiadás továbbra is a 3.32; a 3.33 előzetes kiadásként érhető el a GitHubon.
