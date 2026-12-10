@@ -116,9 +116,11 @@ public sealed class UpdateGlue : IDisposable
         // Without the updater beside the exe (a bare single-file download) or without a digest, the release page is the way.
         if (c.Asset.Sha256 == null || !File.Exists(UpdaterExe)) { Native.OpenExternal(c.PageUrl); return; }
         _updating = true;
+        var window = new ProgressWindow(ProgressWindow.Hungarian ? "MeshCrowd frissítése" : "Updating MeshCrowd", ProgressWindow.Hungarian ? "A frissítés letöltése…" : "Downloading the update…", hideable: true);
         try
         {
-            var zip = await _service.DownloadAsync(c).ConfigureAwait(false);
+            var zip = await _service.DownloadAsync(c, window).ConfigureAwait(false);
+            window.Close();
             var temp = Path.Combine(Path.GetTempPath(), "meshcrowd-update");
             Directory.CreateDirectory(temp);
             var copy = Path.Combine(temp, $"updater-{Guid.NewGuid():N}.exe");
@@ -131,6 +133,7 @@ public sealed class UpdateGlue : IDisposable
         }
         catch
         {
+            window.Close();
             _updating = false;
             _form.BeginInvoke(() => MessageBox.Show("The update could not be downloaded or verified. Nothing was changed.", "MeshCrowd", MessageBoxButtons.OK, MessageBoxIcon.Error));
         }

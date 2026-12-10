@@ -15,11 +15,17 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 - Csoportelőzmény törlése, „lezárta ezt a beszélgetést” sáv, szálikonok, ismerősök hangcsatorna-aktivitása, egyéni állapot, értesítési beállítások és Névjegy.
 #### Hozzáadva
 - Az ellenőrzőlisták (csevegésben és jegyzetben) asztalon jobb kattintással, telefonon hosszan nyomással is szerkeszthetők.
+#### Új: frissítési folyamatjelző ablakok (Windows)
+- Az asztali kliens, a .NET kliens és a szerver Launcher folyamatjelzőt mutat, amíg a frissítés letöltődik. A program bezárása után a frissítő saját ablakot mutat: várakozás, telepítés százalékkal, újraindítás; hiba esetén nyitva marad, és megírja, visszaállt-e az előző verzió.
+- A frissítést a már lemezen lévő program és frissítő végzi, ezért mindkét ablak először az ezt a buildet hozó frissítés utáni frissítésnél jelenik meg.
 #### Javítva
 - Asztal: a nyitott csatorna vagy fórum görgetés közben a végére ugorhatott, ha bármi változott a szerveren (csatlakozás, becenév, csatorna- vagy kategóriaszerkesztés). A görgetési pozíció, a piszkozat és a nyitott szerkesztés megmarad. Webes telepítés szükséges.
 - Telefon: a mentett üzenetekből vagy profilból való ugrás nem csinált semmit, és a szerver a beállításokból való kilépés után is a képernyőn maradt. Webes telepítés szükséges.
 #### Dokumentáció
 - Weboldal és wiki (EN/HU): „Ki látta”, a telefon hosszú nyomásos menüi, ellenőrzőlista szerkesztése a menüből, frissítés-ellenőrzés, két új képernyőkép, aktuális verziószámok a letöltési oldalon.
+#### Javítva: elnyelt kattintás és üres Webhely-oldal
+- A szerverre, Webhelyre, csatornára vagy beszélgetésre kattintás hatástalan maradhatott (a gomb csak felvillant), ha egy új üzenet vagy az ablakba visszatérés utáni szinkron a lenyomott egérgomb alatt építette újra a listát. Webes telepítés szükséges.
+- A Webhely üres szürke oldalon maradhatott, ha az első kérésére sosem jött válasz. Most töltésjelzőt mutat, egyszer újrapróbálja, és szól, ha így sem sikerül. Webes telepítés szükséges.
 
 ### 2026-12-09
 #### Új: frissítő

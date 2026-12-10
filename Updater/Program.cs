@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using MeshCrowd.Updates;
 
 namespace MeshCrowd.Updater;
 
@@ -11,17 +12,33 @@ public static class Program
         if (a == null) { Console.Error.WriteLine("usage: --pid <n> --zip <path> --target <dir> --restart <exe> [--keep data] [--restart-args <s>] [--set-config <json> --set-key <k> --set-value <v>]"); return 64; }
         var log = new Log(Path.Combine(Path.GetTempPath(), "meshcrowd-update.log"), Path.Combine(a.Target, "data", "update.log"));
         log.Write($"update start: zip={a.Zip} target={a.Target} pid={a.Pid}");
-        if (!WaitForExit(a.Pid, TimeSpan.FromSeconds(60))) { log.Write("the program did not exit in 60 s; nothing changed"); return 3; }
+        var server = Path.GetFileNameWithoutExtension(Environment.ProcessPath ?? "").StartsWith("update-server", StringComparison.OrdinalIgnoreCase);
+        var text = UpdaterText.For(ProgressWindow.Hungarian, server);
+        var window = new ProgressWindow(text.Title, text.Waiting);
+        window.Step(text.Waiting);
+        if (!WaitForExit(a.Pid, TimeSpan.FromSeconds(60)))
+        {
+            log.Write("the program did not exit in 60 s; nothing changed");
+            window.Hold(text.StillRunning);
+            return 3;
+        }
         var backup = Path.Combine(Path.GetTempPath(), "meshcrowd-update-backup", Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(a.Target)))[..12]);
+        window.Step(text.Installing);
         SwapResult result;
-        try { result = Swap.Apply(new SwapRequest(a.Zip, a.Target, a.Keep, backup)); }
+        try { result = Swap.Apply(new SwapRequest(a.Zip, a.Target, a.Keep, backup, window)); }
         catch (Exception e) { result = new SwapResult(SwapOutcome.RolledBack, "unexpected: " + e); }
         log.Write($"swap: {result.Outcome} {result.Message}");
         if (result.Outcome == SwapOutcome.Ok && a.SetConfig != null && a.SetKey != null)
         {
             try { ConfigPatch.Set(a.SetConfig, a.SetKey, a.SetValue ?? ""); } catch (Exception e) { log.Write("config patch failed: " + e.Message); }
         }
-        try { Restart(a); log.Write("restarted " + a.Restart); } catch (Exception e) { log.Write("restart failed: " + e.Message); }
+        window.Step(text.Starting);
+        var started = false;
+        try { Restart(a); started = true; log.Write("restarted " + a.Restart); } catch (Exception e) { log.Write("restart failed: " + e.Message); }
+        if (result.Outcome == SwapOutcome.RestoreFailed) window.Hold(text.Broken);
+        else if (result.Outcome != SwapOutcome.Ok) window.Hold(text.Failed);
+        else if (!started) window.Hold(text.NotStarted);
+        else window.Close();
         return result.Outcome switch { SwapOutcome.Ok => 0, SwapOutcome.Refused => 2, SwapOutcome.RolledBack => 3, _ => 4 };
     }
 
@@ -35,8 +52,29 @@ public static class Program
     private static void Restart(Args a)
     {
         var exe = Path.Combine(a.Target, a.Restart);
-        Process.Start(new ProcessStartInfo(exe, a.RestartArgs ?? "") { WorkingDirectory = a.Target, UseShellExecute = true });
+        using var p = Process.Start(new ProcessStartInfo(exe, a.RestartArgs ?? "") { WorkingDirectory = a.Target, UseShellExecute = true });
+        // The window stays until the program can show its own.
+        try { p?.WaitForInputIdle(15000); } catch (InvalidOperationException) { /* already gone, or no UI */ }
     }
+}
+
+public sealed record UpdaterText(string Title, string Waiting, string Installing, string Starting, string StillRunning, string Failed, string Broken, string NotStarted)
+{
+    public static UpdaterText For(bool hungarian, bool server) => hungarian
+        ? new(server ? "MeshCrowd szerver frissítése" : "MeshCrowd frissítése",
+            server ? "Várakozás a szerver leállására…" : "Várakozás a MeshCrowd bezárására…",
+            "A frissítés telepítése…", server ? "A szerver indítása…" : "A MeshCrowd indítása…",
+            "A program nem zárult be, ezért semmi sem változott.",
+            "A frissítés nem sikerült. Az előző verzió visszaállt.",
+            "A frissítés nem sikerült, és a programot nem lehetett helyreállítani. Részletek: data\\update.log",
+            "A frissítés települt, de a programot nem sikerült elindítani. Indítsd el kézzel.")
+        : new(server ? "Updating the MeshCrowd server" : "Updating MeshCrowd",
+            server ? "Waiting for the server to stop…" : "Waiting for MeshCrowd to close…",
+            "Installing the update…", server ? "Starting the server…" : "Starting MeshCrowd…",
+            "The program did not close, so nothing was changed.",
+            "The update failed. The previous version was restored.",
+            "The update failed and the program could not be restored. See data\\update.log",
+            "The update was installed, but the program could not be started. Start it manually.");
 }
 
 public sealed record Args(int Pid, string Zip, string Target, string Restart, string[] Keep, string? RestartArgs, string? SetConfig, string? SetKey, string? SetValue)

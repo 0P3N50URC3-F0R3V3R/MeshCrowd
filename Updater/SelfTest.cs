@@ -23,6 +23,11 @@ public static partial class SelfTest
         return failed == 0 ? 0 : 1;
     }
 
+    private sealed class Sink(List<double> seen) : IProgress<double>
+    {
+        public void Report(double value) => seen.Add(value);
+    }
+
     private static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
     private static void T(string name, Action body) => Tests.Add((name, body));
 
@@ -73,6 +78,15 @@ public static partial class SelfTest
             Check(File.ReadAllText(Path.Combine(app, "a.txt")) == "new", "a.txt not replaced");
             Check(File.ReadAllText(Path.Combine(app, "sub", "b.txt")) == "added", "b.txt not added");
             Check(File.ReadAllText(Path.Combine(app, "keep.txt")) == "same", "untouched file changed");
+        });
+        T("swap reports rising progress that ends at 1", () =>
+        {
+            var d = Temp(); var app = App(d, ("a.txt", "old"));
+            var seen = new List<double>();
+            var r = Swap.Apply(new SwapRequest(MakeZip(d, ("C/a.txt", "new"), ("C/b.txt", "added")), app, ["data"], Path.Combine(d, "bak"), new Sink(seen)));
+            Check(r.Outcome == SwapOutcome.Ok, r.Message);
+            Check(seen.Count > 0 && seen[^1] == 1, "did not end at 1: " + string.Join(",", seen));
+            Check(seen.SequenceEqual(seen.OrderBy(x => x)), "went backwards: " + string.Join(",", seen));
         });
         T("data/ is untouched even when the zip has entries under it", () =>
         {

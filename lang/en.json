@@ -2508,6 +2508,7 @@
     "inDm": "Direct message with {name}"
   },
   "sites": {
+    "couldNotOpen": "Could not load the site. Click it again to retry.",
     "tabLabel": "New Site",
     "nameLabel": "Site name",
     "namePlaceholder": "Company intranet",

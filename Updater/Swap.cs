@@ -4,7 +4,7 @@ namespace MeshCrowd.Updater;
 
 public enum SwapOutcome { Ok, Refused, RolledBack, RestoreFailed }
 
-public sealed record SwapRequest(string ZipPath, string TargetDir, string[] Keep, string BackupDir);
+public sealed record SwapRequest(string ZipPath, string TargetDir, string[] Keep, string BackupDir, IProgress<double>? Progress = null);
 
 public sealed record SwapResult(SwapOutcome Outcome, string Message);
 
@@ -29,6 +29,10 @@ public static class Swap
         var overwritten = new List<string>();
         try
         {
+            // Both passes by bytes: one large exe takes as long as thousands of script files.
+            long done = 0;
+            var total = plan.Sum(p => p.Entry.Length + (File.Exists(Path.Combine(req.TargetDir, p.Rel)) ? new FileInfo(Path.Combine(req.TargetDir, p.Rel)).Length : 0));
+            void Advance(long bytes) { done += bytes; if (total > 0) req.Progress?.Report(Math.Min(1, (double)done / total)); }
             foreach (var (rel, _) in plan)
             {
                 var dest = Path.Combine(req.TargetDir, rel);
@@ -36,13 +40,22 @@ public static class Swap
                 var bak = Path.Combine(req.BackupDir, rel);
                 Directory.CreateDirectory(Path.GetDirectoryName(bak)!);
                 File.Copy(dest, bak, true);
+                Advance(new FileInfo(bak).Length);
             }
             foreach (var (rel, entry) in plan)
             {
                 var dest = Path.Combine(req.TargetDir, rel);
                 Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
                 if (File.Exists(dest)) overwritten.Add(rel); else created.Add(rel);
-                Retry(() => { using var s = entry.Open(); using var f = new FileStream(dest, FileMode.Create, FileAccess.Write, FileShare.None); s.CopyTo(f); });
+                var before = done;
+                Retry(() =>
+                {
+                    done = before;
+                    using var s = entry.Open();
+                    using var f = new FileStream(dest, FileMode.Create, FileAccess.Write, FileShare.None);
+                    var buffer = new byte[1 << 20];
+                    for (int n; (n = s.Read(buffer, 0, buffer.Length)) > 0;) { f.Write(buffer, 0, n); Advance(n); }
+                });
             }
             return new SwapResult(SwapOutcome.Ok, $"{plan.Count} files");
         }

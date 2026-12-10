@@ -15,11 +15,17 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 - Group history cleanup, the "closed this conversation" banner, thread icons, friends' voice activity, custom status, notification settings and About.
 #### Added
 - Checklists (in chats and notes) can be edited from the right-click menu on desktop and by long press on the phone.
+#### Added: update progress windows (Windows)
+- Desktop client, .NET client and server Launcher show a progress bar while the update downloads. After the program closes, the updater shows its own window: waiting, installing with a percentage, starting again; if something fails it stays open and says whether the old version was restored.
+- The program and updater already on disk perform an update, so both windows first appear on the update after the one that delivers this build.
 #### Fixed
 - Desktop: the open channel or forum could jump to the end while you were scrolling, whenever anything about the server changed (someone joining, a nickname, a channel or category edit). Scroll position, draft and open edit are now kept. Needs the web deploy.
 - Phone: jumping from saved messages or from a profile did nothing, and leaving a server from its settings left it on screen. Needs the web deploy.
 #### Documentation
 - Website and wiki (EN/HU): "Seen by", the phone's long press menus, checklist editing from the menu, the update check, two new screenshots, current version numbers on the download page.
+#### Fixed: lost clicks and empty Site page
+- A click on a server, Site, channel or conversation could do nothing (the button only flashed) when a new message or the re-sync after returning to the window rebuilt the list while the mouse button was down. Needs the web deploy.
+- A Site could stay on an empty grey page when its first request never got an answer. It now shows a spinner, retries once and says so if it still fails. Needs the web deploy.
 
 ### 2026-12-09
 #### Added: updater

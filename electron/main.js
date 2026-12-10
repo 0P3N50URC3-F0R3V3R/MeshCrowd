@@ -883,6 +883,7 @@ app.on('second-instance', (event, argv) => {
 const { createUpdateService } = require('./updateService');
 const { buildUpdaterArgs, launchUpdater } = require('./updateApply');
 const { updateText } = require('./updateText');
+const { showDownloadWindow } = require('./updateWindow');
 const UPDATE_REPO = '0P3N50URC3-F0R3V3R/MeshCrowd';
 const INSTALL_DIR = path.dirname(process.execPath);
 const UPDATER_EXE = path.join(INSTALL_DIR, 'updater.exe');
@@ -916,9 +917,11 @@ async function applyUpdate(candidate) {
   const text = updateText(app.getLocale());
   if (!candidate.asset.sha256) { shell.openExternal(candidate.pageUrl); return; }
   updating = true;
+  const progress = showDownloadWindow(BrowserWindow, text);
   try {
-    const zip = await updateService.download(candidate, (f) => mainWindow?.setProgressBar(f));
+    const zip = await updateService.download(candidate, (f) => { mainWindow?.setProgressBar(f); progress.set(f); });
     mainWindow?.setProgressBar(-1);
+    progress.close();
     launchUpdater({
       spawnImpl: require('node:child_process').spawn, updaterSrc: UPDATER_EXE, tempDir: path.join(app.getPath('temp'), 'meshcrowd-update'),
       args: buildUpdaterArgs({ pid: process.pid, zip, target: INSTALL_DIR, exeName: path.basename(process.execPath), configPath: CONFIG_PATH, sha256: candidate.asset.sha256 }),
@@ -928,6 +931,7 @@ async function applyUpdate(candidate) {
   } catch {
     updating = false;
     mainWindow?.setProgressBar(-1);
+    progress.close();
     dialog.showMessageBox({ type: 'error', title: text.failedTitle, message: text.failed });
   }
 }

@@ -2508,6 +2508,7 @@
     "inDm": "Közvetlen üzenet: {name}"
   },
   "sites": {
+    "couldNotOpen": "Nem sikerült betölteni a webhelyet. Az újrapróbáláshoz kattints rá ismét.",
     "tabLabel": "Új oldal",
     "nameLabel": "Oldal neve",
     "namePlaceholder": "Céges intranet",

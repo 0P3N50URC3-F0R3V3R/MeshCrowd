@@ -1,4 +1,5 @@
 import { bus } from '../bus.js';
+import { holdWhilePressed } from '../pressGuard.mjs';
 import { api } from '../api.js';
 import { state, getServerDetail, isUnread, getUnreadDmCount, upsertServer, setReadState, setServerLayout, serverPrefFor, setServerPref, isServerMuted } from '../state.js';
 import { icons, FOLDER_BUILTIN_ICONS } from '../icons.js';
@@ -448,6 +449,7 @@ function openFolderCustomizeModal(folderId) {
 export function mountServerRail(container) {
   let dragging = null; // {type:'server'|'folder', id} while a drag is in progress
 
+  const render = holdWhilePressed(container, draw);
   render();
   const offServers = bus.on('state:servers', render);
   const offView = bus.on('state:view', render);
@@ -514,7 +516,7 @@ export function mountServerRail(container) {
       </div>`;
   }
 
-  function render() {
+  function draw() {
     const activeType = state.view.type;
     const layout = resolveLayout();
     const dmUnread = getUnreadDmCount();

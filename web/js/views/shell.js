@@ -32,6 +32,7 @@ import { canEditPost, canDeletePost } from '../threadPerms.mjs';
 import { editPost } from './postActions.js';
 import { mountNotes } from './notes.js';
 import { mountSite, mountSiteSidebar } from './site.js';
+import { holdWhilePressed } from '../pressGuard.mjs';
 import { mountVoiceChannel } from './voice.js';
 import { mountFriends } from './friends.js';
 import { openProfileModal } from './profile.js';
@@ -746,7 +747,8 @@ export async function mountShell(root) {
     applySiteSidebar();
   });
 
-  function renderSidebar() {
+  const renderSidebar = holdWhilePressed(document.getElementById('s-sidebar'), drawSidebar);
+  function drawSidebar() {
     applySiteSidebar();
     currentSidebar?.destroy?.();
     const host = document.getElementById('s-sidebar-content');

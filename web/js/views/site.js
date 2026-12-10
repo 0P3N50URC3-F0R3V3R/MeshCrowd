@@ -61,14 +61,18 @@ export function mountSite(container, { server }) {
   async function showFrame() {
     editor?.destroy?.();
     editor = null;
-    body.innerHTML = '';
+    body.innerHTML = '<div class="panel-loading"><div class="spinner"></div></div>';
     frame = null;
     loadedConfig = frameConfig(current);
     let path; let trusted = false;
+    // One retry: a connection that died while the window was away only fails when it is used.
     try {
-      ({ path, trusted } = await api.siteViewToken(server.id));
+      ({ path, trusted } = await api.siteViewToken(server.id).catch((err) => {
+        if (err.status) throw err;
+        return api.siteViewToken(server.id);
+      }));
     } catch (err) {
-      if (!destroyed) body.textContent = apiErrorMessage(err, t('sites.couldNotDelete'));
+      if (!destroyed && !editor) body.textContent = err.status ? apiErrorMessage(err) : t('sites.couldNotOpen');
       return;
     }
     if (destroyed || editor) return;

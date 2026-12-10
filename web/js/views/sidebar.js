@@ -1,4 +1,5 @@
 import { bus } from '../bus.js';
+import { holdWhilePressed } from '../pressGuard.mjs';
 import { api } from '../api.js';
 import { state, presenceFor, isUnread, removeDm, serverPrefFor, isChannelMuted, dmPrefFor, setDmPref, nameFor, isScopeMuted, setReadState, getKnownUser, forumHasUnreadPosts } from '../state.js';
 import { icons } from '../icons.js';
@@ -114,6 +115,7 @@ export function mountChannelSidebar(container, detail) {
   // resets to "everything open" on next reload, same as most Discord-like clients default to.
   const collapsedCategories = new Set();
 
+  const render = holdWhilePressed(container, draw);
   render();
   const offMsg = bus.on('ws:message_create', ({ message }) => {
     if (message.scopeType !== 'channel') return;
@@ -125,7 +127,7 @@ export function mountChannelSidebar(container, detail) {
   const offVoice = bus.on('state:serverVoice', render);
   const offThreads = bus.on('state:threads', render);
 
-  function render() {
+  function draw() {
     container.innerHTML = `
       <div class="sidebar-header" id="sh-header">
         <span class="title">${escapeHtml(server.name)}</span>
@@ -370,7 +372,7 @@ export function mountChannelSidebar(container, detail) {
     return rows.length ? `<div class="ch-voice-users">${rows.join('')}</div>` : '';
   }
 
-  function destroy() { offMsg(); offRead(); offPrefs(); offVoice(); offThreads(); }
+  function destroy() { render.cancel(); offMsg(); offRead(); offPrefs(); offVoice(); offThreads(); }
   return { destroy };
 }
 
@@ -529,6 +531,7 @@ export function openDmContextMenu(x, y, dm) {
 }
 
 export function mountHomeSidebar(container) {
+  const render = holdWhilePressed(container, draw);
   render();
   const offDms = bus.on('state:dms', render);
   const offPresence = bus.on('state:presence', render);
@@ -537,7 +540,7 @@ export function mountHomeSidebar(container) {
   const offAnn = bus.on('state:annotations', render);
   const offNotif = bus.on('state:notificationPrefs', render);
 
-  function render() {
+  function draw() {
     const activeIsFriends = state.view.type === 'friends';
     container.innerHTML = `
       <div class="sidebar-header"><span class="title">MeshCrowd</span></div>
@@ -610,7 +613,7 @@ export function mountHomeSidebar(container) {
       </div>`;
   }
 
-  function destroy() { offDms(); offPresence(); offView(); offRead(); offAnn(); offNotif(); }
+  function destroy() { render.cancel(); offDms(); offPresence(); offView(); offRead(); offAnn(); offNotif(); }
   return { destroy };
 }
 

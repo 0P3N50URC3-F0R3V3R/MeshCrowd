@@ -14,7 +14,7 @@ function launchUpdater({ spawnImpl, updaterSrc, tempDir, args }) {
   fs.mkdirSync(tempDir, { recursive: true });
   const copy = path.join(tempDir, `updater-${crypto.randomBytes(4).toString('hex')}.exe`);
   fs.copyFileSync(updaterSrc, copy);
-  const child = spawnImpl(copy, args, { detached: true, stdio: 'ignore', windowsHide: true });
+  const child = spawnImpl(copy, args, { detached: true, stdio: 'ignore' });
   child.unref();
   return copy;
 }

@@ -94,9 +94,11 @@ public static class UpdateGlue
         if (c == null || _updating || _service == null) return;
         if (c.Asset.Sha256 == null || !CanSelfUpdate) { Process.Start(new ProcessStartInfo(c.PageUrl) { UseShellExecute = true }); return; }
         _updating = true;
+        var window = new ProgressWindow(ProgressWindow.Hungarian ? "MeshCrowd szerver frissítése" : "Updating the MeshCrowd server", ProgressWindow.Hungarian ? "A frissítés letöltése…" : "Downloading the update…", hideable: true);
         try
         {
-            var zip = await _service.DownloadAsync(c).ConfigureAwait(false);
+            var zip = await _service.DownloadAsync(c, window).ConfigureAwait(false);
+            window.Close();
             var temp = Path.Combine(Path.GetTempPath(), "meshcrowd-update");
             Directory.CreateDirectory(temp);
             var copy = Path.Combine(temp, $"update-server-{Guid.NewGuid():N}.exe");
@@ -112,6 +114,7 @@ public static class UpdateGlue
         }
         catch
         {
+            window.Close();
             _updating = false;
             App.Main.BeginInvoke(() => Dlg.Info(App.Main, "Update failed", "The update could not be downloaded or verified. Nothing was changed."));
         }

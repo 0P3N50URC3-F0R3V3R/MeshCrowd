@@ -10,7 +10,7 @@ class ApiError extends Error {
   }
 }
 
-async function request(method, path, { json, form, query } = {}) {
+async function request(method, path, { json, form, query, timeout = method === 'GET' ? 30000 : 0 } = {}) {
   let url = path;
   if (query) {
     const qs = new URLSearchParams();
@@ -31,7 +31,7 @@ async function request(method, path, { json, form, query } = {}) {
 
   // A stalled read (the app was backgrounded mid-request) would otherwise never come back.
   let timer = null;
-  if (method === 'GET') { const ctl = new AbortController(); opts.signal = ctl.signal; timer = setTimeout(() => ctl.abort(), 30000); }
+  if (timeout) { const ctl = new AbortController(); opts.signal = ctl.signal; timer = setTimeout(() => ctl.abort(), timeout); }
   let res;
   try { res = await fetch(url, opts); } finally { clearTimeout(timer); }
   const isJson = (res.headers.get('content-type') || '').includes('application/json');
@@ -154,7 +154,7 @@ export const api = {
   swarmAnnounce: () => post('/api/admin/swarm/announce', {}),
   siteClearStorage: (id) => del(`/api/sites/${id}/storage`),
   siteRuntime: () => get('/api/sites/runtime'),
-  siteViewToken: (id) => post(`/api/sites/${id}/view-token`, {}),
+  siteViewToken: (id) => request('POST', `/api/sites/${id}/view-token`, { json: {}, timeout: 8000 }),
   siteFiles: (id) => get(`/api/sites/${id}/files`),
   siteReadFile: (id, path) => get(`/api/sites/${id}/files/content`, { path }),
   siteWriteFile: async (id, path, data, { mtimeMs, force } = {}) => {

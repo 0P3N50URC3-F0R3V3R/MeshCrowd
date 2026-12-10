@@ -24,6 +24,7 @@ import { openInviteMemberModal } from '../../js/views/dialogs.js';
 import { confirmModal } from '../../js/views/modal.js';
 import { inviteLinkFor } from '../../js/inviteHash.mjs';
 import { presentMenu } from '../lib/menuSheet.js';
+import { holdWhilePressed } from '../../js/pressGuard.mjs';
 
 const TYPE_ICON = { public: 'hash', private: 'lock', announcement: 'megaphone', readonly: 'eye', voice: 'headphones', forum: 'messageSquare', stage: 'stage', notes: 'book' };
 const CHAT_TYPES = new Set(['public', 'private', 'announcement', 'readonly']);
@@ -339,19 +340,22 @@ export function mountServersTab(host) {
   onLongPress(pane, '[data-cid]', (row) => { const c = currentChannel(Number(row.dataset.cid)); if (c) openChannelMenu(c); });
   onLongPress(pane, '[data-cat]', (row) => { const c = state.serverDetail.get(sid)?.categories.find((x) => x.id === Number(row.dataset.cat)); if (c) openCategoryMenu(c); });
 
+  const redrawRail = holdWhilePressed(rail, paintRail);
+  const redrawChannels = holdWhilePressed(pane, () => { const d = state.serverDetail.get(sid); if (d) paintChannels(d); });
+  const redrawAll = holdWhilePressed(host, () => { if (!phoneServers().some((s) => s.id === sid)) sid = phoneServers()[0]?.id ?? null; refreshAll(); });
   const offs = [
-    bus.on('state:remoteServers', paintRail),
-    bus.on('state:serverLayout', paintRail),
+    bus.on('state:remoteServers', redrawRail),
+    bus.on('state:serverLayout', redrawRail),
     bus.on('m:showServer', (id) => { sid = id; refreshAll(); }),
-    bus.on('state:servers', () => { if (!phoneServers().some((s) => s.id === sid)) sid = phoneServers()[0]?.id ?? null; refreshAll(); }),
-    bus.on('state:serverVoice', () => { const d = state.serverDetail.get(sid); if (d) paintChannels(d); }),
-    bus.on('state:channelActivity', () => { paintRail(); const d = state.serverDetail.get(sid); if (d) paintChannels(d); }),
-    bus.on('state:threads', () => { const d = state.serverDetail.get(sid); if (d) paintChannels(d); }),
-    bus.on('state:readState', () => { paintRail(); const d = state.serverDetail.get(sid); if (d) paintChannels(d); }),
-    bus.on('state:serverDetail', (id) => { paintRail(); if (id === sid) { const d = state.serverDetail.get(sid); if (d) paintChannels(d); } }),
-    bus.on('state:notificationPrefs', () => { const d = state.serverDetail.get(sid); if (d) paintChannels(d); }),
-    bus.on('state:serverPrefs', () => { const d = state.serverDetail.get(sid); if (d) paintChannels(d); }),
+    bus.on('state:servers', redrawAll),
+    bus.on('state:serverVoice', redrawChannels),
+    bus.on('state:channelActivity', () => { redrawRail(); redrawChannels(); }),
+    bus.on('state:threads', redrawChannels),
+    bus.on('state:readState', () => { redrawRail(); redrawChannels(); }),
+    bus.on('state:serverDetail', (id) => { redrawRail(); if (id === sid) redrawChannels(); }),
+    bus.on('state:notificationPrefs', redrawChannels),
+    bus.on('state:serverPrefs', redrawChannels),
   ];
   refreshAll();
-  return { destroy: () => { destroyed = true; offs.forEach((off) => off()); } };
+  return { destroy: () => { destroyed = true; redrawAll.cancel(); redrawRail.cancel(); redrawChannels.cancel(); offs.forEach((off) => off()); } };
 }
