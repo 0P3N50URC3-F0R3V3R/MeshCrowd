@@ -3,6 +3,8 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-10
+#### Hozzáadva
+- A Beállítások > Megjelenés > „A MeshCrowd megnyitásakor” listában van egy harmadik választás, az „Ugrás a Szerverekre”: asztali gépen és telefonon is a szervereiddel indul a közvetlen üzenetek helyett. Szerverfrissítés és webes telepítés szükséges.
 #### Javítva
 - Asztali és böngészős felület: az üzenetlista már nem villan fel minden elküldött, fogadott vagy elolvasott üzenetnél. Webes telepítés szükséges.
 #### Verzió

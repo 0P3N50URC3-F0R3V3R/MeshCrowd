@@ -1,8 +1,10 @@
 const RESTORABLE = new Set(['chat', 'forum', 'notes', 'site']);
 
-// The phone's own "Start screen" wins; until one is picked, the profile's "Resume where I left off" applies.
+const FROM_PROFILE = { lastLocation: 'last', servers: 'servers' };
+
+// The phone's own "Start screen" wins; until one is picked, the profile's start screen applies.
 export function resolveStartView(phonePref, landingView) {
-  return phonePref || (landingView === 'lastLocation' ? 'last' : 'messages');
+  return phonePref || FROM_PROFILE[landingView] || 'messages';
 }
 
 export function restorablePlace(stack) {

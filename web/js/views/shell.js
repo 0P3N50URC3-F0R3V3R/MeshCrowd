@@ -18,7 +18,8 @@ import { updateBadge as updateFaviconBadge } from '../favicon.js';
 import { applyTheme } from '../theme.js';
 import { has, PERMISSIONS, memberPermissionBits, channelPermissionBits } from '../permissions.js';
 import { escapeHtml, toast, avatarHtml, apiErrorMessage, debounce } from '../utils.js';
-import { mountServerRail, joinWithCode } from './serverRail.js';
+import { mountServerRail, joinWithCode, resolveLayout } from './serverRail.js';
+import { pickStartServer } from '../startServer.mjs';
 import { openDmPruneModal, openInviteMemberModal, openAboutModal } from './dialogs.js';
 import { mountChannelSidebar, mountHomeSidebar, openNewDmModal } from './sidebar.js';
 import { openDmPicker, addPeople } from '../dmPicker.js';
@@ -507,6 +508,9 @@ export async function mountShell(root) {
   // Always written regardless of the setting, so turning it on later has something to restore
   // immediately instead of a dead first run.
   function saveLastLocation(view) {
+    if (view.type === 'server' && state.servers.find((s) => s.id === view.serverId)?.kind !== 'site') {
+      try { localStorage.setItem('dismesh:lastServer', String(view.serverId)); } catch { /* ignore */ }
+    }
     if (view.type !== 'home' && view.type !== 'friends' && view.type !== 'server' && view.type !== 'dm') return;
     try { localStorage.setItem('dismesh:lastLocation', JSON.stringify({ type: view.type, serverId: view.serverId, channelId: view.channelId, threadId: view.threadId, dmId: view.dmId, tab: view.tab, welcome: view.welcome })); } catch { /* ignore */ }
   }
@@ -535,7 +539,8 @@ export async function mountShell(root) {
           onDone: async () => { try { setServerDetail(serverId, await api.getServer(serverId)); renderSidebar(); renderMain(); } catch { /* the next refresh will catch up */ } },
         });
       }
-      if (!view.channelId && !view.welcome) {
+      // state.view check: a link or notification opened while the server loaded wins.
+      if (!view.channelId && !view.welcome && state.view === view) {
         const first = channelToOpen(view.serverId, detail.channels);
         if (first) return navigate({ type: 'server', serverId: view.serverId, channelId: first.id });
       }
@@ -1406,6 +1411,9 @@ export async function mountShell(root) {
         startView = { type: saved.type, serverId: saved.serverId, channelId: saved.channelId, threadId: saved.threadId, dmId: saved.dmId };
       }
     } catch { /* ignore, fall back to home */ }
+  } else if (landingView === 'servers') {
+    const serverId = pickStartServer(Number(localStorage.getItem('dismesh:lastServer')), resolveLayout(), state.servers);
+    if (serverId) startView = { type: 'server', serverId };
   }
   navigate(startView);
 

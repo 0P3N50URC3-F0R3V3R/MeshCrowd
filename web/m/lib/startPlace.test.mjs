@@ -7,6 +7,7 @@ test('the phone setting wins over the profile setting', () => {
 });
 test('without a phone setting the profile setting decides', () => {
   assert.equal(resolveStartView(null, 'lastLocation'), 'last');
+  assert.equal(resolveStartView(null, 'servers'), 'servers');
   assert.equal(resolveStartView(null, 'home'), 'messages');
   assert.equal(resolveStartView(null, undefined), 'messages');
 });

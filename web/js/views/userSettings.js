@@ -858,6 +858,7 @@ export function openUserSettings(initialTab = 'account') {
           <select class="input" id="f-landing-view" style="max-width:280px">
             <option value="home" ${landingView === 'home' ? 'selected' : ''}>${t('userSettings.landingViewHome')}</option>
             <option value="lastLocation" ${landingView === 'lastLocation' ? 'selected' : ''}>${t('userSettings.landingViewLastLocation')}</option>
+            <option value="servers" ${landingView === 'servers' ? 'selected' : ''}>${t('userSettings.landingViewServers')}</option>
           </select>
         </div>
         <div class="field">

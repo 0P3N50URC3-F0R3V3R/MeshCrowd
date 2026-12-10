@@ -3,6 +3,8 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-10
+#### Added
+- Settings > Appearance > "When you open MeshCrowd" has a third choice, "Go to Servers": desktop and phone start on your servers instead of direct messages. Needs the server update and the web deploy.
 #### Fixed
 - Desktop and browser: the message list no longer blinks every time a message is sent, received or read. Needs the web deploy.
 #### Version
