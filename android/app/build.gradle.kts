@@ -21,7 +21,7 @@ android {
         applicationId = "com.meshcrowd.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 35
+        versionCode = 36
         versionName = rootProject.file("../VERSION").readText().trim()
         buildConfigField("String", "DEFAULT_SERVER", "\"\"")
         // Update source: empty = the public GitHub releases. The private team build points these at its own Gitea (see team/team.gradle).

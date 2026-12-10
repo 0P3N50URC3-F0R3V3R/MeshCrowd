@@ -3,6 +3,8 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-10
+#### Version
+- 3.33 nightly builds start here (Android versionCode 36). 3.32 stays the stable release.
 #### Added: "Seen by" in channels
 - Off by default. The channel's creator (or the server owner) picks Off / up to 5, 10, 15, 20 or 25 members when creating or editing a text channel. It switches itself off while more people than that can see the channel and back on when the count drops, counting only from that moment.
 - A marker under the newest message shows who has seen it (click for the list); any newer message has "Seen by…" in its menu. Invisible users are never added until they read again while visible. Needs the server update and the web deploy.
