@@ -1,6 +1,6 @@
 ---
 title: Szerverek, csatornák és szerepkörök
-desc: Csatornatípusok, kategóriák, a jogosultsági rendszer, csatorna-felülbírálások, szerepkör-ikonok és Jegyzetcsatornák.
+desc: Csatornatípusok, kategóriák, a jogosultsági rendszer, csatorna-felülbírálások, szerepkör-ikonok és privát Jegyzetek.
 group: A MeshCrowd használata
 order: 2
 ---
@@ -35,15 +35,13 @@ Minden meghívókód linkként is működik: `https://a-te-szervered:8443/i/<kó
 | Hang | Hangszoba kamerával és képernyőmegosztással |
 | Színpad | Előadókra és hallgatóságra osztott hangszoba |
 | Fórum | Szálas bejegyzésekből álló csatorna |
-| Jegyzetek | Privát, titkosított jegyzetfüzet minden tagnak |
-
 Csatornát a **Csatornák** melletti **+** gombbal hozhatsz létre, és **kategóriákba** rendezheted húzással. A csatornának lehet ikonja, témája és **lassított módja**. A szöveges csatorna **korhatárosnak** is megjelölhető; lásd: [Moderáció és biztonság](moderation.html).
 
 A szöveges csatornáknak **Mutassa, ki látta az üzeneteket** beállítása is van, alapból kikapcsolva; lásd: [Ki látta](messaging.html#ki-l-tta).
 
 ## Csatornavédelem
 
-A **szerver tulajdonosa** védetté teheti az érzékeny adatokat tartalmazó csatornákat: szerkeszd a csatornát, és használd a **Védelem** részt. Ezeket a kapcsolókat semmilyen szerepkör nem módosíthatja, még az Adminisztrátor sem, és a példány adminisztrátora sem, hacsak nem ő a szerver tulajdonosa. Minden tagra vonatkoznak, a tulajdonosra is. Szöveges, bejelentés, csak olvasható, fórum és jegyzet csatornákon érhetők el, hang- és színpadcsatornákon és privát üzenetekben nem. A védett csatornákat pajzs jelöli a csatornalistában.
+A **szerver tulajdonosa** védetté teheti az érzékeny adatokat tartalmazó csatornákat: szerkeszd a csatornát, és használd a **Védelem** részt. Ezeket a kapcsolókat semmilyen szerepkör nem módosíthatja, még az Adminisztrátor sem, és a példány adminisztrátora sem, hacsak nem ő a szerver tulajdonosa. Minden tagra vonatkoznak, a tulajdonosra is. Szöveges, bejelentés, csak olvasható, fórumcsatornákon érhetők el, hang- és színpadcsatornákon és privát üzenetekben nem. A védett csatornákat pajzs jelöli a csatornalistában.
 
 ![A csatornabeállítások Védelem része](../../assets/img/channel-protection.png)
 
@@ -99,9 +97,11 @@ Minden szerepkörnek van színe, opcionális animált **néveffektje** (ugyanazo
 
 Nyisd meg a csatorna beállításait, és engedélyezz vagy tiltsz jogosultságokat egy szerepkörnek vagy egyetlen tagnak, csak ebben a csatornában. A csatornán megadott tiltás erősebb a szerepkörből kapott engedélynél.
 
-## Jegyzetcsatornák
+## Jegyzetek
 
-A **Jegyzet** csatorna minden tagnak privát jegyzetfüzetet ad a szerveren belül, szöveggel és jegyzetenként legfeljebb öt melléklettel. Minden a böngészőben, az Útleveledből származtatott kulccsal titkosított, így az adatbázis és az adminok nem tudják elolvasni. Az adminok csak egy dátumnál régebbi jegyzeteket törölhetnek. A jegyzetek nem kereshetők, nem továbbíthatók és nem alakíthatók más csatornatípussá, az Útlevél elvesztése pedig a jegyzetek elvesztését jelenti. A jegyzet [ellenőrzőlistát](messaging.html) is tartalmazhat, amely a titkosított jegyzeten belül tárolódik. A jegyzetek szövege kijelölhető és másolható, és bármely üzenetre jobb kattintva a **Mentés a Jegyzetekbe** is elérhető (asztali gépen). Nagy fájl csatolásakor titkosítási lépés, majd feltöltési folyamatjelző látszik a piszkozatban; a Mentés megvárja a feltöltés végét.
+Minden felhasználónak egy privát **Jegyzetek** területe van, minden szerver csatornalistájának és a privát üzenetek oszlopának tetejére rögzítve (asztali, böngésző és telefon). Szöveg és jegyzetenként legfeljebb öt melléklet fér bele, és bárhonnan nyitod meg, ugyanaz a füzet. Minden a böngészőben, az Útleveledből származtatott kulccsal titkosított, így az adatbázis és az adminok nem tudják elolvasni. A jegyzetek nem kereshetők és nem továbbíthatók, az Útlevél elvesztése pedig a jegyzetek elvesztését jelenti. A jegyzet [ellenőrzőlistát](messaging.html) is tartalmazhat, amely a titkosított jegyzeten belül tárolódik. A jegyzetek szövege kijelölhető és másolható, és bármely üzenetre jobb kattintva a **Mentés a Jegyzetekbe** is elérhető (asztali gépen). Nagy fájl csatolásakor titkosítási lépés, majd feltöltési folyamatjelző látszik a piszkozatban; a Mentés megvárja a feltöltés végét.
+
+Az oldal adminisztrátorai az egész példányon kikapcsolhatják a Jegyzeteket (**Admin, Áttekintés**); a tárolt jegyzetek megmaradnak. Egy felhasználó összes jegyzetét törölhetik is (**Admin, Felhasználók, Felhasználó szerkesztése**), elolvasni viszont nem tudják. A régebbi szervereken Jegyzet csatornák voltak: a tartalmuk az új verzió első indításakor a Jegyzeteidbe kerül, a csatornák pedig megszűnnek.
 
 A jegyzetek a szerver címéhez is kötődnek. Mielőtt a szervert másik domainre vagy portra költözteted, olvasd el: [A szerver címének megváltoztatása](configuration.html#a-szerver-c-m-nek-megv-ltoztat-sa).
 
@@ -109,13 +109,11 @@ A jegyzetek a szerver címéhez is kötődnek. Mielőtt a szervert másik domain
 
 ### A jegyzetek tárhelykorlátja
 
-Mindenkinek **egyetlen tárhelykorlátja van a példány összes szerverén lévő összes Jegyzetcsatornájára**, alapból 2 GB. A jegyzetek szövege és a csatolt fájlok is beleszámítanak, így több Jegyzetcsatorna vagy több szerver sem ad több helyet.
+Mindenkinek **egyetlen tárhelykorlátja** van a Jegyzeteire, alapból 2 GB. A jegyzetek szövege és a csatolt fájlok is beleszámítanak.
 
-Minden Jegyzetcsatorna tetején egy sáv mutatja, mennyit használsz. 90%-tól narancssárga, megtelt tárhelynél piros. A be nem férő fájlt még a feltöltés előtt elutasítja. A korlát elérésekor nem adhatsz hozzá új jegyzetet vagy fájlt, és nem növelhetsz meg jegyzetet, de olvasni, rövidíteni és törölni továbbra is tudsz.
+A Jegyzetek tetején egy sáv mutatja, mennyit használsz. 90%-tól narancssárga, megtelt tárhelynél piros. A be nem férő fájlt még a feltöltés előtt elutasítja. A korlát elérésekor nem adhatsz hozzá új jegyzetet vagy fájlt, és nem növelhetsz meg jegyzetet, de olvasni, rövidíteni és törölni továbbra is tudsz.
 
-A sávra kattintva megnyílik a **Jegyzettárhely**: szerverenként és csatornánként mutatja a foglalt helyet, mindegyiknél **Összes törlése** gombbal. A lista azokat a szervereket is tartalmazza, ahonnan kiléptél vagy eltávolítottak. Az ottani jegyzeteket már nem tudod megnyitni, de beleszámítanak, amíg itt nem törlöd őket.
-
-![Egy Jegyzetcsatorna tárhelysávja és a Jegyzettárhely ablak](../assets/img/notes-storage.jpg)
+A sávra kattintva megnyílik a **Jegyzettárhely**: mutatja a foglalt helyet, és van rajta **Összes törlése** gomb.
 
 Az adminisztrátorok egy-egy embernek módosíthatják a korlátot, lásd: [Adminisztráció](administration.html#a-jegyzetek-t-rhelye).
 

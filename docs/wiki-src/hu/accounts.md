@@ -20,7 +20,7 @@ Amikor a webes kliensben regisztrálsz, a böngésző létrehoz egy **Útlevelet
 - **Regisztrálj egy másik MeshCrowd szerveren** ugyanazzal az azonossággal. Szerverenként egy Útlevélhez egy fiók tartozik.
 
 ::: warn Őrizd meg a fájlt
-Az Útleveled a privát Jegyzetcsatornáidat is védi. Ha az Útlevélfájlt és a jelszavadat is elveszted, a jegyzeteidet senki nem tudja helyreállítani.
+Az Útleveled a privát Jegyzeteidet is védi. Ha az Útlevélfájlt és a jelszavadat is elveszted, a jegyzeteidet senki nem tudja helyreállítani.
 :::
 
 ## Megerősített bejelentkezés

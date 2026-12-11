@@ -20,7 +20,7 @@ When you register in the web client the browser creates a **Passport**: a key pa
 - **Register on another MeshCrowd server** with the same identity. There is one account per Passport per server.
 
 ::: warn Keep the file safe
-Your Passport also protects your private Notes channels. If you lose both the Passport file and your password, your notes cannot be recovered by anyone.
+Your Passport also protects your private Notes. If you lose both the Passport file and your password, your notes cannot be recovered by anyone.
 :::
 
 ## Strengthened sign-in

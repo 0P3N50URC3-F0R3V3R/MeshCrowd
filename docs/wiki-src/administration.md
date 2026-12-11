@@ -61,7 +61,7 @@ Under **Admin, Overview** you can lower the upload size limit at runtime (never 
 
 ## Notes storage
 
-All Notes channels of a person, on every server, share one limit: **2 GB** by default (`notesQuotaMb` in the [configuration](configuration.html), in MB). To change it for one person open **Admin, Users**, choose **Edit User** and set **Notes storage limit (MB)**. The field shows how much they use now. Empty means the default, `0` blocks new notes. Lowering a limit deletes nothing: the person can still read, shorten and delete, but cannot add anything until they are below it. This needs the **Manage Users** permission. Notes stay encrypted, so you see sizes, never content. See [Notes channels](servers-channels.html#notes-storage-limit) for what members see.
+Each person's Notes have one limit: **2 GB** by default (`notesQuotaMb` in the [configuration](configuration.html), in MB). To change it for one person open **Admin, Users**, choose **Edit User** and set **Notes storage limit (MB)**. The field shows how much they use now. Empty means the default, `0` blocks new notes. Lowering a limit deletes nothing: the person can still read, shorten and delete, but cannot add anything until they are below it. This needs the **Manage Users** permission. Notes stay encrypted, so you see sizes, never content. Site administrators can also **Delete all notes** of a user there, and turn Notes off or on under **Admin, Overview** (off hides the feature and keeps the data). See [Notes](servers-channels.html#notes) for what members see.
 
 ## Sessions
 

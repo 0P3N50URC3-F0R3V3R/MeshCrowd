@@ -42,7 +42,7 @@ Nem fedett: a mellékletek nevei és fájljai, a szavazások opciói és a föde
 
 A korábbi verziókban beszélgetésenkénti végponttól végpontig titkosítás volt. Ezt eltávolítottuk, a titkosított előzményeket pedig töröltük.
 
-## Jegyzetcsatornák
+## Jegyzetek
 
 A Jegyzetek a böngészőben, az Útleveledből származtatott kulccsal titkosítottak, így sem az adatbázis, sem az adminok nem tudják elolvasni őket. Az Útlevél elvesztése a jegyzeteid elvesztését jelenti.
 

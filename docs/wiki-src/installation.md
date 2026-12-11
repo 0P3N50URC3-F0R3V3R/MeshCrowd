@@ -62,7 +62,7 @@ As a planning figure from mediasoup, the engine behind the SFU, one core carries
 | What | Size |
 |---|---|
 | Messages, with their search index | about 22 MB per 100,000 short text messages |
-| Uploads | Usually by far the largest part. One file is at most 25 MB by default (`maxUploadMb`). For example, 100 people each uploading 10 MB a week add about 50 GB a year. Notes channels are additionally capped at 2 GB per person (`notesQuotaMb`). |
+| Uploads | Usually by far the largest part. One file is at most 25 MB by default (`maxUploadMb`). For example, 100 people each uploading 10 MB a week add about 50 GB a year. Notes are additionally capped at 2 GB per person (`notesQuotaMb`). |
 | Sites | At most 50 MB of files per Site, plus what visitors store in it |
 | Logs | Rotated and removed after 30 days by default (`logging.keepDays`) |
 | Backups | Keep room for at least one more copy of the `data/` folder, on another disk |

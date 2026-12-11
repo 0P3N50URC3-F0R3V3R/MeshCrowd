@@ -24,6 +24,10 @@ A **csoportos privát üzeneteknek** (három vagy több ember) van moderátora, 
 
 Az `@felhasználónév` egy embert értesít, az `@szerepkörnév` egy szerepkört (egyszavas nevek), az `@everyone` vagy `@here` pedig mindenkit, illetve az online lévőket. A botok sosem pingelhetik az egész szervert.
 
+## Profilok a privát üzenetekben
+
+Asztali gépen és böngészőben a privát üzenet jobb oldalán a másik ember profilja látszik: fejléckép, profilkép, név, közös szerverek, bemutatkozás, a tagság kezdete és **Teljes profil megtekintése**. Csoportos privát üzenetben minden tag kap egy kártyát, kettő fér a képernyőre, a többi görgethető. A fejléc profil gombja elrejti vagy megjeleníti.
+
 ## Válaszok, szálak és fórumok
 
 - A **Válasz** idézi az üzenetet. A **Továbbítás** egy üzenetet másik beszélgetésbe másol.
@@ -52,8 +56,8 @@ Egy csatorna megmutathatja, ki olvasta az üzeneteit. **Alapból ki van kapcsolv
 
 Az **ellenőrzőlista** olyan tételek listája, amelyeket az emberek pipálnak ki, például egy bevásárlólista vagy teendőlista. Használd az üzenetmező melletti **pipa** gombot (telefonon a **+**, majd az **Ellenőrzőlista létrehozása**), adj neki címet (ez a kártya fejléce), és soronként egy tételt. Begépelheted azt is, hogy `/checklist Cím | tétel | tétel` vagy `/poll Kérdés | opció | opció`. A pipálatlan tételek pirosak, a pipáltak zöldek, és az egész kártya zöld lesz, ha minden kész. A kártya követi a témádat.
 
-- **Hol:** nyilvános és privát csatornákban, szálakban, privát üzenetekben, csoportos privát üzenetekben és a Jegyzet csatornákban. Végpontok közt titkosított privát üzenetben nem elérhető.
-- **Ki hozhatja létre:** nyilvános csatornában az **Ellenőrzőlisták létrehozása** szerepköri jog kell (az adminok és az **Üzenetek kezelése** joggal rendelkező moderátorok mindig létrehozhatnak). Privát csatornában és privát üzenetben bármely tag. Jegyzet csatornában mindig te.
+- **Hol:** nyilvános és privát csatornákban, szálakban, privát üzenetekben, csoportos privát üzenetekben és a Jegyzetekben. Végpontok közt titkosított privát üzenetben nem elérhető.
+- **Ki hozhatja létre:** nyilvános csatornában az **Ellenőrzőlisták létrehozása** szerepköri jog kell (az adminok és az **Üzenetek kezelése** joggal rendelkező moderátorok mindig létrehozhatnak). Privát csatornában és privát üzenetben bármely tag. A Jegyzetekben mindig te.
 - **Ki pipálhat:** alapból csak a létrehozó. A létrehozó a kártya ceruza gombjával **Pipálhat** (tételek kipipálása) vagy **Szerkeszthet** (tételek hozzáadása, átnevezése, törlése, átrendezése és a cím módosítása is) hozzáférést adhat másoknak. Hogy kinek van hozzáférése, azt csak a létrehozó módosíthatja.
 - **Későbbi szerkesztés:** a létrehozó és a **Szerkeszthet** jogúak bármikor módosíthatják a listát a kártya ceruzájával, asztali gépen a kártyára jobb gombbal, telefonon hosszú nyomással; a változások élőben megjelennek mindenkinél.
 - **Jegyzetben:** az ellenőrzőlista a titkosított jegyzeten belül tárolódik, így a szerver és az adminok nem olvashatják. Használd a Jegyzet szövegmezőjének pipa gombját; a fejléc ott nem kötelező. A mentett jegyzeten pipálhatsz és szerkeszthetsz, a fejlécet is módosíthatod.
@@ -72,7 +76,7 @@ Az üzenetmező **mikrofon** gombja legfeljebb öt percet rögzít. Egy piros s�
 
 Az üzenetmező melletti **óra** gomb megnyitja a **Küldés később** ablakot a beírt szöveghez. Válassz időpontot vagy egy előbeállítást, például 3 óra múlvát, ma estét vagy holnap 9:00-t; a szerkesztő mutatja az időzónádat, mennyi idő van hátra a küldésig, és karakterszámlálót. A függőben lévő üzenet a listából szerkeszthető (szöveg és idő) vagy törölhető. Az üzenet abban a pillanatban a nevedben megy ki, ugyanazokkal az ellenőrzésekkel, mint egy normál üzenet, így még elutasítható, például ha időkizárt vagy az AutoMod kifogásolja. A sikertelenek a listádban maradnak az okukkal, és bármit megszakíthatsz, amit időzítettél. A telefonos felületen tartsd lenyomva a küldés gombot.
 
-A Jegyzetcsatornák és a más szervereken lévő partnerekkel folytatott privát üzenetek nem időzíthetők.
+A Jegyzetek és a más szervereken lévő partnerekkel folytatott privát üzenetek nem időzíthetők.
 
 ![A Küldés később ablak](../assets/img/schedule.jpg)
 
@@ -82,7 +86,7 @@ Gépelj `/` jelet, hogy lásd az elérhető parancsokat. A beépített parancsok
 
 ## Keresés
 
-A keresést a nagyítóval nyithatod meg. Jelöld be, mely mezőkre keressen: **üzenetszöveg** (teljes szöveges keresés), **felhasználónevek**, **csatornanevek** és **mellékletek fájlnevei**. Az eredmények az üzenetnél nyílnak meg a csatornájában. A keresés csak azokat a beszélgetéseket fedi, amelyeket látsz; a Jegyzetcsatornák és a titkosított privát üzenetek nem kereshetők, a korhatáros csatornák pedig kimaradnak, amíg nem erősíted meg a korodat.
+A keresést a nagyítóval nyithatod meg. Jelöld be, mely mezőkre keressen: **üzenetszöveg** (teljes szöveges keresés), **felhasználónevek**, **csatornanevek** és **mellékletek fájlnevei**. Az eredmények az üzenetnél nyílnak meg a csatornájában. A keresés csak azokat a beszélgetéseket fedi, amelyeket látsz; a Jegyzetek és a titkosított privát üzenetek nem kereshetők, a korhatáros csatornák pedig kimaradnak, amíg nem erősíted meg a korodat.
 
 ![Keresési találatok](../assets/img/search.jpg)
 

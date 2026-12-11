@@ -37,7 +37,7 @@
 <p>The key is <code>DISMESH_DM_KEY</code> (base64, 32 bytes) in the environment, or a random key the server creates at <code>data/dm-at-rest.key</code>. Back it up together with the database; without it, stored DMs cannot be read. DM search decrypts and scans the newest 5000 messages of a conversation.</p>
 <p>Not covered: attachment file names and files, poll options, and messages relayed to federated servers.</p>
 <p>Earlier versions had per-conversation end-to-end encryption. It was removed and the encrypted history deleted.</p>
-<h2 id="notes-channels">Notes channels</h2>
+<h2 id="notes">Notes</h2>
 <p>Notes are encrypted in the browser with a key derived from your Passport, so neither the database nor the admins can read them. Losing your Passport means losing your notes.</p>
 <p>The server does see how large the stored data is, and uses that for the <a href="servers-channels.html#notes-storage-limit">storage limit</a>.</p>
 <h2 id="what-the-operator-can-see">What the operator can see</h2>

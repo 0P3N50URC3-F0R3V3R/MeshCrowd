@@ -1,6 +1,6 @@
 ---
 title: Servers, channels and roles
-desc: Channel types, categories, the permission system, channel overrides, role icons and Notes channels.
+desc: Channel types, categories, the permission system, channel overrides, role icons and private Notes.
 group: Using MeshCrowd
 order: 2
 ---
@@ -35,15 +35,13 @@ Every invite code also works as a link: `https://your-server:8443/i/<code>`. It 
 | Voice | A voice room with camera and screen sharing |
 | Stage | A voice room split into speakers and audience |
 | Forum | A channel made of threaded posts |
-| Notes | A private encrypted notebook for each member |
-
 Create channels with the **+** next to **Channels** and organize them into **categories** by dragging. A channel can have an icon, a topic and **slowmode**. A text channel can also be marked **age-restricted**; see [Moderation and safety](moderation.html).
 
 Text channels also have **Show who has seen messages**, off by default; see [Seen by](messaging.html#seen-by).
 
 ## Channel protection
 
-The **server owner** can protect channels that hold sensitive information: edit the channel and use the **Protection** section. No role, not even Administrator, can change these switches, and the instance admin cannot either unless they own the server. They apply to every member, the owner included. They exist for text, announcement, read-only, forum and notes channels, not for voice, stage or direct messages. A shield marks protected channels in the channel list.
+The **server owner** can protect channels that hold sensitive information: edit the channel and use the **Protection** section. No role, not even Administrator, can change these switches, and the instance admin cannot either unless they own the server. They apply to every member, the owner included. They exist for text, announcement, read-only and forum channels, not for voice, stage or direct messages. A shield marks protected channels in the channel list.
 
 ![The Protection section of the channel settings](../assets/img/channel-protection.png)
 
@@ -99,9 +97,11 @@ Each role has a color, an optional animated **name effect** (the same effects an
 
 Open a channel's settings to allow or deny permissions for a role or a single member in just that channel. A deny on a channel beats a grant from a role.
 
-## Notes channels
+## Notes
 
-A **Notes** channel gives every member a private notebook inside the server, with text and up to five attachments per note. Everything is encrypted in the browser with a key derived from your Passport, so the database and the admins cannot read it. Admins can only delete notes older than a date. Notes cannot be searched, forwarded or converted to another channel type, and losing your Passport means losing your notes. A note can also hold a [checklist](messaging.html), stored inside the encrypted note. Note text can be selected and copied, and right-clicking any message offers **Save to Notes** (desktop). Attaching a large file shows an encrypting step and then an upload progress bar in the draft; Save waits until the upload has finished.
+Every user has one private **Notes** space, pinned at the top of each server's channel list and of the direct messages column (desktop, browser and phone). It holds text and up to five attachments per note, and it is the same notebook wherever you open it from. Everything is encrypted in the browser with a key derived from your Passport, so the database and the admins cannot read it. Notes cannot be searched or forwarded, and losing your Passport means losing your notes. A note can also hold a [checklist](messaging.html), stored inside the encrypted note. Note text can be selected and copied, and right-clicking any message offers **Save to Notes** (desktop). Attaching a large file shows an encrypting step and then an upload progress bar in the draft; Save waits until the upload has finished.
+
+Site administrators can turn Notes off for the whole instance (**Admin, Overview**); stored notes are kept. They can also delete all notes of one user (**Admin, Users, Edit User**), without being able to read them. Older servers had Notes channels: their content is merged into your Notes at the first start of the new version and the channels are removed.
 
 Notes are also tied to the server address. Read [Changing the server address](configuration.html#changing-the-server-address) before you move a server to another domain or port.
 
@@ -109,13 +109,11 @@ Notes are also tied to the server address. Read [Changing the server address](co
 
 ### Notes storage limit
 
-Each person has **one storage limit for all their Notes channels on all servers of the instance**, 2 GB by default. Note text and attached files both count, so creating more Notes channels or joining more servers gives no extra space.
+Each person has **one storage limit** for their Notes, 2 GB by default. Note text and attached files both count.
 
-A bar at the top of every Notes channel shows how much you use. It turns orange from 90% and red when the storage is full. A file that does not fit is refused before it is uploaded. When you are at the limit you cannot add notes or files or make a note larger, but you can still read, shorten and delete.
+A bar at the top of Notes shows how much you use. It turns orange from 90% and red when the storage is full. A file that does not fit is refused before it is uploaded. When you are at the limit you cannot add notes or files or make a note larger, but you can still read, shorten and delete.
 
-Click the bar to open **Notes storage**: it lists the space used per server and channel, each with **Delete all**. The list includes servers you have left or were removed from. You can no longer open those notes, but they still count until you delete them there.
-
-![The storage bar of a Notes channel and the Notes storage window](../assets/img/notes-storage.jpg)
+Click the bar to open **Notes storage**: it shows the space used and has **Delete all**.
 
 Administrators can change the limit for a single person, see [Administration](administration.html#notes-storage).
 

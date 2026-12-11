@@ -24,6 +24,10 @@ Type in the box at the bottom and press **Enter**. Use **Shift+Enter** for a new
 
 `@username` notifies a person, `@rolename` a role (single-word names), and `@everyone` or `@here` everyone or the people online. Bots can never ping the whole server.
 
+## Profiles in direct messages
+
+On desktop and in the browser a direct message shows the other person's profile on the right: banner, avatar, name, mutual servers, bio, member since and **View full profile**. In a group DM every member has a card, two to a screen, the rest by scrolling. The profile button in the header hides or shows it.
+
 ## Replies, threads and forums
 
 - **Reply** to quote a message. **Forward** copies a message to another conversation.
@@ -52,8 +56,8 @@ A channel can show who has read its messages. It is **off by default**. The pers
 
 A **checklist** is a list of items that people tick off, such as a shopping list or a to-do list. Use the **check** button next to the message box (on a phone, **+** then **Create Checklist**), give it a title (shown as the card's header) and add one item per line. You can also type `/checklist Title | item | item` or `/poll Question | option | option`. Unticked items are red, ticked items are green, and the whole card turns green when every item is done. The card follows your theme.
 
-- **Where:** public and private channels, threads, DMs, group DMs and your Notes channels. Checklists are not available in end-to-end encrypted DMs.
-- **Who can create:** in public channels you need the **Create Checklists** role permission (admins and moderators with **Manage Messages** always can). In private channels and DMs every member can create one. In a Notes channel it is always you.
+- **Where:** public and private channels, threads, DMs, group DMs and your Notes. Checklists are not available in end-to-end encrypted DMs.
+- **Who can create:** in public channels you need the **Create Checklists** role permission (admins and moderators with **Manage Messages** always can). In private channels and DMs every member can create one. In Notes it is always you.
 - **Who can tick:** by default only the creator. The creator can give other members **Can check** (tick items) or **Can edit** (also add, rename, remove and reorder items and change the title) from the pencil on the card. Only the creator changes who has access.
 - **Editing later:** the creator and members with **Can edit** can change the list at any time, with the pencil on the card, by right-clicking the card on desktop or by long-pressing it on a phone; changes appear live for everyone.
 - **In Notes:** a checklist is stored inside the encrypted note, so the server and admins cannot read it. Use the check button in the Notes composer; the header is optional there. Tick and edit items, and change the header, on the saved note.
@@ -72,7 +76,7 @@ The **microphone** button in the composer records up to five minutes. A red bar 
 
 The **clock** button next to the composer opens **Send later** for what you typed. Pick a time or a preset such as in 3 hours, tonight or tomorrow at 9:00; the editor shows your time zone, how long until it is sent and a character counter. A pending message can be edited (text and time) or cancelled from the list. The message is posted as you at that moment with the same checks as a normal message, so it can still be refused, for example if you are timed out or AutoMod objects. Failures stay in your list with the reason, and you can cancel anything you scheduled. On the phone interface hold the send button.
 
-Notes channels and DMs with people on other servers cannot be scheduled.
+Notes and DMs with people on other servers cannot be scheduled.
 
 ![The Send later dialog](../assets/img/schedule.jpg)
 
@@ -82,7 +86,7 @@ Type `/` to see the commands you can use. Built-in commands include `/me`, `/nic
 
 ## Search
 
-Open search from the magnifier. Tick which fields to match: **message text** (full-text search), **usernames**, **channel names** and **attachment file names**. Results open at the message in its channel. Search covers only conversations you can see; Notes channels and encrypted DMs are not searchable, and age-restricted channels are left out until you confirm your age.
+Open search from the magnifier. Tick which fields to match: **message text** (full-text search), **usernames**, **channel names** and **attachment file names**. Results open at the message in its channel. Search covers only conversations you can see; Notes and encrypted DMs are not searchable, and age-restricted channels are left out until you confirm your age.
 
 ![Search results](../assets/img/search.jpg)
 

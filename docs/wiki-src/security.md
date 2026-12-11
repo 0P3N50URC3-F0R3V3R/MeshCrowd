@@ -42,7 +42,7 @@ Not covered: attachment file names and files, poll options, and messages relayed
 
 Earlier versions had per-conversation end-to-end encryption. It was removed and the encrypted history deleted.
 
-## Notes channels
+## Notes
 
 Notes are encrypted in the browser with a key derived from your Passport, so neither the database nor the admins can read them. Losing your Passport means losing your notes.
 
