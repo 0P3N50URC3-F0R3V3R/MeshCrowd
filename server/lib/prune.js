@@ -119,7 +119,7 @@ function postNotice(pairs, cutoffAt, whenLabel) {
     const content = noticeText(cutoffAt, whenLabel);
     if (pair.scope_type === 'channel') {
       const channel = db.prepare('SELECT * FROM channels WHERE id = ?').get(pair.scope_id);
-      if (!channel || channel.type === 'notes') continue;
+      if (!channel) continue;
       const info = db.prepare(
         'INSERT INTO messages (scope_type, scope_id, author_id, content, event_type) VALUES (?, ?, ?, ?, ?)'
       ).run('channel', channel.id, WEBHOOK_SYSTEM_USER_ID, content, 'data_prune');

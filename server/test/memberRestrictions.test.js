@@ -56,6 +56,19 @@ function setup() {
   return { owner, mod, member, sid, ch, sticker };
 }
 
+test('a member\'s own name colour is not reported as the server override', async () => {
+  const { owner, member, sid } = setup();
+  const find = async () => (await call('GET', `/api/servers/${sid}`, owner)).json.members.find((x) => x.user.id === member);
+  const plain = await find();
+  assert.deepEqual([plain.nameColor, plain.user.nameColor, plain.ownLook], [null, '#ff0000', false]);
+  const staffRole = Number(db.prepare("INSERT INTO site_roles (name, position) VALUES ('crew', 1)").run().lastInsertRowid);
+  db.prepare('INSERT INTO user_site_roles (user_id, role_id) VALUES (?, ?)').run(member, staffRole);
+  assert.equal((await find()).ownLook, true);
+  db.prepare('UPDATE server_members SET name_color = ? WHERE server_id = ? AND user_id = ?').run('#00ff00', sid, member);
+  const overridden = await find();
+  assert.deepEqual([overridden.nameColor, overridden.user.nameColor], ['#00ff00', '#ff0000']);
+});
+
 test('a moderator restricts a member: personal name look is blanked in this server and stickers are refused', async () => {
   const { owner, mod, member, sid, ch, sticker } = setup();
   const url = `/api/servers/${sid}/members/${member}/restrictions`;

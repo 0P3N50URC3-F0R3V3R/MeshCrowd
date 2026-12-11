@@ -34,7 +34,6 @@ function buildSource() {
   const general = Number(db.prepare("INSERT INTO channels (server_id, name, type, topic, position, category_id, slowmode_seconds) VALUES (?, 'general', 'public', 'chat here', 0, ?, 5)").run(sid, text).lastInsertRowid);
   const staff = Number(db.prepare("INSERT INTO channels (server_id, name, type, position, category_id) VALUES (?, 'staff', 'private', 1, ?)").run(sid, text).lastInsertRowid);
   const voice = Number(db.prepare("INSERT INTO channels (server_id, name, type, position, voice_quality) VALUES (?, 'lounge', 'voice', 2, 'high')").run(sid).lastInsertRowid);
-  db.prepare("INSERT INTO channels (server_id, name, type, position) VALUES (?, 'my notes', 'notes', 3)").run(sid);
   const everyoneId = db.prepare('SELECT id FROM roles WHERE server_id = ? AND is_default = 1').get(sid).id;
   db.prepare('INSERT INTO channel_role_overrides (channel_id, role_id, allow, deny) VALUES (?, ?, ?, 0)').run(staff, mod, PERMISSIONS.VIEW_CHANNEL);
   db.prepare('INSERT INTO channel_role_overrides (channel_id, role_id, allow, deny) VALUES (?, ?, 0, ?)').run(general, everyoneId, PERMISSIONS.ATTACH_FILES);

@@ -26,7 +26,7 @@ if (scenario === 'forum') {
   await page.click('[data-yes]'); await sleep(2000); await shot('forum-post');
   await page.goBack(); await sleep(1200); await shot('forum-after');
 }
-if (scenario === 'notes') { await open('journal'); await shot('notes'); }
+if (scenario === 'notes') { await page.locator('.m-tab[data-tab=servers]').click(); await sleep(1000); await page.locator('#m-notes').click(); await sleep(1200); await shot('notes'); }
 if (scenario === 'settings') {
   await page.locator('#m-srv-menu').click(); await sleep(500); await shot('srvmenu');
   await page.locator('.m-sheet-item', { hasText: 'Server Settings' }).click(); await sleep(1500); await shot('srvsettings');

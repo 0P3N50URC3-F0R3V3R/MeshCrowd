@@ -55,7 +55,7 @@ await step('notes', async () => {
   await open(page, 'general');
   await page.locator('#msg-list > * >> nth=-2').click({ button: 'right' }); await sleep(900); await shot('msg-menu-notes');
   await page.getByText('Save to Notes').click(); await sleep(1500);
-  await open(page, 'journal'); await sleep(1500); await shot('notes-saved'); await open(page, 'general');
+  await page.locator('[data-notes]').click(); await sleep(1500); await shot('notes-saved'); await open(page, 'general');
 });
 await step('schedule', async () => {
   await page.click('#composer-input'); await page.keyboard.type('Friday reminder: game night at 20:00');

@@ -14,7 +14,6 @@ function deleteServerNow(server) {
     require('./siteProcesses').stop(server.id);
     require('./siteFiles').removeSiteDir(server.id);
   }
-  require('./noteFiles').sweepNoteFiles();
   hub.notifyUserIds(memberIds, { type: 'server_delete', serverId: server.id });
 }
 

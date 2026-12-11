@@ -1,22 +1,13 @@
 import { api } from './api.js';
 import { bus } from './bus.js';
-import { state, getServerDetail } from './state.js';
+import { state } from './state.js';
 import { getNotesKey, encryptNote, packNote } from './e2ee/notes.js';
 import { toast, apiErrorMessage } from './utils.js';
 import { t } from './i18n.js';
 import { PROTECT } from './protection.mjs';
 import { channelFlags } from './protectionDom.js';
 
-// Notes channels the user can save into, one entry per notes channel across the loaded servers.
-export function notesTargets() {
-  const out = [];
-  for (const server of state.servers) {
-    for (const ch of getServerDetail(server.id)?.channels || []) {
-      if (ch.type === 'notes') out.push({ serverId: server.id, serverName: server.name, channelId: ch.id, channelName: ch.name });
-    }
-  }
-  return out;
-}
+export const notesEnabled = () => state.config.notesEnabled !== false;
 
 // ids: channel -> [serverId, channelId], thread -> [serverId, channelId, threadId], dm -> [dmId]
 export function refFor(scope, msg) {
@@ -32,16 +23,16 @@ export function openRef(ref) {
   else bus.emit('ui:navigate', { type: 'server', serverId: a, channelId: b, jumpToMessageId: ref.messageId });
 }
 
-export async function saveMessageToNotes(msg, scope, target) {
+export async function saveMessageToNotes(msg, scope) {
   if (scope.kind !== 'dm' && channelFlags(scope.serverId, scope.channelId) & PROTECT.copy) return;
   try {
     const key = await getNotesKey(state.me);
     if (!key) return toast(t('notes.noKey'), { type: 'error' });
     const text = (msg.content || '').slice(0, 3900);
-    const noteScope = `${location.origin}|${target.serverId}|${state.me.id}`;
-    const payload = { ...(await encryptNote(key, target.channelId, packNote(text, [], refFor(scope, msg)), noteScope)), fileIds: [] };
-    await api.createNote(target.serverId, target.channelId, payload);
-    toast(t('msgMenu.savedToNotesToast', { channel: target.channelName }));
+    const noteScope = `${location.origin}|0|${state.me.id}`;
+    const payload = { ...(await encryptNote(key, 0, packNote(text, [], refFor(scope, msg)), noteScope)), fileIds: [] };
+    await api.createNote(payload);
+    toast(t('msgMenu.savedToNotesToast'));
   } catch (err) {
     toast(apiErrorMessage(err, t('msgMenu.couldNotSaveToNotes')), { type: 'error' });
   }

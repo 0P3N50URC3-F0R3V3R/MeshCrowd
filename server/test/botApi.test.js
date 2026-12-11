@@ -106,12 +106,10 @@ test('channels lists only what the bot may view', async () => {
   const sid = mkServer(owner);
   const open = mkChannel(sid, 'open');
   const secret = mkChannel(sid, 'secret', 'private');
-  const notes = mkChannel(sid, 'mine', 'notes');
   const { token } = mkApiBot(sid, owner);
   const names = (await call('GET', '/api/bot/channels', token)).json.channels.map((c) => c.id);
   assert.ok(names.includes(open));
   assert.ok(!names.includes(secret));
-  assert.ok(!names.includes(notes));
 });
 
 test('posting works, is attributed to the bot and defuses @everyone', async () => {
@@ -148,13 +146,11 @@ test('a bot cannot post in another server, a private channel it cannot see, or N
   const other = mkServer(mkUser('own9b'));
   const foreign = mkChannel(other, 'foreign');
   const secret = mkChannel(sid, 'secret', 'private');
-  const notes = mkChannel(sid, 'mine', 'notes');
   const { token } = mkApiBot(sid, owner);
   const post = (id) => call('POST', '/api/bot/messages', token, { scopeType: 'channel', scopeId: id, content: 'x' });
   assert.notEqual((await post(foreign)).status, 201);
   assert.equal((await post(secret)).status, 403);
-  assert.notEqual((await post(notes)).status, 201);
-  const rows = db.prepare('SELECT COUNT(*) AS n FROM messages WHERE scope_id IN (?, ?, ?) AND scope_type = ?').get(foreign, secret, notes, 'channel');
+  const rows = db.prepare('SELECT COUNT(*) AS n FROM messages WHERE scope_id IN (?, ?) AND scope_type = ?').get(foreign, secret, 'channel');
   assert.equal(rows.n, 0);
 });
 

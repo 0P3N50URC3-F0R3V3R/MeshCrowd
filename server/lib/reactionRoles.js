@@ -37,7 +37,7 @@ function create({ serverId, userId, channelId, messageId, emoji, roleId, exclusi
   const cleanEmoji = String(emoji ?? '').trim().slice(0, 34);
   if (!cleanEmoji) throw new ReactionRoleError(400, 'pick an emoji');
   const channel = db.prepare('SELECT * FROM channels WHERE id = ? AND server_id = ?').get(Number(channelId), serverId);
-  if (!channel || channel.type === 'notes') throw new ReactionRoleError(404, 'channel not found');
+  if (!channel) throw new ReactionRoleError(404, 'channel not found');
   const message = db.prepare("SELECT * FROM messages WHERE id = ? AND scope_type = 'channel' AND scope_id = ?").get(Number(messageId), channel.id);
   if (!message || message.event_type) throw new ReactionRoleError(404, 'message not found in that channel');
   const role = db.prepare('SELECT * FROM roles WHERE id = ? AND server_id = ?').get(Number(roleId), serverId);

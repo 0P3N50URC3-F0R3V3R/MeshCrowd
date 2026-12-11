@@ -44,7 +44,7 @@ const protection = require('../lib/protection');
 const { relayProtectionChange } = require('../lib/remoteChannelEvents');
 const { isLevel } = require('../lib/verification');
 const onboardingLib = require('../lib/onboarding');
-const CHANNEL_TYPES = new Set(['public', 'private', 'announcement', 'readonly', 'voice', 'forum', 'stage', 'notes']);
+const CHANNEL_TYPES = new Set(['public', 'private', 'announcement', 'readonly', 'voice', 'forum', 'stage']);
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const ROLE_EMOJI_RE = /^[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F]{1,16}$/u;
 const VISIBILITIES = new Set(['private', 'public']);
@@ -308,8 +308,9 @@ router.get('/:id', requireMember, (req, res) => {
     }));
   const categories = db.prepare('SELECT * FROM channel_categories WHERE server_id = ? ORDER BY position ASC, id ASC').all(req.server.id);
   const roles = db.prepare('SELECT * FROM roles WHERE server_id = ? ORDER BY position DESC').all(req.server.id);
+  const staff = new Set(db.prepare('SELECT user_id FROM user_site_roles').all().map((r) => r.user_id));
   const members = db.prepare(
-    `SELECT sm.user_id, sm.nickname, sm.name_color, sm.timeout_until, sm.restrictions, u.* FROM server_members sm JOIN users u ON u.id = sm.user_id WHERE sm.server_id = ?`
+    `SELECT sm.user_id, sm.nickname, sm.name_color AS member_color, sm.timeout_until, sm.restrictions, u.* FROM server_members sm JOIN users u ON u.id = sm.user_id WHERE sm.server_id = ?`
   ).all(req.server.id).map((m) => {
     const user = toPublicUser(m, {});
     // A restricted member's personal look is blanked for everyone in this server only.
@@ -317,7 +318,9 @@ router.get('/:id', requireMember, (req, res) => {
     if (m.restrictions & restrictions.FLAGS.name_effect) { user.nameEffect = ''; user.nameFx = null; }
     return {
       nickname: m.nickname,
-      nameColor: m.name_color || null,
+      nameColor: m.member_color || null,
+      // Instance staff keep their own name look over any server's role or member colour.
+      ownLook: staff.has(m.user_id),
       timeoutUntil: m.timeout_until && new Date(m.timeout_until) > new Date() ? m.timeout_until : null,
       restrictions: restrictions.toNames(m.restrictions),
       transferable: req.server.owner_id === req.user.id && m.user_id !== req.user.id && canReceiveOwnership(m),
@@ -802,7 +805,6 @@ router.delete('/:id', requireMember, (req, res) => {
   if (req.server.owner_id !== req.user.id) return res.status(403).json({ error: 'only the owner can delete this server' });
   const memberIds = db.prepare('SELECT user_id FROM server_members WHERE server_id = ?').all(req.server.id).map((r) => r.user_id);
   db.prepare('DELETE FROM servers WHERE id = ?').run(req.server.id);
-  require('../lib/noteFiles').sweepNoteFiles();
   notifyUserIds(memberIds, { type: 'server_delete', serverId: req.server.id });
   revalidateVoice(req.server.id);
   res.json({ ok: true });
@@ -928,13 +930,15 @@ router.post('/:id/channels', requireMember, requirePerm(PERMISSIONS.MANAGE_CHANN
   if (!filter) return res.status(400).json({ error: 'invalid eventFilter' });
   const cleanName = singleLine(name, 80);
   if (!cleanName) return res.status(400).json({ error: 'channel name required' });
+  // An outdated client still offering a Notes channel must not get a shared public channel instead.
+  if (type === 'notes') return res.status(400).json({ error: 'notes are no longer a channel type' });
   const chType = CHANNEL_TYPES.has(type) ? type : 'public';
   const catId = validCategoryId(req, categoryId);
   if (catId === undefined) return res.status(400).json({ error: 'invalid categoryId' });
   if (voiceQuality !== undefined && !VOICE_QUALITIES.has(voiceQuality)) return res.status(400).json({ error: 'invalid voiceQuality' });
   const maxPos = db.prepare('SELECT MAX(position) AS m FROM channels WHERE server_id = ?').get(req.server.id).m || 0;
   const info = db.prepare('INSERT INTO channels (server_id, name, type, topic, position, category_id, voice_quality, nsfw, event_filter, created_by, seen_limit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .run(req.server.id, cleanName, chType, singleLine(topic, 200), maxPos + 1, catId, voiceQuality || DEFAULT_VOICE_QUALITY, nsfw && chType !== 'notes' ? 1 : 0, JSON.stringify(filter), req.user.id, channelSeen.TYPES.has(chType) ? seenLimit : 0);
+    .run(req.server.id, cleanName, chType, singleLine(topic, 200), maxPos + 1, catId, voiceQuality || DEFAULT_VOICE_QUALITY, nsfw ? 1 : 0, JSON.stringify(filter), req.user.id, channelSeen.TYPES.has(chType) ? seenLimit : 0);
   const channel = db.prepare('SELECT * FROM channels WHERE id = ?').get(info.lastInsertRowid);
   channelSeen.sync(channel);
   logAudit(req.server.id, req.user.id, 'channel_create', 'channel', channel.id, { name: cleanName, type: chType });
@@ -951,12 +955,11 @@ router.patch('/:id/channels/:channelId', requireMember, requirePerm(PERMISSIONS.
   const updates = []; const params = [];
   if (name !== undefined) { updates.push('name = ?'); params.push(singleLine(name, 80)); }
   if (type !== undefined && CHANNEL_TYPES.has(type)) {
-    if (type !== channel.type && (type === 'notes' || channel.type === 'notes')) return res.status(400).json({ error: 'a notes channel cannot be converted to or from another type' });
     updates.push('type = ?'); params.push(type);
     if (!protection.SUPPORTED_TYPES.has(type)) updates.push('protect_flags = 0');
   }
   if (topic !== undefined) { updates.push('topic = ?'); params.push(singleLine(topic, 200)); }
-  if (nsfw !== undefined) { updates.push('nsfw = ?'); params.push(nsfw && channel.type !== 'notes' ? 1 : 0); }
+  if (nsfw !== undefined) { updates.push('nsfw = ?'); params.push(nsfw ? 1 : 0); }
   if (position !== undefined) { updates.push('position = ?'); params.push(Number(position) || 0); }
   if (eventFilter !== undefined) {
     const filter = cleanEventFilter(eventFilter);
@@ -1008,7 +1011,7 @@ router.get('/:id/channels/:channelId/webhooks', requireMember, requirePerm(PERMI
 
 router.post('/:id/channels/:channelId/webhooks', requireMember, requirePerm(PERMISSIONS.MANAGE_CHANNELS), (req, res) => {
   const channel = db.prepare('SELECT * FROM channels WHERE id = ? AND server_id = ?').get(req.params.channelId, req.server.id);
-  if (!channel || channel.type === 'notes') return res.status(404).json({ error: 'channel not found' });
+  if (!channel) return res.status(404).json({ error: 'channel not found' });
   const result = createWebhook({ channelId: channel.id, serverId: req.server.id, name: req.body?.name, userId: req.user.id });
   if (result.error) return res.status(result.status || 400).json({ error: result.error });
   logAudit(req.server.id, req.user.id, 'webhook_add', 'webhook', result.webhook.id, { name: result.webhook.name, channelName: channel.name });
@@ -1044,7 +1047,6 @@ router.delete('/:id/channels/:channelId', requireMember, requirePerm(PERMISSIONS
   const channel = db.prepare('SELECT * FROM channels WHERE id = ? AND server_id = ?').get(req.params.channelId, req.server.id);
   if (!channel) return res.status(404).json({ error: 'channel not found' });
   db.prepare('DELETE FROM channels WHERE id = ?').run(channel.id);
-  if (channel.type === 'notes') require('../lib/noteFiles').sweepNoteFiles();
   logAudit(req.server.id, req.user.id, 'channel_delete', 'channel', channel.id, { name: channel.name });
   broadcastToServer(req.server.id, { type: 'channel_delete', channelId: channel.id, serverId: req.server.id });
   postServerEvent(req.server.id, 'channel_delete', null, { channel: channel.name }, req.user.id);
@@ -1415,7 +1417,7 @@ router.get('/:id/audit-log', requireMember, requirePerm(PERMISSIONS.VIEW_AUDIT_L
 // ---- Data pruning (PRUNE_CONTENT — scoped to this server's own channels only) ----
 
 router.get('/:id/prune/channels', requireMember, requirePerm(PERMISSIONS.PRUNE_CONTENT), (req, res) => {
-  const channels = db.prepare("SELECT id, name, type FROM channels WHERE server_id = ? AND type != 'notes' ORDER BY position ASC, id ASC").all(req.server.id);
+  const channels = db.prepare("SELECT id, name, type FROM channels WHERE server_id = ? ORDER BY position ASC, id ASC").all(req.server.id);
   res.json({ channels });
 });
 

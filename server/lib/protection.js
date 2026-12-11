@@ -8,7 +8,7 @@ const PROTECT = Object.freeze({
   capture: 1, notifyText: 2, copy: 4, download: 8, downloadAll: 16, outside: 32, watermark: 64, appOnly: 128,
 });
 const ALL_FLAGS = 255;
-const SUPPORTED_TYPES = new Set(['public', 'private', 'announcement', 'readonly', 'forum', 'notes']);
+const SUPPORTED_TYPES = new Set(['public', 'private', 'announcement', 'readonly', 'forum']);
 const PROTECTED_TEXT = 'Protected message';
 
 function normalizeFlags(value) {

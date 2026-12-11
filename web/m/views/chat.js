@@ -406,10 +406,11 @@ export function mountChat(el, params) {
     if (deleted.has(message.id)) return;
     pending = dropMatchingPending(pending, message, state.me.id, state.config.maxMessageChars);
     messages = mergeMessages(messages, [message], deleted);
-    if (messages.length > MAX_WINDOW && stickToBottom) { messages = messages.slice(-MAX_WINDOW); atStart = false; }
+    const jump = stickToBottom || !!composer?.isTyping();
+    if (messages.length > MAX_WINDOW && jump) { messages = messages.slice(-MAX_WINDOW); atStart = false; }
     typing.delete(message.author.id);
     paint(); paintTyping();
-    if (stickToBottom) scrollBottom();
+    if (jump) scrollBottom();
     markReadSoon();
   })));
   offs.push(bus.on('ws:message_update', ({ message }) => enqueue(async () => {
@@ -460,11 +461,13 @@ export function mountChat(el, params) {
     const res = await scope.list({ limit: PAGE });
     const sig = (list) => list.map((m) => `${m.id}:${m.editedAt || ''}:${(m.content || '').length}:${JSON.stringify(m.reactions || '').length}`).join();
     const before = sig(messages);
+    const newest = messages[messages.length - 1]?.id;
     messages = reconcileLatest(messages, res.messages, PAGE);
     for (const id of deleted) messages = applyDelete(messages, id);
     if (sig(messages) === before) return;
-    paint({ anchor: !stickToBottom });
-    if (stickToBottom) scrollBottom();
+    const jump = stickToBottom || (messages[messages.length - 1]?.id > newest && !!composer?.isTyping());
+    paint({ anchor: !jump });
+    if (jump) scrollBottom();
   }, recover);
   offs.push(bus.on('state:connection', (ok) => { if (ok) refetchLatest(); }));
   // Safety net for a connection that looks alive but has silently stopped delivering: ask again now and then while visible.
@@ -942,7 +945,6 @@ export function mountChat(el, params) {
       if (!c) return;
       if (c.type === 'voice' || c.type === 'stage') return nav.push('voice', { kind: 'channel', serverId: params.serverId, channelId: c.id });
       if (c.type === 'forum') return nav.push('forum', { serverId: params.serverId, channelId: c.id });
-      if (c.type === 'notes') return nav.push('notes', { serverId: params.serverId, channelId: c.id });
       return nav.push('chat', { kind: 'channel', serverId: params.serverId, channelId: c.id });
     }
     const mention = e.target.closest('.mention[data-mention]');

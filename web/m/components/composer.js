@@ -13,7 +13,7 @@ const canResize = (f) => f.type.startsWith('image/') && f.type !== 'image/gif';
 export function mountComposer(host, opts) {
   if (!opts.canSend) {
     host.innerHTML = `<div class="m-readonly">${escapeHtml(opts.readOnlyText || t('m.readOnly'))}</div>`;
-    return { setReply() {}, getReply: () => null, setEdit() {}, clearAfterSend() {}, focus() {}, destroy() {} };
+    return { setReply() {}, getReply: () => null, setEdit() {}, clearAfterSend() {}, focus() {}, isTyping: () => false, destroy() {} };
   }
   let reply = null;
   let editing = null;
@@ -155,6 +155,7 @@ export function mountComposer(host, opts) {
     focus: () => input.focus(),
     insertText,
     getText: () => input.value,
+    isTyping: () => !!editing || !!input.value.trim(),
     setText(value) { input.value = value; refresh(); input.focus(); opts.onInput?.(value); },
     destroy() {},
   };

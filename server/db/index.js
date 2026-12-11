@@ -168,6 +168,48 @@ for (const { table, column, ddl } of COLUMN_MIGRATIONS) {
   if (hasFiles) db.exec('DROP TABLE dm_e2ee_files');
   require('node:fs').rmSync(require('node:path').join(DATA_DIR, 'attachments', 'e2ee'), { recursive: true, force: true });
 }
+// Notes stopped being a channel type. The two tables lose their cascade to channels first (rows keep
+// the ids their ciphertext is bound to), only then are the old Notes channels removed.
+function migrateGlobalNotes() {
+  if (db.prepare('PRAGMA foreign_key_list(note_entries)').all().some((f) => f.table === 'channels')) {
+    db.exec('PRAGMA foreign_keys = OFF');
+    db.exec('BEGIN');
+    try {
+      db.exec(`
+        CREATE TABLE note_entries_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, server_id INTEGER NOT NULL DEFAULT 0, channel_id INTEGER NOT NULL DEFAULT 0,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, nonce TEXT NOT NULL, ciphertext TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), edited_at TEXT);
+        INSERT INTO note_entries_new (id, server_id, channel_id, user_id, nonce, ciphertext, created_at, edited_at)
+          SELECT n.id, COALESCE(c.server_id, 0), n.channel_id, n.user_id, n.nonce, n.ciphertext, n.created_at, n.edited_at
+          FROM note_entries n LEFT JOIN channels c ON c.id = n.channel_id;
+        CREATE TABLE note_files_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, channel_id INTEGER NOT NULL DEFAULT 0,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          note_id INTEGER REFERENCES note_entries(id) ON DELETE CASCADE, file_name TEXT NOT NULL, size INTEGER NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')));
+        INSERT INTO note_files_new (id, channel_id, user_id, note_id, file_name, size, created_at)
+          SELECT id, channel_id, user_id, note_id, file_name, size, created_at FROM note_files;
+        DROP TABLE note_files;
+        DROP TABLE note_entries;
+        ALTER TABLE note_entries_new RENAME TO note_entries;
+        ALTER TABLE note_files_new RENAME TO note_files;
+        CREATE INDEX idx_note_entries_user ON note_entries(user_id);
+        CREATE INDEX idx_note_files_note ON note_files(note_id);
+        CREATE INDEX idx_note_files_user ON note_files(user_id);`);
+      db.exec('COMMIT');
+      console.log('[db] migrated: notes are now one private space per user');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    } finally {
+      db.exec('PRAGMA foreign_keys = ON');
+    }
+  }
+  db.prepare("DELETE FROM messages WHERE scope_type = 'channel' AND scope_id IN (SELECT id FROM channels WHERE type = 'notes')").run();
+  db.prepare("DELETE FROM channels WHERE type = 'notes'").run();
+}
+migrateGlobalNotes();
 // bots.provider_id / model became nullable (an API-only bot has no AI). SQLite cannot drop NOT NULL
 // in place, so a DB created with the earlier schema gets the table rebuilt once.
 {
@@ -421,4 +463,4 @@ function inTransaction(fn) {
   try { const out = fn(); db.exec('COMMIT'); return out; } catch (err) { try { db.exec('ROLLBACK'); } catch { /* already rolled back */ } throw err; }
 }
 
-module.exports = { db, inTransaction, isNewDb, DATA_DIR, WEBHOOK_SYSTEM_USER_ID, migrateOwnerConsoleBit, migrateNotifyGrid, migrateSiteMembers };
+module.exports = { db, inTransaction, isNewDb, DATA_DIR, WEBHOOK_SYSTEM_USER_ID, migrateOwnerConsoleBit, migrateNotifyGrid, migrateSiteMembers, migrateGlobalNotes };

@@ -30,7 +30,7 @@ import { mountForum } from './forum.js';
 registerView('forum', guarded(mountForum));
 import { mountNotesScreen, mountSiteScreen } from './desktopViews.js';
 
-registerView('notes', guarded(mountNotesScreen));
+registerView('notes', mountNotesScreen);
 registerView('site', mountSiteScreen);
 import { mountRemoteScreen } from './remoteScreen.js';
 

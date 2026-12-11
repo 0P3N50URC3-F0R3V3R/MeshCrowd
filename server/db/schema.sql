@@ -434,28 +434,30 @@ CREATE TABLE IF NOT EXISTS threads (
 );
 CREATE INDEX IF NOT EXISTS idx_threads_channel ON threads(channel_id);
 
--- Personal Notes (channels.type = 'notes'): one private stream per (channel, user). The server only
--- ever holds ciphertext — the client encrypts with a key derived from the owner's Passport seed
--- (web/js/e2ee/notes.js), so neither the DB nor any admin can read it. Deliberately NOT stored in
--- `messages`: no FTS indexing, notifications, pins, reactions, webhooks, or prune-by-scope paths
--- can ever see these rows.
+-- Personal Notes: one private stream per user. The server only ever holds ciphertext — the client
+-- encrypts with a key derived from the owner's Passport seed (web/js/e2ee/notes.js), so neither the DB
+-- nor any admin can read it. Deliberately NOT stored in `messages`: no FTS indexing, notifications,
+-- pins, reactions, webhooks, or prune-by-scope paths can ever see these rows.
+-- server_id/channel_id are what the ciphertext was bound to: 0/0, or the ids of the former Notes
+-- channel it was written in. They reference nothing.
 CREATE TABLE IF NOT EXISTS note_entries (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  channel_id  INTEGER NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+  server_id   INTEGER NOT NULL DEFAULT 0,
+  channel_id  INTEGER NOT NULL DEFAULT 0,
   user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   nonce       TEXT NOT NULL,
   ciphertext  TEXT NOT NULL,
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   edited_at   TEXT
 );
-CREATE INDEX IF NOT EXISTS idx_note_entries_owner ON note_entries(channel_id, user_id, id);
 CREATE INDEX IF NOT EXISTS idx_note_entries_user ON note_entries(user_id);
 
 -- Encrypted attachment blobs for notes (iv || AES-GCM ciphertext, produced client-side; name/type/size
 -- live inside the encrypted note payload). note_id is NULL until the note referencing the upload is saved.
+-- channel_id only names the folder the blob sits in.
 CREATE TABLE IF NOT EXISTS note_files (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  channel_id  INTEGER NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+  channel_id  INTEGER NOT NULL DEFAULT 0,
   user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   note_id     INTEGER REFERENCES note_entries(id) ON DELETE CASCADE,
   file_name   TEXT NOT NULL,

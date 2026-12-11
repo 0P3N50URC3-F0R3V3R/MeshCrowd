@@ -17,7 +17,7 @@ const automod = require('./automod');
 function resolveScope(scopeType, scopeId) {
   if (scopeType === 'channel') {
     const channel = db.prepare('SELECT * FROM channels WHERE id = ?').get(scopeId);
-    return channel && channel.type !== 'notes' ? { channel, broadcast: (p) => broadcastToChannel(channel, p) } : null;
+    return channel ? { channel, broadcast: (p) => broadcastToChannel(channel, p) } : null;
   }
   if (scopeType === 'thread') {
     const thread = db.prepare('SELECT * FROM threads WHERE id = ?').get(scopeId);

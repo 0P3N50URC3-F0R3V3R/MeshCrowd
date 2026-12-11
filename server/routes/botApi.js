@@ -79,7 +79,7 @@ router.get('/me', (req, res) => {
 
 // The channels this bot can see (the same permission engine as for any member).
 router.get('/channels', (req, res) => {
-  const channels = db.prepare("SELECT * FROM channels WHERE server_id = ? AND type != 'notes' ORDER BY position ASC, id ASC").all(req.bot.server_id)
+  const channels = db.prepare("SELECT * FROM channels WHERE server_id = ? ORDER BY position ASC, id ASC").all(req.bot.server_id)
     .filter((c) => has(getChannelPermissionBits(c, req.bot.user_id), PERMISSIONS.VIEW_CHANNEL))
     .map((c) => ({ id: c.id, name: c.name, type: c.type, topic: c.topic }));
   res.json({ channels });
@@ -102,7 +102,7 @@ router.get('/messages', (req, res) => {
   }
   const access = canViewScope(scopeType, scopeId, req.bot.user_id);
   if (!access.ok) return res.status(access.status).json({ error: access.error });
-  if (access.ctx.channel && (access.ctx.channel.server_id !== req.bot.server_id || access.ctx.channel.type === 'notes')) {
+  if (access.ctx.channel && access.ctx.channel.server_id !== req.bot.server_id) {
     return res.status(403).json({ error: 'cannot view this' });
   }
   if (!checkDm(req.bot, access.ctx, res)) return;

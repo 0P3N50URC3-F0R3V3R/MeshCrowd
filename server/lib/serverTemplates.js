@@ -28,7 +28,7 @@ function buildSnapshot(serverId) {
   const roleIndex = new Map(roles.map((r, i) => [r.id, i]));
   const categories = db.prepare('SELECT * FROM channel_categories WHERE server_id = ? ORDER BY position ASC, id ASC').all(serverId);
   const catIndex = new Map(categories.map((c, i) => [c.id, i]));
-  const channels = db.prepare("SELECT * FROM channels WHERE server_id = ? AND type != 'notes' ORDER BY position ASC, id ASC").all(serverId);
+  const channels = db.prepare("SELECT * FROM channels WHERE server_id = ? ORDER BY position ASC, id ASC").all(serverId);
   return {
     v: 1,
     rulesText: server.rules_text || '',

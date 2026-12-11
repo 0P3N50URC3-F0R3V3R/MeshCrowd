@@ -4,7 +4,7 @@ export const PROTECT = Object.freeze({
   capture: 1, notifyText: 2, copy: 4, download: 8, downloadAll: 16, outside: 32, watermark: 64, appOnly: 128,
 });
 
-export const SUPPORTED_TYPES = new Set(['public', 'private', 'announcement', 'readonly', 'forum', 'notes']);
+export const SUPPORTED_TYPES = new Set(['public', 'private', 'announcement', 'readonly', 'forum']);
 
 export function clientEnv(win) {
   const bridge = win.MeshCrowdAndroid || win.dismeshClient || null;

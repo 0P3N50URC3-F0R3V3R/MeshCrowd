@@ -171,8 +171,7 @@ app.use('/api/templates', require('./routes/serverTemplates').codeRouter);
 app.use('/api/servers/:id/onboarding', require('./routes/onboarding'));
 app.use('/api/servers/:id/reaction-roles', require('./routes/reactionRoles'));
 require('./lib/noteFiles').sweepNoteFiles();
-app.use('/api/servers/:id/channels/:channelId/notes', require('./routes/notes'));
-app.use('/api/notes-storage', require('./routes/noteStorage'));
+app.use('/api/notes', require('./routes/notes'));
 app.use('/api/servers/:id/channels/:channelId/threads', require('./routes/threads'));
 app.use('/api/sites', require('./routes/sites'));
 app.use('/api/servers', require('./routes/servers'));
@@ -231,7 +230,7 @@ require('./lib/uploads').migrateUploadLimit();
 app.get('/api/config', (req, res) => {
   const dl = config.downloads || {};
   const downloads = { clientDesktop: httpsLink(dl.clientDesktop), clientAndroid: httpsLink(dl.clientAndroid), website: httpsLink(dl.website) };
-  res.json({ maxUploadMb: require('./lib/uploads').effectiveMaxUploadMb(), maxMessageChars: require('./lib/messageLimits').maxMessageChars(), publicHost: config.publicHost, iceServers: turnManager.publicIceServers(), version: APP_VERSION, federationEnabled: !!(config.federation && config.federation.enabled), registrationMode: require('./lib/registration').getMode(), swarm: { enabled: !!require('./lib/config').load().swarm.advertise }, instance: require('./lib/instanceProfile').get(), downloads });
+  res.json({ notesEnabled: require('./lib/config').load().notesEnabled !== false, maxUploadMb: require('./lib/uploads').effectiveMaxUploadMb(), maxMessageChars: require('./lib/messageLimits').maxMessageChars(), publicHost: config.publicHost, iceServers: turnManager.publicIceServers(), version: APP_VERSION, federationEnabled: !!(config.federation && config.federation.enabled), registrationMode: require('./lib/registration').getMode(), swarm: { enabled: !!require('./lib/config').load().swarm.advertise }, instance: require('./lib/instanceProfile').get(), downloads });
 });
 
 const WEB_DIR = path.join(__dirname, '..', 'web');

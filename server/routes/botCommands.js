@@ -31,7 +31,7 @@ router.post('/invoke', rateLimit({ windowMs: 10_000, max: 10 }), (req, res) => {
     const botId = Number(b.botId);
     const name = typeof b.command === 'string' ? b.command.toLowerCase() : '';
     const channel = Number.isInteger(channelId) ? db.prepare('SELECT * FROM channels WHERE id = ? AND server_id = ?').get(channelId, req.server.id) : null;
-    if (!channel || channel.type === 'notes' || channel.type === 'forum') throw new commands.CommandError(400, 'pick a text channel');
+    if (!channel || channel.type === 'forum') throw new commands.CommandError(400, 'pick a text channel');
     const access = canSendToScope('channel', channel.id, req.user.id);
     if (!access.ok) throw new commands.CommandError(access.status, access.error);
     const gate = nsfwBlock(channel, req.user.id) || verificationBlock(req.server.id, req.user.id);

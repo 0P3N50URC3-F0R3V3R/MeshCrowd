@@ -93,8 +93,6 @@ test('creation validates time, content, target and the per-user limit', async ()
   assert.equal((await post({ replyToMessageId: 999999 })).status, 400);
   const outsider = mkUser('outsider');
   assert.equal((await call('POST', '/api/scheduled', outsider, { scopeType: 'channel', scopeId: w.ch, content: 'x', sendAt: inMinutes(10) })).status, 403);
-  const notes = mkChannel(w.sid, 'notes');
-  assert.notEqual((await post({ scopeId: notes })).status, 201);
   for (let i = 0; i < scheduled.MAX_PENDING; i++) assert.equal((await post({ content: `m${i}` })).status, 201);
   assert.equal((await post({ content: 'one too many' })).status, 409);
 });

@@ -39,7 +39,6 @@ function findTargets(message) {
     return bot ? { ctx, bots: [bot] } : null;
   }
   const channel = ctx.channel;
-  if (channel.type === 'notes') return null;
   const candidates = db.prepare(`${BOT_SELECT} WHERE b.server_id = ? AND b.mention_enabled = 1 AND b.provider_id IS NOT NULL`).all(channel.server_id);
   const bots = candidates.filter((b) => (mentionsUser(message.content, b.username) || message.replyTo?.author?.id === b.user_id)
     && has(getChannelPermissionBits(channel, b.user_id), PERMISSIONS.VIEW_CHANNEL)

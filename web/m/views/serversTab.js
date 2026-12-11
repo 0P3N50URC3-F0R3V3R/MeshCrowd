@@ -26,7 +26,7 @@ import { inviteLinkFor } from '../../js/inviteHash.mjs';
 import { presentMenu } from '../lib/menuSheet.js';
 import { holdWhilePressed } from '../../js/pressGuard.mjs';
 
-const TYPE_ICON = { public: 'hash', private: 'lock', announcement: 'megaphone', readonly: 'eye', voice: 'headphones', forum: 'messageSquare', stage: 'stage', notes: 'book' };
+const TYPE_ICON = { public: 'hash', private: 'lock', announcement: 'megaphone', readonly: 'eye', voice: 'headphones', forum: 'messageSquare', stage: 'stage' };
 const CHAT_TYPES = new Set(['public', 'private', 'announcement', 'readonly']);
 
 const phoneServers = () => state.servers.filter((s) => s.site_mobile !== 0);
@@ -172,8 +172,11 @@ export function mountServersTab(host) {
     ].filter((g) => g.channels.length || (g.id && manage));
     const welcome = detail.server.welcome_enabled
       ? `<button class="m-row m-chan" id="m-welcome"><span class="m-chan-icon">${icons.flag(20)}</span><span class="m-grow"><b>${t('shell.welcomeLabel')}</b></span></button>` : '';
-    box.innerHTML = welcome + groups.map((g) => `<div class="m-section"${g.id ? ` data-cat="${g.id}"` : ''}>${escapeHtml(g.name)}</div>${g.channels.map(chanRow).join('')}`).join('')
+    const notesRow = state.config.notesEnabled !== false
+      ? `<button class="m-row m-chan" id="m-notes"><span class="m-chan-icon">${icons.book(20)}</span><span class="m-grow"><b>${t('notes.defaultName')}</b></span></button>` : '';
+    box.innerHTML = notesRow + welcome + groups.map((g) => `<div class="m-section"${g.id ? ` data-cat="${g.id}"` : ''}>${escapeHtml(g.name)}</div>${g.channels.map(chanRow).join('')}`).join('')
       || `<div class="m-empty">${t('m.noResults')}</div>`;
+    box.querySelector('#m-notes')?.addEventListener('click', () => nav.push('notes', {}));
     box.querySelector('#m-welcome')?.addEventListener('click', () => openWelcome(detail));
   }
 
@@ -182,7 +185,6 @@ export function mountServersTab(host) {
   function openChannel(c) {
     if (c.type === 'voice' || c.type === 'stage') return nav.push('voice', { kind: 'channel', serverId: sid, channelId: c.id });
     if (c.type === 'forum') return nav.push('forum', { serverId: sid, channelId: c.id });
-    if (c.type === 'notes') return nav.push('notes', { serverId: sid, channelId: c.id });
     if (!CHAT_TYPES.has(c.type)) return nav.push('placeholder', { name: c.name });
     return nav.push('chat', { kind: 'channel', serverId: sid, channelId: c.id });
   }
@@ -252,12 +254,11 @@ export function mountServersTab(host) {
     const siblings = d.channels.filter((x) => (x.category_id || null) === (c.category_id || null));
     const at = siblings.findIndex((x) => x.id === c.id);
     const move = (categoryId, beforeId) => moveChannel(serverId, d.channels, c.id, categoryId, beforeId, repaintPane);
-    const notes = c.type === 'notes'; // only its owner writes there: nothing to mark read or be notified of
     const targets = [{ id: null, name: t('m.channels') }, ...(d.categories || [])].filter((cat) => cat.id !== (c.category_id || null));
     await presentMenu([
-      !notes && { label: t('m.markRead'), icon: icons.check, onClick: () => { if (c.last_message_id) { setReadState('channel', c.id, c.last_message_id); api.markRead('channel', c.id, c.last_message_id).catch(() => {}); } } },
-      !notes && { label: t('m.notifLevel'), icon: icons.bell, onClick: () => pickChannelLevel(c.id, `#${c.name}`) },
-      !notes && channelMuteItem(c),
+      { label: t('m.markRead'), icon: icons.check, onClick: () => { if (c.last_message_id) { setReadState('channel', c.id, c.last_message_id); api.markRead('channel', c.id, c.last_message_id).catch(() => {}); } } },
+      { label: t('m.notifLevel'), icon: icons.bell, onClick: () => pickChannelLevel(c.id, `#${c.name}`) },
+      channelMuteItem(c),
       manage && { label: t('sidebar.channelSettingsMenuItem'), icon: icons.gear, onClick: () => openServerSettings(serverId, { tab: 'channels', focusChannelId: c.id }) },
       manage && { label: t('serverSettings.permissionsLabel'), icon: icons.shield, onClick: () => openServerSettings(serverId, { tab: 'channels', permissionsChannelId: c.id }) },
       manage && c.type === 'private' && { label: t('shell.inviteMemberTitle'), icon: icons.userPlus, onClick: () => openInviteMemberModal(serverId, c) },

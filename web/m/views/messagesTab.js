@@ -22,6 +22,7 @@ export function mountMessagesTab(host) {
       <button class="btn btn-secondary m-pill" id="m-addfriend">${icons.plus(14)} ${t('m.addFriend')}</button>
     </div>
     <div class="m-searchbar"><input class="m-input" id="m-filter" type="search" enterkeyhint="search" placeholder="${t('m.searchConversations')}"></div>
+    ${state.config.notesEnabled !== false ? `<button class="m-row m-chan" id="m-dm-notes"><span class="m-chan-icon">${icons.book(20)}</span><span class="m-grow"><b>${t('notes.defaultName')}</b></span></button>` : ''}
     <div class="m-scroll" id="m-dm-list"></div>
     <button class="m-fab" id="m-new">${icons.messageSquare(18)} ${t('m.newMessage')}</button>`;
   const list = host.querySelector('#m-dm-list');
@@ -54,6 +55,7 @@ export function mountMessagesTab(host) {
     if (d) openDmContextMenu(0, 0, d);
   });
 
+  host.querySelector('#m-dm-notes')?.addEventListener('click', () => nav.push('notes', {}));
   host.querySelector('#m-filter').addEventListener('input', (e) => { filter = e.target.value.trim().toLowerCase(); paint(); });
   host.querySelector('#m-new').addEventListener('click', () => nav.push('newMessage'));
   host.querySelector('#m-friends').addEventListener('click', () => nav.push('friends'));

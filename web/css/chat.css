@@ -823,9 +823,6 @@
 .notes-quota.warn .up-bar i { background: #e0a030; }
 .notes-quota.full .up-bar i { background: var(--danger); }
 .notes-quota.full .notes-quota-label { color: var(--danger); }
-.notes-storage-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border-subtle); }
-.notes-storage-info { flex: 1; min-width: 0; word-break: break-word; }
-.notes-storage-info .hint { margin: 0; }
 
 .bio-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0; }
 .bio-toolbar button { min-width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border, rgba(128,128,128,.4)); background: var(--bg-input); color: var(--text-primary); cursor: pointer; padding: 0 6px; }

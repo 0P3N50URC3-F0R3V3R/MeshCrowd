@@ -35,7 +35,6 @@ function channelTypes() {
     { value: 'voice', title: t('serverSettings.channelTypeVoiceTitle'), desc: t('serverSettings.channelTypeVoiceDesc'), icon: icons.headphones },
     { value: 'forum', title: t('serverSettings.channelTypeForumTitle'), desc: t('serverSettings.channelTypeForumDesc'), icon: icons.messageSquare },
     { value: 'stage', title: t('serverSettings.channelTypeStageTitle'), desc: t('serverSettings.channelTypeStageDesc'), icon: icons.stage },
-    { value: 'notes', title: t('serverSettings.channelTypeNotesTitle'), desc: t('serverSettings.channelTypeNotesDesc'), icon: icons.book },
   ];
 }
 
@@ -156,7 +155,7 @@ function buildServerSettings(serverId, opts) {
     else if (tab === 'templates') renderServerTemplates(inner, { serverId });
     else if (tab === 'reactionroles') renderReactionRoles(inner, { serverId, roles: d.roles, channels: d.channels });
     else if (tab === 'onboarding') renderOnboardingSettings(inner, { serverId, roles: d.roles });
-    else if (tab === 'automod') renderAutomod(inner, { serverId, roles: d.roles, channels: d.channels.filter((c) => c.type !== 'notes') });
+    else if (tab === 'automod') renderAutomod(inner, { serverId, roles: d.roles, channels: d.channels });
     else if (tab === 'roles') renderRoles(inner, d, isOwner);
     else if (tab === 'channels') renderChannels(inner, d, isOwner);
     else if (tab === 'members') renderMembers(inner, d, isOwner, myBits);
@@ -923,7 +922,7 @@ function buildServerSettings(serverId, opts) {
   }
 
   function iconFor(type) {
-    return { public: icons.hash, private: icons.lock, announcement: icons.megaphone, readonly: icons.eye, voice: icons.headphones, forum: icons.messageSquare, stage: icons.stage, notes: icons.book }[type] || icons.hash;
+    return { public: icons.hash, private: icons.lock, announcement: icons.megaphone, readonly: icons.eye, voice: icons.headphones, forum: icons.messageSquare, stage: icons.stage }[type] || icons.hash;
   }
 
   function openChannelEditor(d, channel) {
@@ -969,7 +968,7 @@ function buildServerSettings(serverId, opts) {
               ${g.types.map((ty) => `<label class="checkbox-row"><input type="checkbox" data-event-type="${ty}" ${disabledEvents.has(ty) ? '' : 'checked'}> <span>${escapeHtml(t('serverLog.' + ty + 'Title'))}</span></label>`).join('')}
             </div>`).join('')}
           </div>
-          <div class="field" id="c-nsfw-field" ${type === 'voice' || type === 'stage' || type === 'notes' ? 'style="display:none"' : ''}>
+          <div class="field" id="c-nsfw-field" ${type === 'voice' || type === 'stage' ? 'style="display:none"' : ''}>
             <label class="checkbox-row"><input type="checkbox" id="c-nsfw" ${channel?.nsfw ? 'checked' : ''}> <span>${t('ageGate.channelLabel')}</span></label>
             <div class="hint">${t('ageGate.channelHint')}</div>
           </div>
@@ -997,7 +996,7 @@ function buildServerSettings(serverId, opts) {
               ${VOICE_QUALITY_IDS.map((id) => { const p = VOICE_QUALITY_PRESETS[id]; return `<option value="${id}" ${(channel?.voice_quality || DEFAULT_VOICE_QUALITY) === id ? 'selected' : ''}>${t('serverSettings.voiceQuality_' + id)} (${p.khz} kHz, ${p.bitrate / 1000} kbps${p.stereo ? ', stereo' : ''})</option>`; }).join('')}
             </select>
           </div>
-          ${channel && channel.type !== 'voice' && channel.type !== 'stage' && channel.type !== 'notes' ? `
+          ${channel && channel.type !== 'voice' && channel.type !== 'stage' ? `
           <div class="field">
             <label>${t('serverSettings.slowmodeLabel')} <span class="hint">${t('serverSettings.slowmodeHint')}</span></label>
             <input class="input" id="c-slowmode" type="number" min="0" max="21600" value="${channel.slowmode_seconds || 0}">
@@ -1010,7 +1009,7 @@ function buildServerSettings(serverId, opts) {
               ${d.categories.map((c) => `<option value="${c.id}" ${channel?.category_id === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
             </select>
           </div>` : ''}
-          ${channel && channel.type !== 'voice' && channel.type !== 'stage' && channel.type !== 'notes' ? `
+          ${channel && channel.type !== 'voice' && channel.type !== 'stage' ? `
           <div class="divider"></div>
           <div class="field">
             <label>${t('serverSettings.webhooksLabel')} <span class="hint">${t('serverSettings.webhooksHint')}</span></label>
@@ -1032,7 +1031,7 @@ function buildServerSettings(serverId, opts) {
           });
         }
 
-        if (channel && channel.type !== 'voice' && channel.type !== 'stage' && channel.type !== 'notes') wireWebhookSection(body, channel);
+        if (channel && channel.type !== 'voice' && channel.type !== 'stage') wireWebhookSection(body, channel);
 
         const blockAll = body.querySelector(`[data-protect="${PROTECT.downloadAll}"]`);
         const blockSome = body.querySelector(`[data-protect="${PROTECT.download}"]`);
@@ -1049,7 +1048,7 @@ function buildServerSettings(serverId, opts) {
               <span class="ctp-icon">${ct.icon(20)}</span>
               <div class="ctp-text"><div class="ctp-title">${ct.title}</div><div class="ctp-desc">${ct.desc}</div></div>
             </div>`).join('');
-          ctp.querySelectorAll('[data-type]').forEach((n) => n.addEventListener('click', () => { type = n.dataset.type; body.querySelector('#c-vq-field').style.display = type === 'voice' || type === 'stage' ? '' : 'none'; body.querySelector('#c-nsfw-field').style.display = type === 'voice' || type === 'stage' || type === 'notes' ? 'none' : ''; body.querySelector('#c-events-field').style.display = type === 'announcement' ? '' : 'none'; const protectField = body.querySelector('#c-protect-field'); if (protectField) protectField.style.display = PROTECTABLE_TYPES.has(type) ? '' : 'none'; const seenField = body.querySelector('#c-seen-field'); if (seenField) seenField.style.display = SEEN_TYPES.has(type) ? '' : 'none'; drawTypes(); }));
+          ctp.querySelectorAll('[data-type]').forEach((n) => n.addEventListener('click', () => { type = n.dataset.type; body.querySelector('#c-vq-field').style.display = type === 'voice' || type === 'stage' ? '' : 'none'; body.querySelector('#c-nsfw-field').style.display = type === 'voice' || type === 'stage' ? 'none' : ''; body.querySelector('#c-events-field').style.display = type === 'announcement' ? '' : 'none'; const protectField = body.querySelector('#c-protect-field'); if (protectField) protectField.style.display = PROTECTABLE_TYPES.has(type) ? '' : 'none'; const seenField = body.querySelector('#c-seen-field'); if (seenField) seenField.style.display = SEEN_TYPES.has(type) ? '' : 'none'; drawTypes(); }));
         }
         drawTypes();
       },
@@ -1068,7 +1067,7 @@ function buildServerSettings(serverId, opts) {
       const categoryId = categorySel && categorySel.value ? Number(categorySel.value) : null;
       if (!name) { m.body.querySelector('#c-err').textContent = t('serverSettings.channelNameRequiredError'); return; }
       const voiceQuality = !channel && (type === 'voice' || type === 'stage') ? m.body.querySelector('#c-voice-quality').value : undefined;
-      const nsfw = m.body.querySelector('#c-nsfw').checked && type !== 'voice' && type !== 'stage' && type !== 'notes';
+      const nsfw = m.body.querySelector('#c-nsfw').checked && type !== 'voice' && type !== 'stage';
       const eventFilter = [...m.body.querySelectorAll('[data-event-type]')].filter((cb) => !cb.checked).map((cb) => cb.dataset.eventType);
       const seenLimit = canSetSeen && SEEN_TYPES.has(type) ? Number(m.body.querySelector('#c-seen').value) : 0;
       try {

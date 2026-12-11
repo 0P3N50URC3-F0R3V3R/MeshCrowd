@@ -2,26 +2,26 @@ import { api } from '../api.js';
 import { icons } from '../icons.js';
 import { state } from '../state.js';
 import { escapeHtml, formatTimestamp, apiErrorMessage, toast, refocusInput, formatBytes } from '../utils.js';
-import { confirmModal, promptModal, openModal, openContextMenu } from './modal.js';
+import { confirmModal, openModal, openContextMenu } from './modal.js';
 import { openRef } from '../saveToNotes.js';
 import { getNotesKey, encryptNote, decryptNote, encryptBytes, decryptBytes, newFileTag, packNote, unpackNote } from '../e2ee/notes.js';
 import { t } from '../i18n.js';
 import { openEmojiPicker } from './emojiPicker.js';
 import { paintMeter, openNotesStorage } from './notesStorage.js';
 import { checklistHtml, openChecklistForm } from '../checklist.js';
-import { canDownload } from '../protection.mjs';
-import { channelFlags } from '../protectionDom.js';
 
 const toCard = (n) => ({ id: n.id, items: n.body.checklist.map((i) => ({ id: i.id, label: i.text, checked: !!i.checked })) });
 const noteOpenPanel = ({ title, html, onMount }) => openModal({ title, render(body, close) { body.innerHTML = html; onMount(body, close); } });
 
 const MAX_FILES = 5;
 const INLINE_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+// What a note's ciphertext is bound to. New notes use 0/0; notes written in a former Notes channel keep its ids.
+const NEW_NOTE = { serverId: 0, channelId: 0 };
 
-// Personal encrypted notes (channel type 'notes'): each member only ever sees their own entries,
+// Personal encrypted notes: one private space per user, reachable from every channel column,
 // decrypted here with a key derived from their Passport seed. The server holds ciphertext only,
 // attachments included — name/type/size live inside the encrypted note body.
-export function mountNotes(container, { serverId, channelId, channelName, canTrim }) {
+export function mountNotes(container) {
   let notes = [];
   let key = null;
   let editingId = null;
@@ -46,9 +46,8 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
           <input type="file" id="notes-file-input" multiple style="display:none">
           <button class="btn btn-secondary" id="notes-emoji" title="${escapeHtml(t('serverSettings.navEmoji'))}">${icons.smile(16)}</button>
           <button class="btn btn-secondary" id="notes-checklist" title="${escapeHtml(t('checklist.createTitle'))}">${icons.check(16)}</button>
-          <textarea class="textarea" id="notes-input" rows="2" maxlength="4000" style="flex:1;resize:none" placeholder="${escapeHtml(t('notes.placeholder', { channel: channelName || '' }))}"></textarea>
+          <textarea class="textarea" id="notes-input" rows="2" maxlength="4000" style="flex:1;resize:none" placeholder="${escapeHtml(t('notes.placeholder'))}"></textarea>
           <button class="btn btn-primary" id="notes-send">${t('notes.saveButton')}</button>
-          ${canTrim ? `<button class="btn btn-secondary" id="notes-trim" title="${escapeHtml(t('notes.trimTitle'))}">${icons.trash(16)}</button>` : ''}
         </div>
       </div>
     </div>`;
@@ -66,11 +65,11 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
     if (!destroyed) paintMeter(quotaEl, usage);
   }
   const refreshUsage = () => api.notesStorage().then(setUsage).catch(() => {});
-  const discardUpload = (id) => api.deleteNoteFile(serverId, channelId, id).then(refreshUsage).catch(() => {});
+  const discardUpload = (id) => api.deleteNoteFile(id).then(refreshUsage).catch(() => {});
   quotaEl.addEventListener('click', () => openNotesStorage({
-    onPurged(purgedId, next) {
+    onPurged(next) {
       setUsage(next);
-      if (purgedId !== channelId || destroyed) return;
+      if (destroyed) return;
       editingId = null; draftFiles = []; draftChecklist = null; draftChecklistTitle = ''; input.value = '';
       sendBtn.textContent = t('notes.saveButton');
       notes = []; hasMore = false; renderDraft(); render();
@@ -89,7 +88,7 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
       return;
     }
     try {
-      const res = await api.listNotes(serverId, channelId);
+      const res = await api.listNotes();
       notes = await decryptAll(res.notes);
       hasMore = res.notes.length >= PAGE;
     } catch (err) {
@@ -99,14 +98,15 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
     render(true);
   }
 
-  const scope = `${location.origin}|${serverId}|${state.me.id}`;
-  const decryptAll = (rows) => Promise.all(rows.map(async (n) => ({ ...n, body: unpackNote(await decryptNote(key, channelId, n, scope)) })));
+  const scopeFor = (n) => `${location.origin}|${n.serverId}|${state.me.id}`;
+  const decryptAll = (rows) => Promise.all(rows.map(async (n) => ({ ...n, body: unpackNote(await decryptNote(key, n.channelId, n, scopeFor(n))) })));
+  const encryptFor = (n, plain) => encryptNote(key, n.channelId, plain, scopeFor(n));
 
   async function loadOlder() {
     if (!hasMore || loadingOlder || !notes.length) return;
     loadingOlder = true;
     try {
-      const res = await api.listNotes(serverId, channelId, notes[0].id);
+      const res = await api.listNotes(notes[0].id);
       hasMore = res.notes.length >= PAGE;
       const older = await decryptAll(res.notes);
       if (destroyed) return;
@@ -120,18 +120,16 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
   }
   listEl.addEventListener('scroll', () => { if (listEl.scrollTop < 40) loadOlder(); });
 
-  async function fetchPlain(file) {
-    const blob = await api.downloadNoteFile(serverId, channelId, file.id);
-    return decryptBytes(key, channelId, blob, file.fk ? { scope, fk: file.fk } : undefined);
+  async function fetchPlain(n, file) {
+    const blob = await api.downloadNoteFile(file.id);
+    return decryptBytes(key, n.channelId, blob, file.fk ? { scope: scopeFor(n), fk: file.fk } : undefined);
   }
 
   const isInlineImage = (f) => INLINE_IMAGE_TYPES.has(f.type) && f.size <= 8 * 1024 * 1024;
-  const fileAllowed = (f) => canDownload(channelFlags(serverId, channelId), isInlineImage(f));
 
-  async function saveFile(file) {
-    if (!fileAllowed(file)) return toast(t('protection.downloadBlocked'), { type: 'error' });
+  async function saveFile(n, file) {
     try {
-      const bytes = await fetchPlain(file);
+      const bytes = await fetchPlain(n, file);
       if (!bytes) throw new Error('decrypt');
       const blob = new Blob([bytes], { type: file.type || 'application/octet-stream' });
       // The Android WebView's blob: download hook re-fetches the blob, which the CSP blocks; hand the bytes to the app directly.
@@ -154,11 +152,11 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
     }
   }
 
-  async function showInlineImage(file, imgEl) {
+  async function showInlineImage(n, file, imgEl) {
     try {
       let url = imageUrls.get(file.id);
       if (!url) {
-        const bytes = await fetchPlain(file);
+        const bytes = await fetchPlain(n, file);
         if (!bytes || destroyed) return;
         url = URL.createObjectURL(new Blob([bytes], { type: file.type }));
         imageUrls.set(file.id, url);
@@ -171,7 +169,7 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
   function render(scrollDown) {
     if (destroyed) return;
     if (notes.length === 0) {
-      listEl.innerHTML = `<div class="channel-intro"><div class="intro-icon">${icons.book(34)}</div><h2>${escapeHtml(channelName || t('notes.defaultName'))}</h2><p>${t('notes.emptyState')}</p></div>`;
+      listEl.innerHTML = `<div class="channel-intro"><div class="intro-icon">${icons.book(34)}</div><h2>${escapeHtml(t('notes.defaultName'))}</h2><p>${t('notes.emptyState')}</p></div>`;
       return;
     }
     listEl.innerHTML = notes.map((n) => `
@@ -206,22 +204,19 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
         for (const f of n.body.files) {
           const chip = document.createElement('div');
           chip.style.cssText = 'display:flex;flex-direction:column;gap:4px;align-items:flex-start';
-          const allowed = fileAllowed(f);
           if (isInlineImage(f)) {
             const img = document.createElement('img');
             img.style.cssText = 'display:none;max-width:320px;max-height:240px;border-radius:var(--radius-md);cursor:pointer';
             img.alt = f.name;
-            if (allowed) img.addEventListener('click', () => saveFile(f));
-            else img.style.cursor = 'default';
+            img.addEventListener('click', () => saveFile(n, f));
             chip.appendChild(img);
-            showInlineImage(f, img);
+            showInlineImage(n, f, img);
           }
           const btn = document.createElement('button');
           btn.type = 'button'; btn.className = 'btn btn-secondary btn-sm';
-          btn.innerHTML = `${(allowed ? icons.download : icons.file)(14)} `;
+          btn.innerHTML = `${icons.download(14)} `;
           btn.append(`${f.name} (${formatBytes(f.size)})`);
-          if (allowed) btn.addEventListener('click', () => saveFile(f));
-          else { btn.disabled = true; btn.title = t('protection.downloadBlocked'); }
+          btn.addEventListener('click', () => saveFile(n, f));
           chip.appendChild(btn);
           filesEl.appendChild(chip);
         }
@@ -230,7 +225,7 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
       el.querySelector('[data-del]').addEventListener('click', () => confirmModal({
         title: t('notes.deleteTitle'), message: t('notes.deleteMessage'), confirmLabel: t('notes.deleteTitle'),
         onConfirm: async () => {
-          try { await api.deleteNote(serverId, channelId, n.id); refreshUsage(); notes = notes.filter((x) => x.id !== n.id); if (editingId === n.id) cancelEdit(); render(); }
+          try { await api.deleteNote(n.id); refreshUsage(); notes = notes.filter((x) => x.id !== n.id); if (editingId === n.id) cancelEdit(); render(); }
           catch (err) { toast(apiErrorMessage(err), { type: 'error' }); }
         },
       }));
@@ -241,8 +236,8 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
   async function persistChecklist(n, checklist, title = n.body.checklistTitle || '') {
     try {
       const files = n.body.files.map(({ id, name, type, size, fk }) => ({ id, name, type, size, ...(fk ? { fk } : {}) }));
-      const payload = { ...(await encryptNote(key, channelId, packNote(n.body.text, files, n.body.ref, checklist, title), scope)), fileIds: files.map((f) => f.id) };
-      const { note } = await api.updateNote(serverId, channelId, n.id, payload);
+      const payload = { ...(await encryptFor(n, packNote(n.body.text, files, n.body.ref, checklist, title))), fileIds: files.map((f) => f.id) };
+      const { note } = await api.updateNote(n.id, payload);
       const idx = notes.findIndex((x) => x.id === n.id);
       if (idx !== -1) notes[idx] = { ...note, body: { ...n.body, checklist, checklistTitle: title } };
       refreshUsage();
@@ -348,15 +343,19 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
       const pending = { name: file.name, pct: null };
       pendingFiles.push(pending);
       renderDraft();
+      // The file is bound to the note it goes into, which for an edit may be an older one.
+      const target = editingId;
+      const ctx = notes.find((n) => n.id === target) || NEW_NOTE;
       try {
         await new Promise((r) => setTimeout(r, 0));
         const fk = newFileTag();
-        const blob = await encryptBytes(key, channelId, new Uint8Array(await file.arrayBuffer()), { scope, fk });
+        const blob = await encryptBytes(key, ctx.channelId, new Uint8Array(await file.arrayBuffer()), { scope: scopeFor(ctx), fk });
         pending.pct = 0;
         renderDraft();
-        const { file: up } = await api.uploadNoteFile(serverId, channelId, blob, (pct) => { pending.pct = pct; renderDraft(); });
+        const { file: up } = await api.uploadNoteFile(blob, (pct) => { pending.pct = pct; renderDraft(); });
         pendingFiles.splice(pendingFiles.indexOf(pending), 1);
-        if (destroyed) { api.deleteNoteFile(serverId, channelId, up.id).catch(() => {}); return; }
+        if (destroyed) { api.deleteNoteFile(up.id).catch(() => {}); return; }
+        if (editingId !== target) { discardUpload(up.id); renderDraft(); continue; }
         draftFiles.push({ id: up.id, name: file.name, type: file.type || 'application/octet-stream', size: file.size, fk });
         renderDraft();
         await refreshUsage();
@@ -401,18 +400,19 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
     sendBtn.disabled = true;
     try {
       const files = draftFiles.map(({ id, name, type, size, fk }) => ({ id, name, type, size, ...(fk ? { fk } : {}) }));
-      const ref = editingId ? notes.find((n) => n.id === editingId)?.body?.ref : undefined;
+      const editing = editingId ? notes.find((n) => n.id === editingId) : null;
+      const ref = editing?.body?.ref;
       const checklist = draftChecklist?.length ? draftChecklist : undefined;
-      const payload = { ...(await encryptNote(key, channelId, packNote(text, files, ref, checklist, draftChecklistTitle), scope)), fileIds: files.map((f) => f.id) };
+      const payload = { ...(await encryptFor(editing || NEW_NOTE, packNote(text, files, ref, checklist, draftChecklistTitle))), fileIds: files.map((f) => f.id) };
       const body = { v: 1, text, files, ...(ref ? { ref } : {}), ...(checklist ? { checklist, ...(draftChecklistTitle ? { checklistTitle: draftChecklistTitle } : {}) } : {}) };
       if (editingId) {
-        const { note } = await api.updateNote(serverId, channelId, editingId, payload);
+        const { note } = await api.updateNote(editingId, payload);
         const idx = notes.findIndex((n) => n.id === editingId);
         if (idx !== -1) notes[idx] = { ...note, body };
         editingId = null; draftFiles = []; draftChecklist = null; draftChecklistTitle = ''; input.value = ''; renderDraft(); sendBtn.textContent = t('notes.saveButton');
         render();
       } else {
-        const { note } = await api.createNote(serverId, channelId, payload);
+        const { note } = await api.createNote(payload);
         notes.push({ ...note, body });
         draftFiles = []; draftChecklist = null; draftChecklistTitle = ''; input.value = ''; renderDraft(); render(true);
       }
@@ -427,29 +427,11 @@ export function mountNotes(container, { serverId, channelId, channelName, canTri
     if (e.key === 'Escape' && editingId) cancelEdit();
   });
 
-  container.querySelector('#notes-trim')?.addEventListener('click', async () => {
-    const answer = await promptModal({ title: t('notes.trimTitle'), label: t('notes.trimPrompt'), value: '90', confirmLabel: t('notes.trimButton') });
-    if (answer === null || answer === undefined) return;
-    const days = Number(answer);
-    if (!Number.isFinite(days) || days < 0) return;
-    const before = new Date(Date.now() - days * 86400000).toISOString();
-    confirmModal({
-      title: t('notes.trimTitle'), message: t('notes.trimConfirm', { days }), confirmLabel: t('notes.trimButton'),
-      onConfirm: async () => {
-        try {
-          const res = await api.trimNotes(serverId, channelId, { before });
-          toast(t('notes.trimDone', { count: res.deleted }));
-          init();
-        } catch (err) { toast(apiErrorMessage(err), { type: 'error' }); }
-      },
-    });
-  });
-
   return {
     destroy() {
       destroyed = true;
       for (const u of imageUrls.values()) URL.revokeObjectURL(u);
-      for (const f of draftFiles) if (!f.attached) api.deleteNoteFile(serverId, channelId, f.id).catch(() => {});
+      for (const f of draftFiles) if (!f.attached) api.deleteNoteFile(f.id).catch(() => {});
     },
   };
 }

@@ -130,35 +130,35 @@ function roleOrder(roles, id) {
   return r ? r.position : 0;
 }
 
-// A member's per-member color override (server/routes/servers.js's name_color column) beats
-// their highest-position colored role, which beats no color at all. Used anywhere a member's
-// name is rendered - chat messages, the member list, profile cards.
-// Same precedence as memberNameColor, plus the text effect: a moderator override is a plain color, a
-// colored role brings its own effect, and only with neither does the person's own look show.
+// Used anywhere a member's name is rendered - chat messages, the member list, profile cards.
+// Precedence: instance staff (ownLook) with a look of their own, then the per-member override
+// (server/routes/servers.js's name_color column), then the highest colored role, then the person's own.
+// A moderator override is a plain color, a colored role brings its own effect.
+const topColorRole = (roles, member) => [...roles]
+  .filter((r) => !r.is_default && r.color && r.color !== '#99aab5')
+  .sort((a, b) => b.position - a.position)
+  .find((r) => (member.roleIds || []).includes(r.id));
+
 export function memberNameFx(roles, member) {
   if (!member) return {};
+  const u = member.user || {};
+  const own = { color: u.nameColor || null, effect: u.nameEffect || '', colors: u.nameFx?.colors || [], speed: u.nameFx?.speed };
+  const keepsOwn = member.ownLook && (own.color || own.effect);
+  if (keepsOwn) return own.color || own.colors.length ? own : { ...own, color: member.nameColor || topColorRole(roles, member)?.color || null };
   if (member.nameColor) return { color: member.nameColor, effect: '' };
-  const topRole = [...roles]
-    .filter((r) => !r.is_default && r.color && r.color !== '#99aab5')
-    .sort((a, b) => b.position - a.position)
-    .find((r) => (member.roleIds || []).includes(r.id));
+  const topRole = topColorRole(roles, member);
   if (topRole) {
     let fx = {};
     try { fx = topRole.name_fx ? JSON.parse(topRole.name_fx) : {}; } catch { fx = {}; }
     return { color: topRole.color, effect: topRole.name_effect || '', colors: fx.colors || [], speed: fx.speed };
   }
-  const u = member.user || {};
-  return { color: u.nameColor || null, effect: u.nameEffect || '', colors: u.nameFx?.colors || [], speed: u.nameFx?.speed };
+  return own;
 }
 
 export function memberNameColor(roles, member) {
   if (!member) return null;
-  if (member.nameColor) return member.nameColor;
-  const colorRoles = [...roles]
-    .filter((r) => !r.is_default && r.color && r.color !== '#99aab5')
-    .sort((a, b) => b.position - a.position);
-  const topRole = colorRoles.find((r) => (member.roleIds || []).includes(r.id));
-  if (topRole) return topRole.color;
-  // A server role colour outranks the person's own colour; with no coloured role theirs shows.
-  return member.user?.nameColor || null;
+  const u = member.user || {};
+  const own = u.nameColor || (u.nameEffect && u.nameFx?.colors?.[0]) || null;
+  if (member.ownLook && own) return own;
+  return member.nameColor || topColorRole(roles, member)?.color || u.nameColor || null;
 }

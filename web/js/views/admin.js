@@ -679,6 +679,13 @@ function buildAdminPanel() {
       <div class="error-text" id="ov-ttl-err"></div>
       <button class="btn btn-primary" id="ov-ttl-save">${t('common.save')}</button>
       <div class="divider"></div>
+      <h2>${t('notes.defaultName')}</h2>
+      <div class="field">
+        <label class="checkbox-row"><input type="checkbox" id="ov-notes" ${settings?.notesEnabled !== false ? 'checked' : ''} ${state.me.isSiteAdmin ? '' : 'disabled'}><span>${t('admin.notesEnabledLabel')}</span></label>
+        <div class="hint">${t('admin.notesEnabledHint')}</div>
+      </div>
+      <div class="error-text" id="ov-notes-err"></div>
+      <div class="divider"></div>
       <h2>${t('admin.attachmentSettingsHeading')}</h2>
       <div class="field">
         <label>${t('admin.maxAttachmentSizeLabel')}</label>
@@ -699,6 +706,14 @@ function buildAdminPanel() {
         settings = { ...settings, registrationMode: (await api.adminSetRegistration(mode)).mode };
         toast(t('admin.registration.saved'));
       } catch (err) { inner.querySelector('#ov-reg-err').textContent = apiErrorMessage(err, t('admin.couldNotSave')); }
+    });
+
+    inner.querySelector('#ov-notes').addEventListener('change', async (e) => {
+      try {
+        settings = await api.adminUpdateSettings({ notesEnabled: e.target.checked });
+        state.config.notesEnabled = settings.notesEnabled;
+        toast(t('admin.notesEnabledSaved'));
+      } catch (err) { e.target.checked = !e.target.checked; inner.querySelector('#ov-notes-err').textContent = apiErrorMessage(err, t('admin.couldNotSave')); }
     });
 
     inner.querySelector('#ov-ttl-save').addEventListener('click', async () => {
@@ -817,9 +832,18 @@ function buildAdminPanel() {
           <div class="field"><label style="display:flex;justify-content:space-between;align-items:baseline">${t('admin.bioLabel')}<span class="hint" id="eu-bio-count" style="margin:0"></span></label><textarea class="textarea" id="eu-bio" maxlength="${BIO_MAX}">${escapeHtml(u.bio || '')}</textarea></div>
           <div class="field"><label>${t('admin.emailLabel')}</label><input class="input" id="eu-email" type="email" value="${escapeHtml(u.email || '')}"></div>
           <div class="field"><label>${t('admin.newPasswordLabel')} <span class="hint">${t('admin.leaveBlankHint')}</span></label><input class="input" id="eu-password" type="password" autocomplete="new-password"><div class="hint">${t('admin.passportResetWarning')}</div>${u.authMode === 'split' ? `<div class="hint">${t('admin.splitResetNote')}</div>` : ''}</div>
-          <div class="field"><label>${t('admin.notesQuotaLabel')}</label><input class="input" id="eu-notes-quota" type="number" min="0" max="1048576" step="1" placeholder="${notesQuotaDefaultMb}" value="${u.notesQuotaMb ?? ''}"><div class="hint">${escapeHtml(t('admin.notesQuotaHint', { used: formatBytes(u.notesUsedBytes || 0), mb: notesQuotaDefaultMb }))}</div></div>
+          <div class="field"><label>${t('admin.notesQuotaLabel')}</label><input class="input" id="eu-notes-quota" type="number" min="0" max="1048576" step="1" placeholder="${notesQuotaDefaultMb}" value="${u.notesQuotaMb ?? ''}"><div class="hint">${escapeHtml(t('admin.notesQuotaHint', { used: formatBytes(u.notesUsedBytes || 0), mb: notesQuotaDefaultMb }))}</div>${state.me.isSiteAdmin ? `<button type="button" class="btn btn-danger btn-sm" id="eu-notes-delete" style="margin-top:8px">${t('admin.deleteNotesButton')}</button>` : ''}</div>
           <div class="error-text" id="eu-err"></div>`;
 
+        body.querySelector('#eu-notes-delete')?.addEventListener('click', () => confirmTypedModal({
+          title: t('admin.deleteNotesButton'),
+          message: t('admin.deleteNotesMessage', { username: escapeHtml(u.username) }),
+          expectedText: u.username,
+          onConfirm: async () => {
+            try { const { deleted } = await api.adminDeleteUserNotes(u.id); toast(t('admin.deleteNotesDone', { count: deleted })); await loadAll(); }
+            catch (err) { toast(apiErrorMessage(err), { type: 'error' }); }
+          },
+        }));
         const bioBox = body.querySelector('#eu-bio'); const bioCount = body.querySelector('#eu-bio-count');
         const paintBioCount = () => { bioCount.textContent = `${[...bioBox.value].length}/${BIO_MAX}`; };
         paintBioCount(); bioBox.addEventListener('input', paintBioCount);

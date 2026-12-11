@@ -109,6 +109,7 @@ router.get('/settings', (req, res) => {
     maxUploadMb: effectiveMaxUploadMb(),
     allowedAttachmentExtensions: siteSettings.getAllowedExtensions() || [],
     registrationMode: registration.getMode(),
+    notesEnabled: appConfig.load().notesEnabled !== false,
   });
 });
 
@@ -123,6 +124,11 @@ router.patch('/settings', requireSitePerm(SITE_PERMISSIONS.SITE_ADMINISTRATOR), 
     if (!Number.isFinite(mb) || mb < 1 || mb > 10240) return res.status(400).json({ error: 'maxUploadMb must be between 1 and 10240' });
     saveConfig({ maxUploadMb: Math.round(mb) });
   }
+  if (req.body?.notesEnabled !== undefined) {
+    if (typeof req.body.notesEnabled !== 'boolean') return res.status(400).json({ error: 'notesEnabled must be a boolean' });
+    saveConfig({ notesEnabled: req.body.notesEnabled });
+    log.info(`${who(req.user)} turned Notes ${req.body.notesEnabled ? 'on' : 'off'}`);
+  }
   if (req.body?.allowedAttachmentExtensions !== undefined) {
     const list = req.body.allowedAttachmentExtensions;
     if (!Array.isArray(list) || !list.every((s) => typeof s === 'string')) {
@@ -135,6 +141,7 @@ router.patch('/settings', requireSitePerm(SITE_PERMISSIONS.SITE_ADMINISTRATOR), 
     maxUploadMb: effectiveMaxUploadMb(),
     allowedAttachmentExtensions: siteSettings.getAllowedExtensions() || [],
     registrationMode: registration.getMode(),
+    notesEnabled: appConfig.load().notesEnabled !== false,
   });
 });
 
@@ -525,6 +532,15 @@ router.patch('/users/:id', requireSitePerm(SITE_PERMISSIONS.MANAGE_USERS), (req,
   }
   syncTargetUser(target.id);
   res.json({ ok: true });
+});
+
+// Moderation: wipes a user's whole Notes space. The content is encrypted, so it cannot be reviewed first.
+router.delete('/users/:id/notes', requireSitePerm(SITE_PERMISSIONS.SITE_ADMINISTRATOR), (req, res) => {
+  const target = db.prepare('SELECT * FROM users WHERE id = ?').get(req.params.id);
+  if (!target) return res.status(404).json({ error: 'user not found' });
+  const deleted = noteQuota.purgeUser(target.id);
+  log.warn(`${who(req.user)} deleted all notes of ${who(target)} (${deleted})`);
+  res.json({ deleted });
 });
 
 router.post('/users/:id/avatar', requireSitePerm(SITE_PERMISSIONS.MANAGE_USERS), uploadUserAvatar.single('avatar'), (req, res) => {

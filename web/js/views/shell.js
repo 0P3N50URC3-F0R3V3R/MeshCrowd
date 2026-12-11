@@ -40,6 +40,7 @@ import { openProfileModal } from './profile.js';
 import { openFullProfile } from './fullProfile.js';
 import { openBookmarksModal } from './bookmarks.js';
 import { mountSearchPanel } from './search.js';
+import { mountDmProfiles } from './dmProfiles.js';
 import { mountActivityPanel } from './activityPanel.js';
 import { mountPinnedPanel } from './pinnedPanel.js';
 import { markPinsSeen } from '../pinSeen.js';
@@ -471,7 +472,8 @@ export async function mountShell(root) {
       if (state.view.type === 'server' && state.view.serverId === serverId) {
         renderSidebar();
         const after = mainSignature(detail);
-        if (forceRebuild || after !== before) {
+        // Notes show nothing of the server, and a rebuild would drop what is being written.
+        if (!state.view.notes && (forceRebuild || after !== before)) {
           console.info('[shell] server detail changed, rebuilding main view', serverId, before.length, after.length);
           renderMain();
         }
@@ -511,8 +513,8 @@ export async function mountShell(root) {
     if (view.type === 'server' && state.servers.find((s) => s.id === view.serverId)?.kind !== 'site') {
       try { localStorage.setItem('dismesh:lastServer', String(view.serverId)); } catch { /* ignore */ }
     }
-    if (view.type !== 'home' && view.type !== 'friends' && view.type !== 'server' && view.type !== 'dm') return;
-    try { localStorage.setItem('dismesh:lastLocation', JSON.stringify({ type: view.type, serverId: view.serverId, channelId: view.channelId, threadId: view.threadId, dmId: view.dmId, tab: view.tab, welcome: view.welcome })); } catch { /* ignore */ }
+    if (view.type !== 'home' && view.type !== 'friends' && view.type !== 'server' && view.type !== 'dm' && view.type !== 'notes') return;
+    try { localStorage.setItem('dismesh:lastLocation', JSON.stringify({ type: view.type, serverId: view.serverId, channelId: view.channelId, threadId: view.threadId, dmId: view.dmId, tab: view.tab, welcome: view.welcome, notes: view.notes })); } catch { /* ignore */ }
   }
 
   const screeningShown = new Set(); // servers whose rules prompt was already offered this session
@@ -520,6 +522,10 @@ export async function mountShell(root) {
   async function navigate(view) {
     // The empty "no conversation selected" page is never shown: Home means the Friends tab.
     if (view.type === 'home') view = { type: 'friends' };
+    if (state.config.notesEnabled === false) {
+      if (view.type === 'notes') view = { type: 'friends' };
+      if (view.notes) view = { type: 'server', serverId: view.serverId };
+    }
     setView(view);
     saveLastLocation(view);
     if (view.type === 'server') {
@@ -540,7 +546,7 @@ export async function mountShell(root) {
         });
       }
       // state.view check: a link or notification opened while the server loaded wins.
-      if (!view.channelId && !view.welcome && state.view === view) {
+      if (!view.channelId && !view.welcome && !view.notes && state.view === view) {
         const first = channelToOpen(view.serverId, detail.channels);
         if (first) return navigate({ type: 'server', serverId: view.serverId, channelId: first.id });
       }
@@ -782,7 +788,7 @@ export async function mountShell(root) {
 
     // Set before the new content is written and in the same task, so the old content stays covered
     // until it is replaced. The remote view manages its own 'remote' slot.
-    const viewFlags = view.type === 'server' && !view.welcome ? channelFlags(view.serverId, view.channelId) : 0;
+    const viewFlags = view.type === 'server' && !view.welcome && !view.notes ? channelFlags(view.serverId, view.channelId) : 0;
     unprotect('panel');
     protect('main', mainEl, gateOf(viewFlags) ? 0 : viewFlags);
 
@@ -790,6 +796,16 @@ export async function mountShell(root) {
       // The remote view renders its own main column (mounted with the sidebar); only the members slot is ours.
       membersEl.classList.add('collapsed');
       membersEl.innerHTML = '';
+      return;
+    }
+
+    if (view.type === 'notes' || view.notes) {
+      membersEl.classList.add('collapsed');
+      membersEl.innerHTML = '';
+      mainEl.innerHTML = `
+        <div class="chat-header"><span class="ch-icon">${icons.book(20)}</span><span class="ch-title">${t('notes.defaultName')}</span><div class="spacer"></div></div>
+        <div id="chat-body" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>`;
+      currentChat = mountNotes(document.getElementById('chat-body'));
       return;
     }
 
@@ -830,6 +846,7 @@ export async function mountShell(root) {
             <button class="btn-icon" id="pins-btn" title="${t('shell.pinnedMessagesTitle')}">${icons.pin(18)}</button>
             <button class="btn-icon" id="search-btn" title="${t('shell.searchTitle')}">${icons.search(18)}</button>
             <button class="btn-icon" id="notif-bell" title="${t('shell.notificationSettingsTitle')}">${icons.bell(18)}</button>
+            ${dm?.members.length ? `<button class="btn-icon" id="dm-profile-btn" title="${t('shell.userProfileTitle')}">${icons.user(18)}</button>` : ''}
             ${dm?.isGroup && dm.createdBy === state.me.id ? `<button class="btn-icon" id="dm-members-btn" title="${t('dmMembers.title')}">${icons.users(18)}</button>` : ''}
             ${dm?.isGroup && dm.createdBy === state.me.id ? `<button class="btn-icon" id="dm-prune-btn" title="${t('shell.pruneGroupHistoryTitle')}">${icons.trash(18)}</button>` : ''}
           </div>
@@ -859,6 +876,24 @@ export async function mountShell(root) {
       }
       mainEl.querySelector('#dm-prune-btn')?.addEventListener('click', () => openDmPruneModal(dm));
       mainEl.querySelector('#dm-members-btn')?.addEventListener('click', () => openDmMembersModal(dm));
+      const profileBtn = mainEl.querySelector('#dm-profile-btn');
+      const showProfiles = () => {
+        currentMembers?.destroy?.();
+        currentMembers = null;
+        membersEl.innerHTML = '';
+        const open = !!profileBtn && localStorage.getItem('dismesh:dmProfileHidden') !== '1';
+        membersEl.classList.toggle('collapsed', !open);
+        profileBtn?.classList.toggle('active', open);
+        if (open) currentMembers = mountDmProfiles(membersEl, view.dmId);
+      };
+      profileBtn?.addEventListener('click', () => {
+        // With pins or search in the slot the button brings the profile back instead of toggling it.
+        const panelBtn = mainEl.querySelector('#pins-btn.active, #search-btn.active');
+        const show = !!panelBtn || !profileBtn.classList.contains('active');
+        localStorage.setItem('dismesh:dmProfileHidden', show ? '0' : '1');
+        if (panelBtn) panelBtn.click();
+        else showProfiles();
+      });
       wirePanelToggles(membersEl, 'dm', view.dmId, [
         {
           btn: mainEl.querySelector('#pins-btn'), mode: 'pinned',
@@ -875,7 +910,11 @@ export async function mountShell(root) {
             onClose,
           }),
         },
-      ], () => { membersEl.classList.add('collapsed'); membersEl.innerHTML = ''; currentMembers?.destroy?.(); currentMembers = null; });
+      ], showProfiles);
+      for (const id of ['#pins-btn', '#search-btn']) {
+        mainEl.querySelector(id).addEventListener('click', (e) => { if (e.currentTarget.classList.contains('active')) profileBtn?.classList.remove('active'); });
+      }
+      if (dockedPanel?.scopeType === 'dm' && dockedPanel.scopeId === view.dmId) profileBtn?.classList.remove('active');
 
       // Invite-only DM/group call: joining requires DM membership server-side, and it never
       // touches the friends-activity/member-list presence broadcasts a server voice channel does.
@@ -1022,12 +1061,6 @@ export async function mountShell(root) {
           serverId: view.serverId, channelId: view.channelId, channelName: channel.name, canSend, canManage, canEditOthers, canChecklist,
           channels: detail.channels, customEmoji: detail.customEmoji, stickers: detail.stickers, rawHtmlEnabled: !!detail.server.raw_html_enabled,
           roles: detail.roles, members: detail.members,
-        });
-      } else if (channel.type === 'notes') {
-        mainEl.querySelectorAll('#threads-btn, #pins-btn, #search-btn, #notif-bell').forEach((b) => { b.style.display = 'none'; });
-        currentChat = mountNotes(document.getElementById('chat-body'), {
-          serverId: view.serverId, channelId: view.channelId, channelName: channel.name,
-          canTrim: canManageChannel || has(chBits, PERMISSIONS.PRUNE_CONTENT),
         });
       } else if (channel.type === 'voice') {
         // Voice channels get the participant grid/controls up top plus the full text chat below
@@ -1256,7 +1289,8 @@ export async function mountShell(root) {
       const view = state.view;
       let icon = icons.dismesh(18);
       let title = 'MeshCrowd';
-      if (view.type === 'home') { icon = icons.home(18); title = t('shell.directMessagesLabel'); }
+      if (view.type === 'notes' || view.notes) { icon = icons.book(18); title = t('notes.defaultName'); }
+      else if (view.type === 'home') { icon = icons.home(18); title = t('shell.directMessagesLabel'); }
       else if (view.type === 'friends') { icon = icons.users(18); title = t('shell.friendsLabel'); }
       else if (view.type === 'dm') {
         const dm = state.dms.find((d) => d.id === view.dmId);
@@ -1346,7 +1380,7 @@ export async function mountShell(root) {
   }
 
   function iconForType(type) {
-    return { public: icons.hash, private: icons.lock, announcement: icons.megaphone, readonly: icons.eye, voice: icons.headphones, forum: icons.messageSquare, stage: icons.stage, notes: icons.book }[type]?.(20) || icons.hash(20);
+    return { public: icons.hash, private: icons.lock, announcement: icons.megaphone, readonly: icons.eye, voice: icons.headphones, forum: icons.messageSquare, stage: icons.stage }[type]?.(20) || icons.hash(20);
   }
 
   // ---------------- initial data load ----------------
@@ -1407,8 +1441,8 @@ export async function mountShell(root) {
   if (landingView === 'lastLocation') {
     try {
       const saved = JSON.parse(localStorage.getItem('dismesh:lastLocation') || 'null');
-      if (saved && ((saved.type === 'server' && saved.channelId) || (saved.type === 'dm' && saved.dmId))) {
-        startView = { type: saved.type, serverId: saved.serverId, channelId: saved.channelId, threadId: saved.threadId, dmId: saved.dmId };
+      if (saved && ((saved.type === 'server' && (saved.channelId || saved.notes)) || (saved.type === 'dm' && saved.dmId) || saved.type === 'notes')) {
+        startView = { type: saved.type, serverId: saved.serverId, channelId: saved.channelId, threadId: saved.threadId, dmId: saved.dmId, notes: saved.notes };
       }
     } catch { /* ignore, fall back to home */ }
   } else if (landingView === 'servers') {

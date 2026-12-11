@@ -17,35 +17,18 @@ function limitBytes(userId) {
   return (own ?? defaultQuotaMb()) * MB;
 }
 
-// One row per Notes channel holding data of this user, whether or not they are still a member of its server.
-const USAGE_SQL = `
-  SELECT channel_id, SUM(bytes) AS bytes, SUM(notes) AS notes FROM (
-    SELECT channel_id, LENGTH(nonce) + LENGTH(ciphertext) AS bytes, 1 AS notes FROM note_entries WHERE user_id = ?
-    UNION ALL
-    SELECT channel_id, size AS bytes, 0 AS notes FROM note_files WHERE user_id = ?
-  ) GROUP BY channel_id`;
-
 function usedBytes(userId) {
-  return db.prepare(`SELECT COALESCE(SUM(bytes), 0) AS s FROM (${USAGE_SQL})`).get(userId, userId).s;
-}
-
-function breakdown(userId) {
   return db.prepare(`
-    SELECT u.channel_id, u.bytes, u.notes, c.name AS channel_name, s.id AS server_id, s.name AS server_name,
-           EXISTS(SELECT 1 FROM server_members m WHERE m.server_id = s.id AND m.user_id = ?) AS member
-    FROM (${USAGE_SQL}) u JOIN channels c ON c.id = u.channel_id JOIN servers s ON s.id = c.server_id
-    ORDER BY u.bytes DESC, u.channel_id`).all(userId, userId, userId).map((r) => ({
-    channelId: r.channel_id, channelName: r.channel_name, serverId: r.server_id, serverName: r.server_name,
-    bytes: r.bytes, notes: r.notes, member: !!r.member,
-  }));
+    SELECT (SELECT COALESCE(SUM(LENGTH(nonce) + LENGTH(ciphertext)), 0) FROM note_entries WHERE user_id = ?)
+         + (SELECT COALESCE(SUM(size), 0) FROM note_files WHERE user_id = ?) AS s`).get(userId, userId).s;
 }
 
-function purgeChannel(userId, channelId) {
-  unlinkNoteFiles(db.prepare('SELECT id FROM note_files WHERE user_id = ? AND channel_id = ?').all(userId, channelId).map((r) => r.id));
-  db.prepare('DELETE FROM note_entries WHERE user_id = ? AND channel_id = ?').run(userId, channelId);
+function purgeUser(userId) {
+  unlinkNoteFiles(db.prepare('SELECT id FROM note_files WHERE user_id = ?').all(userId).map((r) => r.id));
+  return db.prepare('DELETE FROM note_entries WHERE user_id = ?').run(userId).changes;
 }
 
 // A change that adds nothing is always allowed, so an over-quota user can still shrink their notes.
 const fits = (userId, addedBytes) => addedBytes <= 0 || usedBytes(userId) + addedBytes <= limitBytes(userId);
 
-module.exports = { MAX_QUOTA_MB, defaultQuotaMb, limitBytes, usedBytes, breakdown, purgeChannel, fits };
+module.exports = { MAX_QUOTA_MB, defaultQuotaMb, limitBytes, usedBytes, purgeUser, fits };

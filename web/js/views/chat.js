@@ -8,7 +8,7 @@ import {
   isEmojiOnly, isImageMime, isVideoMime, debounce, toast, apiErrorMessage, escapeHtml, refocusInput,
 } from '../utils.js';
 import { openEmojiPicker } from './emojiPicker.js';
-import { notesTargets, saveMessageToNotes } from '../saveToNotes.js';
+import { notesEnabled, saveMessageToNotes } from '../saveToNotes.js';
 import { openContextMenu } from './modal.js';
 import { EMOJI_SHORTCODES } from '../emojiShortcodes.js';
 import { openStickerPicker } from './stickerPicker.js';
@@ -228,9 +228,9 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
       const fresh = fetched.filter((m) => !known.has(m.id) && m.id > lastKnown);
       const nearBottom = isNearBottom();
       messages = messages.concat(fresh);
-      const editing = isEditing();
+      const jump = fresh.length > 0 ? followsNew(nearBottom) : nearBottom && !isEditing();
       renderKeepingPosition();
-      if (nearBottom && !editing) scrollToBottom();
+      if (jump) scrollToBottom();
       if (fresh.length) markRead(fresh[fresh.length - 1].id);
     } catch { /* the next event or reload catches up */ }
   });
@@ -436,6 +436,11 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   function scrollToBottom() {
     pinBottom = true;
     scrollEl.scrollTop = scrollEl.scrollHeight;
+  }
+
+  // A new message pulls someone writing in the composer down to it. An inline edit stays put.
+  function followsNew(nearBottom) {
+    return !isEditing() && (nearBottom || !!composerWrap.querySelector('#composer-input')?.value.trim());
   }
 
   function renderAll() {
@@ -871,10 +876,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   }
 
   function saveToNotesItems(msg) {
-    const targets = notesTargets();
-    if (!targets.length) return [];
-    if (targets.length === 1) return [{ label: t('msgMenu.saveToNotes'), onClick: () => saveMessageToNotes(msg, scope, targets[0]) }];
-    return [{ label: t('msgMenu.saveToNotes'), submenu: targets.map((tg) => ({ label: `${tg.serverName} · ${tg.channelName}`, onClick: () => saveMessageToNotes(msg, scope, tg) })) }];
+    return notesEnabled() ? [{ label: t('msgMenu.saveToNotes'), onClick: () => saveMessageToNotes(msg, scope) }] : [];
   }
 
   function remindMe(msg, minutes) {
@@ -1112,7 +1114,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     }
     for (const detail of state.serverDetail.values()) {
       for (const ch of detail.channels) {
-        if (ch.type === 'voice' || ch.type === 'notes') continue;
+        if (ch.type === 'voice') continue;
         targets.push({ scopeType: 'channel', scopeId: ch.id, label: `${detail.server.name} / #${ch.name}` });
       }
     }
@@ -2060,13 +2062,10 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     // drop a matching optimistic entry from the same author with identical content, if present
     const dupIdx = messages.findIndex((m) => m.pending && m.author.id === message.author.id && m.content.slice(0, maxChars()) === message.content);
     if (dupIdx !== -1) messages.splice(dupIdx, 1);
-    const nearBottom = isNearBottom();
+    const jump = followsNew(isNearBottom());
     messages.push(message);
-    if (isEditing()) renderKeepingPosition();
-    else {
-      renderAll();
-      if (nearBottom) scrollToBottom();
-    }
+    renderKeepingPosition();
+    if (jump) scrollToBottom();
     markRead(message.id);
   }
 

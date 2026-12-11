@@ -368,14 +368,13 @@ export const api = {
     get(`/api/servers/${serverId}/search`, { q, channelId, limit, fields }),
 
   // threads (forum posts + "Create Thread" off a channel message)
-  listNotes: (serverId, channelId, before) => get(`/api/servers/${serverId}/channels/${channelId}/notes`, { before }),
-  createNote: (serverId, channelId, payload) => post(`/api/servers/${serverId}/channels/${channelId}/notes`, payload),
-  updateNote: (serverId, channelId, noteId, payload) => patch(`/api/servers/${serverId}/channels/${channelId}/notes/${noteId}`, payload),
-  deleteNote: (serverId, channelId, noteId) => del(`/api/servers/${serverId}/channels/${channelId}/notes/${noteId}`),
-  trimNotes: (serverId, channelId, payload) => post(`/api/servers/${serverId}/channels/${channelId}/notes/trim`, payload),
-  uploadNoteFile: (serverId, channelId, bytes, onProgress) => new Promise((resolve, reject) => {
+  listNotes: (before) => get('/api/notes', { before }),
+  createNote: (payload) => post('/api/notes', payload),
+  updateNote: (noteId, payload) => patch(`/api/notes/${noteId}`, payload),
+  deleteNote: (noteId) => del(`/api/notes/${noteId}`),
+  uploadNoteFile: (bytes, onProgress) => new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', `/api/servers/${serverId}/channels/${channelId}/notes/files`, true);
+    xhr.open('POST', '/api/notes/files', true);
     xhr.withCredentials = true;
     xhr.setRequestHeader('Content-Type', 'application/octet-stream');
     if (onProgress) xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
@@ -388,14 +387,14 @@ export const api = {
     xhr.onerror = () => reject(new ApiError(0, { error: 'network error' }));
     xhr.send(bytes);
   }),
-  downloadNoteFile: async (serverId, channelId, fileId) => {
-    const res = await fetch(`/api/servers/${serverId}/channels/${channelId}/notes/files/${fileId}`, { credentials: 'include' });
+  downloadNoteFile: async (fileId) => {
+    const res = await fetch(`/api/notes/files/${fileId}`, { credentials: 'include' });
     if (!res.ok) throw new ApiError(res.status, null);
     return new Uint8Array(await res.arrayBuffer());
   },
-  deleteNoteFile: (serverId, channelId, fileId) => del(`/api/servers/${serverId}/channels/${channelId}/notes/files/${fileId}`),
-  notesStorage: () => get('/api/notes-storage'),
-  purgeNotesStorage: (channelId) => del(`/api/notes-storage/${channelId}`),
+  deleteNoteFile: (fileId) => del(`/api/notes/files/${fileId}`),
+  notesStorage: () => get('/api/notes/storage'),
+  purgeNotes: () => del('/api/notes/storage'),
   listThreads: (serverId, channelId) => get(`/api/servers/${serverId}/channels/${channelId}/threads`),
   createThread: (serverId, channelId, payload) => post(`/api/servers/${serverId}/channels/${channelId}/threads`, payload),
   getThread: (serverId, channelId, threadId) => get(`/api/servers/${serverId}/channels/${channelId}/threads/${threadId}`),
@@ -544,6 +543,7 @@ export const api = {
   adminUsers: () => get('/api/admin/users'),
   adminSetDisabled: (id, isDisabled) => patch(`/api/admin/users/${id}`, { isDisabled }),
   adminUpdateUser: (id, payload) => patch(`/api/admin/users/${id}`, payload),
+  adminDeleteUserNotes: (id) => del(`/api/admin/users/${id}/notes`),
   adminUploadUserAvatar: (id, file) => {
     const fd = new FormData();
     fd.append('avatar', file);

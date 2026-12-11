@@ -2,6 +2,28 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-11
+#### Added: profile column in direct messages (desktop and browser)
+- A 1:1 conversation shows the other person's profile on the right: banner, avatar, name, mutual servers, bio, member since and a button for the full profile. In group conversations each member has a card, two to a screen, the rest by scrolling.
+- A header button hides or shows it. Pins and search open in the same column. The phone UI is unchanged.
+#### Fixed: a member's own name colour overrode their role colour
+- In server channels and member lists a person's own name colour was sent as the per-server override, so it beat the role colour and removed the name effect. A moderator-set member colour was also lost. Needs the server update and a restart.
+
+#### Changed: instance staff keep their own name look
+- Anyone holding a role from Admin Panel > Staff Roles keeps their own name colour and effect in every server, over server role colours and per-member colours. Everyone else gets the server's role colour. Per-server name restrictions still apply.
+
+#### Changed: taller profile card banner
+- The top image of profile cards, the full profile and the settings preview is twice as tall.
+#### Changed: Notes are one private space per user
+- "Notes" is no longer a channel type. Every user has one end-to-end encrypted Notes space, pinned at the top of each server's channel list and of the direct messages column (desktop, browser and phone).
+- Existing notes and files from all former Notes channels are merged into it, and those channels are removed at the first server start. Back up `data/` before updating.
+- Admin Panel > Overview: site administrators can turn Notes off. The feature is hidden, stored data is kept. The per-user storage limit stays.
+- Admin Panel > Users > Edit: site administrators can delete all notes of a user. Deleting an account (`account delete`) removes its notes and files.
+- Per-server "trim notes" and channel protection for notes are gone.
+- Needs the server update, a server restart and the web deploy.
+#### Changed
+- While you are writing a message, a new message in the open chat jumps the view to the latest one, even if you had scrolled up. On the phone this also applies while editing; on desktop and browser an inline edit stays where it is. Federated channels too. Needs the web deploy.
+
 ### 2026-12-10
 #### Added
 - Settings > Appearance > "When you open MeshCrowd" has a third choice, "Go to Servers": desktop and phone start on your servers instead of direct messages. Needs the server update and the web deploy.

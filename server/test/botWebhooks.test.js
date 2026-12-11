@@ -130,10 +130,8 @@ test('a bot cannot hear channels it cannot view', async () => {
   assert.equal(hits.length, 0);
 });
 
-test('Notes channels and group DMs are never sent out', async () => {
+test('group DMs are never sent out', async () => {
   const s = setup({ scope: 'all', dm: true });
-  const notes = mkChannel(s.sid, 'mine', 'notes');
-  events.deliverWebhooks(say('channel', notes, s.owner, 'private note'));
   const human = mkUser(`h${Math.random().toString(36).slice(2, 8)}`);
   const mkDm = (group) => {
     const id = Number(db.prepare('INSERT INTO dm_channels (is_group, created_by) VALUES (?, ?)').run(group, human).lastInsertRowid);

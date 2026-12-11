@@ -54,7 +54,6 @@ const afterDark = await ch('after-dark', 'public', catCom.id, { nsfw: true, topi
 const dev = await ch('dev-talk', 'public', catBuild.id, { topic: 'Code, bugs, builds.' });
 const design = await ch('design', 'public', catBuild.id);
 const ideas = await ch('ideas', 'forum', catBuild.id);
-await ch('journal', 'notes', catBuild.id);
 const lounge = await ch('Lounge', 'voice', catVoice.id, { voiceQuality: 'high' });
 const game = await ch('Game night', 'voice', catVoice.id);
 const town = await ch('Town hall', 'stage', catVoice.id);

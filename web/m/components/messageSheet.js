@@ -12,7 +12,7 @@ import { PROTECT } from '../../js/protection.mjs';
 import { channelFlags } from '../../js/protectionDom.js';
 import { messageAsText, checklistLevel } from '../../js/checklistModel.mjs';
 import { openChecklistSheet } from './checklistCard.js';
-import { notesTargets, saveMessageToNotes } from '../../js/saveToNotes.js';
+import { notesEnabled, saveMessageToNotes } from '../../js/saveToNotes.js';
 
 const REMINDERS = [['remind5m', 5], ['remind1h', 60], ['remind3h', 180], ['remind24h', 1440], ['remind3d', 4320]];
 
@@ -27,12 +27,6 @@ async function remind(msg) {
   if (!minutes) return;
   await api.createReminder(msg.id, Number(minutes));
   toast(t('msgMenu.reminderSetToast'));
-}
-
-async function saveToNotes(msg, ctx) {
-  const targets = notesTargets();
-  const pick = targets.length === 1 ? '0' : await actionSheet({ title: t('msgMenu.saveToNotes'), items: targets.map((x, i) => ({ id: String(i), label: `${x.serverName} · ${x.channelName}` })) });
-  if (pick) await saveMessageToNotes(msg, { kind: ctx.kind, ...ctx.params }, targets[Number(pick)]);
 }
 
 async function toggleReaction(msg, emoji) {
@@ -94,7 +88,7 @@ export async function openMessageSheet(msg, ctx) {
     ctx.kind === 'channel' && ctx.canSend && { id: 'thread', icon: icons.messageSquare(20), label: t('m.actThread') },
     copyAllowed && { id: 'forward', icon: icons.forward(20), label: t('m.actForward') },
     { id: marked ? 'unbookmark' : 'bookmark', icon: icons.bookmark(20), label: marked ? t('m.actUnbookmark') : t('m.actBookmark') },
-    copyAllowed && notesTargets().length > 0 && { id: 'notes', icon: icons.book(20), label: t('msgMenu.saveToNotes') },
+    copyAllowed && notesEnabled() && { id: 'notes', icon: icons.book(20), label: t('msgMenu.saveToNotes') },
     { id: 'remind', icon: icons.clock(20), label: t('msgMenu.remindMe') },
     { id: 'link', icon: icons.link(20), label: t('msgMenu.copyLink') },
     // Android's WebView has no speech synthesis, so the app itself never offers this.
@@ -120,7 +114,7 @@ export async function openMessageSheet(msg, ctx) {
       case 'forward': await forward(msg); break;
       case 'bookmark': await api.addBookmark(msg.id); state.bookmarkIds.add(msg.id); break;
       case 'unbookmark': await api.removeBookmark(msg.id); state.bookmarkIds.delete(msg.id); break;
-      case 'notes': await saveToNotes(msg, ctx); break;
+      case 'notes': await saveMessageToNotes(msg, { kind: ctx.kind, ...ctx.params }); break;
       case 'remind': await remind(msg); break;
       case 'link': await copyText(messageLink(msg, ctx)); toast(t('msgMenu.linkCopiedToast')); break;
       case 'speak': speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(messageAsText(msg))); break;

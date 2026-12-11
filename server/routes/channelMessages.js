@@ -32,7 +32,7 @@ const config = loadConfig();
 function loadChannel(req, res, next) {
   const channel = db.prepare('SELECT * FROM channels WHERE id = ? AND server_id = ?')
     .get(req.params.channelId, req.params.id);
-  if (!channel || channel.type === 'notes') return res.status(404).json({ error: 'channel not found' });
+  if (!channel) return res.status(404).json({ error: 'channel not found' });
   const isMember = db.prepare('SELECT 1 FROM server_members WHERE server_id = ? AND user_id = ?')
     .get(channel.server_id, req.user.id);
   if (!isMember) return res.status(403).json({ error: 'not a member of this server' });

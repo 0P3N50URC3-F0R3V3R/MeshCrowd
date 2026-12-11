@@ -59,7 +59,7 @@ function checkTarget(user, scopeType, scopeId, replyToMessageId) {
   const access = canSendToScope(scopeType, scopeId, user.id, { skipSlowmode: true });
   if (!access.ok) throw new ScheduleError(access.status, access.error);
   const { ctx } = access;
-  if (ctx.channel && (ctx.channel.type === 'notes' || (scopeType === 'channel' && ctx.channel.type === 'forum'))) throw new ScheduleError(400, 'messages cannot be scheduled here');
+  if (ctx.channel && scopeType === 'channel' && ctx.channel.type === 'forum') throw new ScheduleError(400, 'messages cannot be scheduled here');
   if (ctx.dm) {
     if (db.prepare('SELECT 1 FROM dm_members m JOIN users u ON u.id = m.user_id WHERE m.dm_channel_id = ? AND u.home_instance_id IS NOT NULL').get(ctx.dm.id)) {
       throw new ScheduleError(400, 'messages to contacts on another instance cannot be scheduled');
@@ -107,7 +107,6 @@ function send(row) {
   const access = canSendToScope(row.scope_type, row.scope_id, user.id);
   if (!access.ok) throw new Refused(access.error === 'not found' ? 'the conversation no longer exists' : access.error);
   const { ctx } = access;
-  if (ctx.channel && ctx.channel.type === 'notes') throw new Refused('messages cannot be sent here');
   if (ctx.dm && (db.prepare('SELECT 1 FROM dm_members m JOIN users u ON u.id = m.user_id WHERE m.dm_channel_id = ? AND u.home_instance_id IS NOT NULL').get(ctx.dm.id))) throw new Refused('this conversation cannot receive scheduled messages');
   if (ctx.channel) {
     const blocked = automod.evaluate({ channel: ctx.channel, user, content: open(row.content) });

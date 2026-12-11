@@ -2,6 +2,28 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-11
+#### Hozzáadva: profiloszlop a közvetlen üzenetekben (asztali gép és böngésző)
+- Kétszemélyes beszélgetésnél jobb oldalon a másik fél profilja látszik: fejléckép, avatar, név, közös szerverek, bemutatkozás, tagság kezdete és gomb a teljes profilhoz. Csoportos beszélgetésnél minden tag saját kártyát kap, egyszerre kettő fér el, a többi görgetéssel érhető el.
+- A fejlécben lévő gombbal elrejthető vagy megjeleníthető. A rögzített üzenetek és a keresés ugyanebben az oszlopban nyílnak meg. A telefonos felület nem változott.
+#### Javítva: a tag saját névszíne felülírta a rangszínét
+- A szervercsatornákban és a taglistában a felhasználó saját névszíne szerverenkénti felülírásként érkezett, ezért megelőzte a rang színét, és eltűnt a névhatás is. A moderátor által beállított tagszín is elveszett. Szerverfrissítés és újraindítás szükséges.
+
+#### Módosítva: a példány stábja megtartja a saját névmegjelenését
+- Aki az Admin panel > Stáb szerepkörök közül bármelyiket viseli, minden szerveren a saját névszíne és névhatása jelenik meg, a szerver rangszíne és tagszíne helyett. Mindenki más a szerver rangszínét kapja. A szerverenkénti névkorlátozások továbbra is érvényesek.
+
+#### Módosítva: magasabb fejléckép a profilkártyán
+- A profilkártyák, a teljes profil és a beállítások előnézetének felső képe kétszer olyan magas.
+#### Módosítva: a Jegyzetek felhasználónként egyetlen privát terület
+- A „Jegyzetek” már nem csatornatípus. Minden felhasználónak egyetlen végpontok között titkosított Jegyzetek területe van, minden szerver csatornalistájának és a közvetlen üzenetek oszlopának a tetejére rögzítve (asztali gépen, böngészőben és telefonon).
+- A korábbi Jegyzetek csatornák meglévő jegyzetei és fájljai ide olvadnak össze, a csatornák pedig a szerver első indításakor törlődnek. Frissítés előtt mentsd le a `data/` mappát.
+- Admin panel > Áttekintés: az oldal adminisztrátorai kikapcsolhatják a Jegyzeteket. A funkció elrejtődik, a tárolt adat megmarad. A felhasználónkénti tárhelykorlát marad.
+- Admin panel > Felhasználók > Szerkesztés: az oldal adminisztrátorai törölhetik egy felhasználó összes jegyzetét. A fiók törlése (`account delete`) a jegyzeteit és fájljait is törli.
+- A szerverenkénti „jegyzetek törlése” és a jegyzetek csatornavédelme megszűnt.
+- Szerverfrissítés, szerver-újraindítás és webes telepítés szükséges.
+#### Módosítva
+- Ha éppen üzenetet írsz, a megnyitott beszélgetésbe érkező új üzenet a legfrissebbre ugratja a nézetet, akkor is, ha feljebb görgettél. Telefonon ez szerkesztés közben is így van; asztali gépen és böngészőben a helyben szerkesztésnél a nézet a helyén marad. Föderált csatornákban is. Webes telepítés szükséges.
+
 ### 2026-12-10
 #### Hozzáadva
 - A Beállítások > Megjelenés > „A MeshCrowd megnyitásakor” listában van egy harmadik választás, az „Ugrás a Szerverekre”: asztali gépen és telefonon is a szervereiddel indul a közvetlen üzenetek helyett. Szerverfrissítés és webes telepítés szükséges.

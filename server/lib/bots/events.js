@@ -47,7 +47,7 @@ function webhookTargets(message, ctx) {
     return bot ? [{ bot, trigger: 'dm' }] : [];
   }
   const channel = ctx.channel;
-  if (!channel || channel.type === 'notes') return [];
+  if (!channel) return [];
   const out = [];
   for (const bot of db.prepare(`${WEBHOOK_BOTS} AND b.server_id = ?`).all(channel.server_id)) {
     const bits = getChannelPermissionBits(channel, bot.user_id);

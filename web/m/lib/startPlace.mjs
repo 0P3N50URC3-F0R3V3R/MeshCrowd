@@ -16,6 +16,7 @@ export function restorablePlace(stack) {
 
 export function canRestore(place, { dms, servers }) {
   if (!place || !RESTORABLE.has(place.name)) return false;
+  if (place.name === 'notes') return true;
   if (place.params.kind === 'dm') return dms.some((d) => d.id === place.params.dmId);
   return servers.some((s) => s.id === place.params.serverId);
 }

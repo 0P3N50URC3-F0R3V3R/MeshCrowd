@@ -17,7 +17,7 @@ router.post('/:webhookId/:token', (req, res) => {
   if (!webhook) return res.status(404).json({ error: 'unknown webhook' });
 
   const channel = db.prepare('SELECT * FROM channels WHERE id = ?').get(webhook.channel_id);
-  if (!channel || channel.type === 'voice' || channel.type === 'notes') return res.status(404).json({ error: 'this webhook\'s channel no longer accepts messages' });
+  if (!channel || channel.type === 'voice') return res.status(404).json({ error: 'this webhook\'s channel no longer accepts messages' });
 
   const content = String(req.body?.content || '').trim().slice(0, maxMessageChars());
   if (!content) return res.status(400).json({ error: 'content is required' });

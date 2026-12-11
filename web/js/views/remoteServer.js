@@ -493,8 +493,8 @@ export function mountRemoteServer({ sidebarEl, mainEl }, view) {
   }
 
   function upsertMessage(message) {
-    const stick = nearBottom();
     const i = messages.findIndex((x) => x.id === message.id);
+    const stick = editingId === null && (nearBottom() || (i === -1 && !!mainEl.querySelector('#r-input')?.value.trim()));
     if (i === -1) messages.push(message);
     else messages[i] = message;
     renderList();

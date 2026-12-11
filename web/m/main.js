@@ -177,7 +177,7 @@ function wireSharedViews() {
       return;
     }
     if (channel.type === 'voice' || channel.type === 'stage') return nav.push('voice', { kind: 'channel', serverId, channelId });
-    if (channel.type === 'forum' || channel.type === 'notes') return nav.push(channel.type, { serverId, channelId });
+    if (channel.type === 'forum') return nav.push('forum', { serverId, channelId });
     nav.push('chat', { kind: 'channel', serverId, channelId, jumpToMessageId });
   });
 }

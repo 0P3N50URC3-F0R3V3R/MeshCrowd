@@ -152,6 +152,7 @@ module.exports = function register(registry) {
         authAuditConsole(target.id, 'console_delete', false, actorId(ctx));
         throw new Error(`${target.username} owns servers or has content and cannot be deleted; use \`ban ${target.username}\` instead`);
       }
+      require('../../lib/noteFiles').sweepNoteFiles();
       destroyAllSessionsForUser(target.id);
       hub.disconnectUser(target.id);
       authAuditConsole(null, 'console_delete', true, actorId(ctx));

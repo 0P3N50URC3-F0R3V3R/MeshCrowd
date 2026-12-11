@@ -27,7 +27,6 @@ function postAsBot(bot, { scopeType, scopeId, content, replyToMessageId, interac
   if (!access.ok) throw new BotPostError(access.status, access.error);
   const { ctx } = access;
   if (ctx.channel && ctx.channel.server_id !== bot.server_id) throw new BotPostError(403, 'a bot can only post in its own server');
-  if (ctx.channel && ctx.channel.type === 'notes') throw new BotPostError(403, 'bots cannot post in Notes channels');
   if (ctx.channel && ctx.channel.type === 'forum' && scopeType === 'channel') throw new BotPostError(400, 'post into a thread of a forum channel');
   if (ctx.dm && (ctx.dm.is_group || !bot.dm_enabled)) throw new BotPostError(403, 'this conversation does not accept bot messages');
 

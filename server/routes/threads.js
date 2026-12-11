@@ -32,7 +32,7 @@ const config = loadConfig();
 
 function loadChannel(req, res, next) {
   const channel = db.prepare('SELECT * FROM channels WHERE id = ? AND server_id = ?').get(req.params.channelId, req.params.id);
-  if (!channel || channel.type === 'notes') return res.status(404).json({ error: 'channel not found' });
+  if (!channel) return res.status(404).json({ error: 'channel not found' });
   req.channel = channel;
   next();
 }

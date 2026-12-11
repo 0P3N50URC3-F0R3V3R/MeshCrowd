@@ -89,9 +89,8 @@ test('downloadAll without download is cleared', async () => {
   assert.equal(flagsOf(ch), 24);
 });
 
-test('voice and stage are rejected, notes is allowed', async () => {
+test('voice and stage are rejected', async () => {
   for (const type of ['voice', 'stage']) assert.equal((await protect(mkChannel(w.sid, type, type), w.owner, 1)).status, 400);
-  assert.equal((await protect(mkChannel(w.sid, 'n', 'notes'), w.owner, 1)).status, 200);
 });
 
 test('non-integer or out of range flags are rejected', async () => {
