@@ -172,6 +172,7 @@ export function wireRealtime() {
   bus.on('ws:server_delete', ({ serverId }) => removeServer(serverId));
   for (const ev of ['channel_create', 'channel_update']) bus.on(`ws:${ev}`, ({ channel }) => refreshServerDetailSilently(channel.server_id));
   bus.on('ws:server_refresh', ({ serverId }) => refreshServerDetailSilently(serverId));
+  bus.on('ws:shared_assets_changed', () => { for (const id of state.serverDetail.keys()) refreshServerDetailSilently(id); });
   for (const ev of ['channel_delete', 'category_delete', 'role_delete', 'member_join', 'member_leave', 'member_role_update', 'emoji_remove', 'sticker_remove']) {
     bus.on(`ws:${ev}`, ({ serverId }) => serverId && refreshServerDetailSilently(serverId));
   }

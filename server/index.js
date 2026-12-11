@@ -233,6 +233,10 @@ app.get('/api/config', (req, res) => {
   res.json({ notesEnabled: require('./lib/config').load().notesEnabled !== false, maxUploadMb: require('./lib/uploads').effectiveMaxUploadMb(), maxMessageChars: require('./lib/messageLimits').maxMessageChars(), publicHost: config.publicHost, iceServers: turnManager.publicIceServers(), version: APP_VERSION, federationEnabled: !!(config.federation && config.federation.enabled), registrationMode: require('./lib/registration').getMode(), swarm: { enabled: !!require('./lib/config').load().swarm.advertise }, instance: require('./lib/instanceProfile').get(), downloads });
 });
 
+app.get('/api/build', (req, res) => {
+  res.set('Cache-Control', 'no-store').json({ build: require('./lib/buildStamp').buildStamp() });
+});
+
 const WEB_DIR = path.join(__dirname, '..', 'web');
 app.use(require('./lib/uiRouting').uiMiddleware(WEB_DIR));
 app.use(express.static(WEB_DIR));

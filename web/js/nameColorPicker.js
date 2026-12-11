@@ -65,7 +65,16 @@ export function wireNameFxControls(root, getBaseColor = () => '') {
     holder.innerHTML = `<i${nameAttrs({ color: getBaseColor() || null, effect: effectEl.value, colors, speed: Number(speedEl.value) }, 'nc-preview')}></i>`;
     preview.setAttribute('style', `font-weight:700;font-size:16px;${holder.firstChild.getAttribute('style') || ''}`);
   });
-  effectEl.addEventListener('change', paint);
+  // Own colors replace an effect's gradient, so every effect keeps its own list: a newly picked one
+  // shows its real look, and going back restores what was chosen for it.
+  const byEffect = new Map();
+  let current = effectEl.value;
+  effectEl.addEventListener('change', () => {
+    byEffect.set(current, colors);
+    current = effectEl.value;
+    colors = byEffect.get(current) || [];
+    paint();
+  });
   speedEl.addEventListener('input', paint);
   paint();
   box.__colors = () => colors;

@@ -29,7 +29,7 @@ function createSticker({ serverId, name, description, file, userId }) {
     fs.unlink(file.path, () => {});
     return { status: 400, error: 'name must be 2-32 chars: letters, numbers, underscore' };
   }
-  const existing = db.prepare('SELECT id FROM stickers WHERE server_id = ? AND name = ? COLLATE NOCASE').get(serverId, name);
+  const existing = db.prepare('SELECT id FROM stickers WHERE server_id IS ? AND name = ? COLLATE NOCASE').get(serverId, name);
   if (existing) {
     fs.unlink(file.path, () => {});
     return { status: 409, error: 'a sticker with that name already exists on this server' };
@@ -41,25 +41,15 @@ function createSticker({ serverId, name, description, file, userId }) {
 }
 
 function deleteSticker(serverId, stickerId) {
-  const sticker = db.prepare('SELECT * FROM stickers WHERE id = ? AND server_id = ?').get(stickerId, serverId);
+  const sticker = db.prepare('SELECT * FROM stickers WHERE id = ? AND server_id IS ?').get(stickerId, serverId);
   if (!sticker) return null;
   db.prepare('DELETE FROM stickers WHERE id = ?').run(sticker.id);
   fs.unlink(path.join(DATA_DIR, 'stickers', path.basename(sticker.image_path)), () => {});
   return sticker;
 }
 
-// A DM has no server, so the stickers usable there are those of every server the sender is a member
-// of (the same set the per-server picker would offer them, merged). There are no global stickers.
-function stickersForUser(userId) {
-  return db.prepare(
-    `SELECT st.*, s.name AS serverName FROM stickers st
-       JOIN servers s ON s.id = st.server_id
-       JOIN server_members sm ON sm.server_id = st.server_id AND sm.user_id = ?
-      ORDER BY s.name COLLATE NOCASE ASC, st.name COLLATE NOCASE ASC`
-  ).all(userId).map(({ serverName, ...st }) => ({ ...st, serverName }));
-}
-
-// Custom emoji of every server a conversation member belongs to, each with the members who have it.
+// Custom emoji of every server a conversation member belongs to, each with the members who have it,
+// then the shared ones: they come last so a member's own server emoji wins a name clash.
 function emojiForDm(dmId) {
   const rows = db.prepare(
     `SELECT e.id, e.name, e.image_path, sm.user_id AS userId FROM custom_emoji e
@@ -67,19 +57,13 @@ function emojiForDm(dmId) {
        JOIN dm_members dm ON dm.user_id = sm.user_id AND dm.dm_channel_id = ?
       ORDER BY e.server_id, e.id`
   ).all(dmId);
+  const shared = db.prepare('SELECT id, name, image_path FROM custom_emoji WHERE server_id IS NULL ORDER BY id').all();
   const byId = new Map();
   for (const { userId, ...e } of rows) {
     if (!byId.has(e.id)) byId.set(e.id, { ...e, userIds: [] });
     byId.get(e.id).userIds.push(userId);
   }
-  return [...byId.values()];
+  return [...byId.values(), ...shared.map((e) => ({ ...e, userIds: [], shared: true }))];
 }
 
-function userCanUseSticker(userId, stickerId) {
-  return !!db.prepare(
-    `SELECT 1 FROM stickers st JOIN server_members sm ON sm.server_id = st.server_id AND sm.user_id = ?
-      WHERE st.id = ?`
-  ).get(userId, Number(stickerId));
-}
-
-module.exports = { uploadSticker, createSticker, deleteSticker, stickersForUser, userCanUseSticker, emojiForDm };
+module.exports = { uploadSticker, createSticker, deleteSticker, emojiForDm };

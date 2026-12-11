@@ -210,6 +210,36 @@ function migrateGlobalNotes() {
   db.prepare("DELETE FROM channels WHERE type = 'notes'").run();
 }
 migrateGlobalNotes();
+// Emoji, stickers and sounds with no server are the instance-wide set. Older databases declare
+// server_id NOT NULL, which SQLite can only drop by rebuilding the table.
+function migrateSharedAssets() {
+  for (const table of ['custom_emoji', 'stickers', 'sounds']) {
+    if (db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === 'server_id' && c.notnull === 1)) {
+      const createSql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(table).sql;
+      const indexes = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL").all(table);
+      db.exec('PRAGMA foreign_keys = OFF');
+      db.exec('BEGIN');
+      try {
+        db.exec(createSql
+          .replace(new RegExp(`CREATE TABLE "?${table}"?`), `CREATE TABLE ${table}_new`)
+          .replace(/(server_id\s+INTEGER) NOT NULL/, '$1'));
+        db.exec(`INSERT INTO ${table}_new SELECT * FROM ${table}`);
+        db.exec(`DROP TABLE ${table}`);
+        db.exec(`ALTER TABLE ${table}_new RENAME TO ${table}`);
+        for (const index of indexes) db.exec(index.sql);
+        db.exec('COMMIT');
+        console.log(`[db] migrated: ${table} can be shared by the whole instance`);
+      } catch (err) {
+        db.exec('ROLLBACK');
+        throw err;
+      } finally {
+        db.exec('PRAGMA foreign_keys = ON');
+      }
+    }
+    db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_${table}_shared_name ON ${table}(name COLLATE NOCASE) WHERE server_id IS NULL`);
+  }
+}
+migrateSharedAssets();
 // bots.provider_id / model became nullable (an API-only bot has no AI). SQLite cannot drop NOT NULL
 // in place, so a DB created with the earlier schema gets the table rebuilt once.
 {
@@ -439,6 +469,15 @@ function migrateSiteMembers() {
 }
 migrateSiteMembers();
 
+// Keeping an own name look became a staff role permission; roles that exist keep what they had.
+function migrateStaffNameStyle() {
+  if (db.prepare("SELECT 1 FROM meta WHERE key = 'staff_name_style_migrated'").get()) return;
+  const { SITE_PERMISSIONS } = require('../lib/permissions');
+  db.prepare('UPDATE site_roles SET permissions = permissions | ?').run(SITE_PERMISSIONS.OWN_NAME_STYLE);
+  db.prepare("INSERT INTO meta (key, value) VALUES ('staff_name_style_migrated', '1')").run();
+}
+migrateStaffNameStyle();
+
 // Seed the languages this instance ships with. `en` is protected (builtin) — see
 // server/routes/adminLanguages.js, which refuses to disable/delete it.
 const LANGUAGE_SEEDS = [
@@ -463,4 +502,4 @@ function inTransaction(fn) {
   try { const out = fn(); db.exec('COMMIT'); return out; } catch (err) { try { db.exec('ROLLBACK'); } catch { /* already rolled back */ } throw err; }
 }
 
-module.exports = { db, inTransaction, isNewDb, DATA_DIR, WEBHOOK_SYSTEM_USER_ID, migrateOwnerConsoleBit, migrateNotifyGrid, migrateSiteMembers, migrateGlobalNotes };
+module.exports = { db, inTransaction, isNewDb, DATA_DIR, WEBHOOK_SYSTEM_USER_ID, migrateOwnerConsoleBit, migrateNotifyGrid, migrateSiteMembers, migrateGlobalNotes, migrateSharedAssets };

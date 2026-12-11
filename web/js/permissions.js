@@ -22,6 +22,7 @@ export const PERMISSIONS = {
   CREATE_CHECKLISTS: 1 << 17,
   MENTION_EVERYONE: 1 << 18,
   EDIT_MESSAGES: 1 << 19,
+  OWN_NAME_STYLE: 1 << 20,
 };
 
 export const PERMISSION_INFO = [
@@ -45,6 +46,7 @@ export const PERMISSION_INFO = [
   { flag: PERMISSIONS.CREATE_CHECKLISTS, key: 'createChecklists', name: 'Create Checklists', desc: 'Post checklists in public channels. Not needed in private channels or DMs.' },
   { flag: PERMISSIONS.MENTION_EVERYONE, key: 'mentionEveryone', name: 'Mention @everyone, @here and roles', desc: 'Ping every member, everyone online or a whole role. Without it those mentions are plain text.' },
   { flag: PERMISSIONS.EDIT_MESSAGES, key: 'editMessages', name: 'Edit Messages', desc: "Edit other members' messages. Edited messages are tagged with who edited them." },
+  { flag: PERMISSIONS.OWN_NAME_STYLE, key: 'ownNameStyle', name: 'Own Name Style', desc: 'Show your own name colour and effect in this server, over role colours. Not granted by Administrator.' },
 ];
 
 export const SITE_PERMISSIONS = {
@@ -59,6 +61,7 @@ export const SITE_PERMISSIONS = {
   MANAGE_AI: 1 << 8,
   MANAGE_CONSOLE: 1 << 9,
   EDIT_ANY_MESSAGE: 1 << 10,
+  OWN_NAME_STYLE: 1 << 11,
 };
 
 export const SITE_PERMISSION_INFO = [
@@ -72,6 +75,7 @@ export const SITE_PERMISSION_INFO = [
   { flag: SITE_PERMISSIONS.MANAGE_REPORTS, key: 'manageReports', name: 'Manage Reports', desc: 'View and resolve the user-report moderation queue.' },
   { flag: SITE_PERMISSIONS.PRUNE_DATA, key: 'pruneData', name: 'Prune Data', desc: 'Bulk-delete any server’s channel history, or any DM/group by date, to free up space. Never exposes DM/group content.' },
   { flag: SITE_PERMISSIONS.MANAGE_AI, key: 'manageAI', name: 'Manage AI', desc: 'Configure AI providers and manage AI bots on any server.' },
+  { flag: SITE_PERMISSIONS.OWN_NAME_STYLE, key: 'ownNameStyle', name: 'Own Name Style', desc: 'Keep your own name colour and effect on every server, over role colours.' },
   { flag: SITE_PERMISSIONS.MANAGE_CONSOLE, key: 'manageConsole', name: 'Manage Console', desc: 'Use the server admin console. Not granted by Site Administrator; only holders can hand it out.' },
 ];
 
@@ -131,8 +135,9 @@ function roleOrder(roles, id) {
 }
 
 // Used anywhere a member's name is rendered - chat messages, the member list, profile cards.
-// Precedence: instance staff (ownLook) with a look of their own, then the per-member override
-// (server/routes/servers.js's name_color column), then the highest colored role, then the person's own.
+// Precedence: the person's own look when a role lets them use it (ownLook), then the per-member
+// override (server/routes/servers.js's name_color column), then the highest colored role. Without
+// ownLook their own colour and effect are not shown in the server at all.
 // A moderator override is a plain color, a colored role brings its own effect.
 const topColorRole = (roles, member) => [...roles]
   .filter((r) => !r.is_default && r.color && r.color !== '#99aab5')
@@ -152,7 +157,7 @@ export function memberNameFx(roles, member) {
     try { fx = topRole.name_fx ? JSON.parse(topRole.name_fx) : {}; } catch { fx = {}; }
     return { color: topRole.color, effect: topRole.name_effect || '', colors: fx.colors || [], speed: fx.speed };
   }
-  return own;
+  return {};
 }
 
 export function memberNameColor(roles, member) {
@@ -160,5 +165,5 @@ export function memberNameColor(roles, member) {
   const u = member.user || {};
   const own = u.nameColor || (u.nameEffect && u.nameFx?.colors?.[0]) || null;
   if (member.ownLook && own) return own;
-  return member.nameColor || topColorRole(roles, member)?.color || u.nameColor || null;
+  return member.nameColor || topColorRole(roles, member)?.color || null;
 }

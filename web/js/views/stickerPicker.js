@@ -23,7 +23,7 @@ export function openStickerPicker(anchorEl, stickers, onPick, onClose) {
     // A DM has no server of its own: the list spans every server the user is in, grouped by name.
     const groups = new Map();
     for (const s of matches) {
-      const label = s.serverName || t('stickerPicker.thisServer');
+      const label = s.server_id === null ? t('stickerPicker.shared') : s.serverName || t('stickerPicker.thisServer');
       if (!groups.has(label)) groups.set(label, []);
       groups.get(label).push(s);
     }

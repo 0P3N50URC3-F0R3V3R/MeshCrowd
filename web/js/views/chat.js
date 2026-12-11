@@ -193,6 +193,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   });
 
   let dmStickers = null;
+  let dmSounds = null;
   const carryKey = `chat:${scopeType}:${scopeId}:${scope.jumpToMessageId || ''}`;
   const carried = takeCarried(carryKey);
   const seen = scope.kind === 'channel' ? channelSeen(scope.channelId, () => { if (!messages.length) return; const stick = isNearBottom(); renderAll(); if (stick) scrollToBottom(); }) : null;
@@ -205,6 +206,13 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
 
   loadBotCommands();
   const offEphemeral = bus.on('ws:ephemeral_message', onEphemeral);
+  const offShared = bus.on('ws:shared_assets_changed', () => {
+    if (scope.kind !== 'dm') return;
+    dmStickers = null;
+    dmSounds = null;
+    loadDmEmoji();
+    renderComposer();
+  });
   const offCreate = bus.on('ws:message_create', onWsCreate);
   const offUpdate = bus.on('ws:message_update', onWsUpdate);
   const offDelete = bus.on('ws:message_delete', onWsDelete);
@@ -268,17 +276,16 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   });
   listEl.addEventListener('contextmenu', onListContextMenu);
 
-  if (scope.kind === 'dm') {
-    api.listDmEmoji(scope.dmId).then((r) => {
-      dmEmoji = r.emoji;
-      scope.customEmoji = emojiFor(dmEmoji, state.me.id);
-      if (!loading && messages.length) {
-        const atBottom = isNearBottom();
-        renderKeepingPosition();
-        if (atBottom && !hasNewer) scrollToBottom();
-      }
-    }).catch(() => {});
-  }
+  const loadDmEmoji = () => api.listDmEmoji(scope.dmId).then((r) => {
+    dmEmoji = r.emoji;
+    scope.customEmoji = emojiFor(dmEmoji, state.me.id);
+    if (!loading && messages.length) {
+      const atBottom = isNearBottom();
+      renderKeepingPosition();
+      if (atBottom && !hasNewer) scrollToBottom();
+    }
+  }).catch(() => {});
+  if (scope.kind === 'dm') loadDmEmoji();
 
   function fetchMessages(opts) {
     if (scope.kind === 'dm') return api.listDmMessages(scope.dmId, opts);
@@ -1280,7 +1287,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     // text was already there instead of silently wiping it.
     const draft = composerWrap.querySelector('#composer-input')?.value ?? '';
     const hasStickers = scope.kind === 'dm' ? !!dmStickers?.length : !!scope.stickers?.length;
-    const hasSounds = !!getServerDetail(scope.serverId)?.sounds?.length;
+    const hasSounds = scope.kind === 'dm' ? !!dmSounds?.length : !!getServerDetail(scope.serverId)?.sounds?.length;
     composerWrap.innerHTML = `
       <div class="slash-popup hidden" id="slash-popup"></div>
       ${replyingTo ? `
@@ -1298,12 +1305,13 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
         <button type="button" class="composer-btn${hasStickers ? '' : ' hidden'}" id="btn-sticker" title="${t('admin.stickersTab')}">${icons.image(22)}</button>
         <button type="button" class="composer-btn" id="btn-emoji" title="${t('serverSettings.navEmoji')}">${icons.smile(22)}</button>
         ${scope.channelType === 'stage' || !canRecordVoice() ? '' : `<button type="button" class="composer-btn" id="btn-voice" title="${t('voiceMsg.record')}">${icons.mic(22)}</button>`}
-        ${scope.serverId && hasSounds ? `<button type="button" class="composer-btn" id="btn-sounds" title="${t('admin.soundboardTab')}">${icons.music(22)}</button>` : ''}
+        ${hasSounds ? `<button type="button" class="composer-btn" id="btn-sounds" title="${t('admin.soundboardTab')}">${icons.music(22)}</button>` : ''}
         ${scope.channelType === 'stage' ? '' : `<button type="button" class="composer-btn" id="btn-schedule" title="${t('chat.scheduleTitle')}">${icons.clock(22)}</button>`}
         <button type="button" class="composer-btn composer-btn-send" id="btn-send" title="${t('chat.sendTitle')}">${icons.send(20)}</button>
       </div>`;
 
     if (scope.kind === 'dm' && dmStickers === null) availableDmStickers().then((l) => { if (l.length) renderComposer(); });
+    if (scope.kind === 'dm' && dmSounds === null) availableDmSounds().then((l) => { if (l.length) renderComposer(); });
     composerWrap.querySelector('#reply-cancel')?.addEventListener('click', () => { replyingTo = null; renderComposer(); focusComposer(); });
 
     const input = composerWrap.querySelector('#composer-input');
@@ -1342,12 +1350,12 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
         onError: () => toast(t('voiceMsg.noMic'), { type: 'error' }),
       });
     });
-    composerWrap.querySelector('#btn-sounds')?.addEventListener('click', (e) => {
-      const sounds = getServerDetail(scope.serverId)?.sounds || [];
-      openSoundboardPicker(e.currentTarget, sounds, (sound) => {
+    composerWrap.querySelector('#btn-sounds')?.addEventListener('click', async (e) => {
+      const button = e.currentTarget;
+      const sounds = scope.kind === 'dm' ? await availableDmSounds() : getServerDetail(scope.serverId)?.sounds || [];
+      openSoundboardPicker(button, sounds, (sound) => {
         // In a call on this server the room hears it; otherwise it plays only for you, as a preview.
         if (state.voice.channelId && state.voice.serverId === scope.serverId) ws.send({ type: 'voice_soundboard_play', channelId: state.voice.channelId, soundId: sound.id });
-        else if (scope.kind === 'dm') new Audio(sound.audioPath).play().catch(() => {});
         else submit(undefined, undefined, sound);
       });
     });
@@ -1903,6 +1911,11 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     return users.find((u) => u.username.toLowerCase() === username.toLowerCase()) || (users.length === 1 ? users[0] : null);
   }
 
+  async function availableDmSounds() {
+    try { dmSounds = (await api.listAvailableSounds()).sounds; } catch { /* keep the last list */ }
+    return dmSounds || [];
+  }
+
   async function availableDmStickers() {
     try { dmStickers = (await api.listAvailableStickers()).stickers; } catch { /* keep the last list */ }
     return dmStickers || [];
@@ -1975,7 +1988,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     (async () => {
       try {
         const res = scope.kind === 'dm'
-          ? await api.sendDmMessage(scope.dmId, { content, files, onProgress, replyToMessageId, stickerId, voiceDurationMs, signal })
+          ? await api.sendDmMessage(scope.dmId, { content, files, onProgress, replyToMessageId, stickerId, voiceDurationMs, signal, soundId })
           : scope.kind === 'thread'
             ? await api.sendThreadMessage(scope.serverId, scope.channelId, scope.threadId, { content, files, onProgress, replyToMessageId, stickerId, voiceDurationMs, signal, soundId })
             : await api.sendChannelMessage(scope.serverId, scope.channelId, { content, files, onProgress, replyToMessageId, stickerId, voiceDurationMs, signal, soundId });
@@ -2161,7 +2174,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     closeLightbox?.();
     document.removeEventListener('visibilitychange', onVisible);
     offUploadProgress(); offUploadDone();
-    offEphemeral(); offCreate(); offUpdate(); offDelete(); offTyping(); offConnection(); offWsClose(); offWsOpen(); offProfile(); offDms?.();
+    offEphemeral(); offShared(); offCreate(); offUpdate(); offDelete(); offTyping(); offConnection(); offWsClose(); offWsOpen(); offProfile(); offDms?.();
     scrollEl.removeEventListener('scroll', onScroll);
     pinObserver?.disconnect();
     resizeObserver?.disconnect();

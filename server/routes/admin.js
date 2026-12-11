@@ -23,6 +23,7 @@ const { isOnline } = require('../lib/presence');
 const { clipBio } = require('../lib/bio');
 const { singleLine, displayName: cleanDisplayName } = require('../lib/textSanitize');
 const { uploadSticker, createSticker, deleteSticker } = require('../lib/stickers');
+const { uploadEmoji, createEmoji, deleteEmoji } = require('../lib/emoji');
 const { uploadSound, createSound, deleteSound } = require('../lib/sounds');
 const prune = require('../lib/prune');
 const { logAudit } = require('../lib/auditLog');
@@ -603,51 +604,53 @@ router.get('/servers', requireSitePerm(SITE_PERMISSIONS.MANAGE_ANY_SERVER), (req
   res.json({ servers: rows.map((s) => ({ id: s.id, name: s.name, iconPath: s.icon_path })) });
 });
 
-router.get('/servers/:id/stickers', requireSitePerm(SITE_PERMISSIONS.MANAGE_ANY_SERVER), (req, res) => {
+// ':id' is a server id, or 'shared' for the instance-wide set, which only a site administrator edits.
+function assetTarget(req, res, next) {
+  if (req.params.id === 'shared') {
+    if (!hasSite(req.sitePermissions || 0, SITE_PERMISSIONS.SITE_ADMINISTRATOR)) return res.status(403).json({ error: 'missing site permission' });
+    req.assetServerId = null;
+    return next();
+  }
   const server = db.prepare('SELECT id FROM servers WHERE id = ?').get(req.params.id);
   if (!server) return res.status(404).json({ error: 'server not found' });
-  const stickers = db.prepare('SELECT * FROM stickers WHERE server_id = ? ORDER BY name COLLATE NOCASE ASC').all(server.id);
-  res.json({ stickers });
-});
+  req.assetServerId = server.id;
+  next();
+}
 
-router.post('/servers/:id/stickers', requireSitePerm(SITE_PERMISSIONS.MANAGE_ANY_SERVER), uploadSticker.single('image'), (req, res) => {
-  const server = db.prepare('SELECT id FROM servers WHERE id = ?').get(req.params.id);
-  if (!server) return res.status(404).json({ error: 'server not found' });
-  const result = createSticker({ serverId: server.id, name: req.body?.name, description: req.body?.description, file: req.file, userId: req.user.id });
-  if (result.error) return res.status(result.status || 400).json({ error: result.error });
-  hub.broadcastToServer(server.id, { type: 'sticker_add', sticker: result.sticker });
-  res.status(201).json({ sticker: result.sticker });
-});
+function announceAsset(serverId, payload) {
+  if (serverId === null) hub.broadcastAll({ type: 'shared_assets_changed' });
+  else hub.broadcastToServer(serverId, payload);
+}
 
-router.delete('/servers/:id/stickers/:stickerId', requireSitePerm(SITE_PERMISSIONS.MANAGE_ANY_SERVER), (req, res) => {
-  const sticker = deleteSticker(Number(req.params.id), Number(req.params.stickerId));
-  if (!sticker) return res.status(404).json({ error: 'not found' });
-  hub.broadcastToServer(Number(req.params.id), { type: 'sticker_remove', serverId: Number(req.params.id), stickerId: sticker.id });
-  res.json({ ok: true });
-});
+const ADMIN_ASSETS = [
+  { route: 'emoji', table: 'custom_emoji', key: 'emoji', list: 'emoji', idKey: 'emojiId', upload: uploadEmoji.single('image'), remove: deleteEmoji,
+    create: (req) => createEmoji({ serverId: req.assetServerId, name: req.body?.name, file: req.file, userId: req.user.id }) },
+  { route: 'stickers', table: 'stickers', key: 'sticker', list: 'stickers', idKey: 'stickerId', upload: uploadSticker.single('image'), remove: deleteSticker,
+    create: (req) => createSticker({ serverId: req.assetServerId, name: req.body?.name, description: req.body?.description, file: req.file, userId: req.user.id }) },
+  { route: 'sounds', table: 'sounds', key: 'sound', list: 'sounds', idKey: 'soundId', upload: uploadSound.single('audio'), remove: deleteSound,
+    create: (req) => createSound({ serverId: req.assetServerId, name: req.body?.name, emoji: req.body?.emoji, file: req.file, userId: req.user.id }) },
+];
+for (const kind of ADMIN_ASSETS) {
+  const guard = [requireSitePerm(SITE_PERMISSIONS.MANAGE_ANY_SERVER), assetTarget];
 
-router.get('/servers/:id/sounds', requireSitePerm(SITE_PERMISSIONS.MANAGE_ANY_SERVER), (req, res) => {
-  const server = db.prepare('SELECT id FROM servers WHERE id = ?').get(req.params.id);
-  if (!server) return res.status(404).json({ error: 'server not found' });
-  const sounds = db.prepare('SELECT * FROM sounds WHERE server_id = ? ORDER BY name COLLATE NOCASE ASC').all(server.id);
-  res.json({ sounds });
-});
+  router.get(`/servers/:id/${kind.route}`, guard, (req, res) => {
+    res.json({ [kind.list]: db.prepare(`SELECT * FROM ${kind.table} WHERE server_id IS ? ORDER BY name COLLATE NOCASE ASC`).all(req.assetServerId) });
+  });
 
-router.post('/servers/:id/sounds', requireSitePerm(SITE_PERMISSIONS.MANAGE_ANY_SERVER), uploadSound.single('audio'), (req, res) => {
-  const server = db.prepare('SELECT id FROM servers WHERE id = ?').get(req.params.id);
-  if (!server) return res.status(404).json({ error: 'server not found' });
-  const result = createSound({ serverId: server.id, name: req.body?.name, emoji: req.body?.emoji, file: req.file, userId: req.user.id });
-  if (result.error) return res.status(result.status || 400).json({ error: result.error });
-  hub.broadcastToServer(server.id, { type: 'sound_add', sound: result.sound });
-  res.status(201).json({ sound: result.sound });
-});
+  router.post(`/servers/:id/${kind.route}`, guard, kind.upload, (req, res) => {
+    const result = kind.create(req);
+    if (result.error) return res.status(result.status || 400).json({ error: result.error });
+    announceAsset(req.assetServerId, { type: `${kind.key}_add`, [kind.key]: result[kind.key] });
+    res.status(201).json({ [kind.key]: result[kind.key] });
+  });
 
-router.delete('/servers/:id/sounds/:soundId', requireSitePerm(SITE_PERMISSIONS.MANAGE_ANY_SERVER), (req, res) => {
-  const sound = deleteSound(Number(req.params.id), Number(req.params.soundId));
-  if (!sound) return res.status(404).json({ error: 'not found' });
-  hub.broadcastToServer(Number(req.params.id), { type: 'sound_remove', serverId: Number(req.params.id), soundId: sound.id });
-  res.json({ ok: true });
-});
+  router.delete(`/servers/:id/${kind.route}/:assetId`, guard, (req, res) => {
+    const removed = kind.remove(req.assetServerId, Number(req.params.assetId));
+    if (!removed) return res.status(404).json({ error: 'not found' });
+    announceAsset(req.assetServerId, { type: `${kind.key}_remove`, serverId: req.assetServerId, [kind.idKey]: removed.id });
+    res.json({ ok: true });
+  });
+}
 
 // ---------------- data pruning (master admin — instance-wide, PRUNE_DATA) ----------------
 

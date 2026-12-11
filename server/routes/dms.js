@@ -25,7 +25,8 @@ const prune = require('../lib/prune');
 const { enqueueEvent } = require('../lib/federationOutbox');
 const { ownDomain } = require('../lib/federationOutboxWorker');
 const { readContent } = require('../lib/messageLimits');
-const { stickersForUser, userCanUseSticker, emojiForDm } = require('../lib/stickers');
+const { emojiForDm } = require('../lib/stickers');
+const { assetsForUser, userCanUse } = require('../lib/assets');
 const { afterResponse } = require('../lib/deferred');
 
 const router = express.Router();
@@ -89,6 +90,16 @@ function relayDmMessageCreate(dm, author, message, files) {
         attachments.push({ fileName: `${message.sticker.name}.${ext}`, mimeType: `image/${ext === 'jpg' ? 'jpeg' : ext}`, dataBase64: data.toString('base64') });
       }
     } catch { /* sticker file gone: the text part still goes through */ }
+  }
+  if (message.sound) {
+    try {
+      const file = path.join(DATA_DIR, 'sounds', path.basename(message.sound.audioPath));
+      const ext = path.extname(file).slice(1).toLowerCase();
+      const data = fs.readFileSync(file);
+      if (data.length <= budget) {
+        attachments.push({ fileName: `${message.sound.name}.${ext}`, mimeType: `audio/${ext === 'mp3' ? 'mpeg' : ext}`, dataBase64: data.toString('base64') });
+      }
+    } catch { /* sound file gone: the text part still goes through */ }
   }
   const content = omitted ? `${message.content}
 [${omitted} attachment(s) too large to send across instances]`.trim() : message.content;
@@ -336,7 +347,11 @@ router.delete('/:dmId', loadDm, requireGroupCreator, (req, res) => {
 });
 
 router.get('/stickers', (req, res) => {
-  res.json({ stickers: stickersForUser(req.user.id) });
+  res.json({ stickers: assetsForUser('stickers', req.user.id) });
+});
+
+router.get('/sounds', (req, res) => {
+  res.json({ sounds: assetsForUser('sounds', req.user.id).map((s) => ({ ...s, audioPath: s.audio_path })) });
 });
 
 router.get('/:dmId/emoji', loadDm, (req, res) => {
@@ -378,10 +393,15 @@ router.post('/:dmId/messages', loadDm, upload.array('files', 5), (req, res) => {
   const { content } = read;
   let stickerId = null;
   if (req.body?.stickerId) {
-    if (!userCanUseSticker(req.user.id, req.body.stickerId)) return res.status(400).json({ error: 'sticker not available' });
+    if (!userCanUse('stickers', req.user.id, req.body.stickerId)) return res.status(400).json({ error: 'sticker not available' });
     stickerId = Number(req.body.stickerId);
   }
-  if (!content.trim() && (!req.files || req.files.length === 0) && !stickerId) {
+  let soundId = null;
+  if (req.body?.soundId) {
+    if (!userCanUse('sounds', req.user.id, req.body.soundId)) return res.status(400).json({ error: 'sound not available' });
+    soundId = Number(req.body.soundId);
+  }
+  if (!content.trim() && (!req.files || req.files.length === 0) && !stickerId && !soundId) {
     return res.status(400).json({ error: 'message must have content, an attachment, or a sticker' });
   }
   let voiceMs = null;
@@ -395,8 +415,8 @@ router.post('/:dmId/messages', loadDm, upload.array('files', 5), (req, res) => {
       .get(Number(req.body.replyToMessageId), 'dm', req.dm.id);
     if (parent) replyToId = parent.id;
   }
-  const info = db.prepare('INSERT INTO messages (scope_type, scope_id, author_id, content, reply_to_message_id, sticker_id) VALUES (?, ?, ?, ?, ?, ?)')
-    .run('dm', req.dm.id, req.user.id, seal(content), replyToId, stickerId);
+  const info = db.prepare('INSERT INTO messages (scope_type, scope_id, author_id, content, reply_to_message_id, sticker_id, sound_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run('dm', req.dm.id, req.user.id, seal(content), replyToId, stickerId, soundId);
 
   for (const f of req.files || []) {
     const rel = `/uploads/attachments/dm-${req.dm.id}/${f.filename}`;

@@ -438,6 +438,9 @@
     "confirmRevokeMessage": "Megszakítod a föderációt ezzel: {domain}? Értesítjük őket, és mindkét oldal megszünteti a párosítást."
   },
   "admin": {
+    "allServersOption": "Minden szerver (közös)",
+    "sharedAssetsHint": "Az itt lévő elemek minden szerveren és a privát üzenetekben is használhatók. Ha egy szervernek van azonos nevű saját eleme, ott az érvényes.",
+    "couldNotLoadEmoji": "Nem sikerült betölteni a hangulatjeleket.",
     "serversTab": "Szerverek",
     "serversIntro": "A példány összes szervere. Töröld véglegesen, vagy ütemezz időzített törlést, amely a lefutásáig visszavonható.",
     "serversNone": "Nincs szerver.",
@@ -1179,12 +1182,14 @@
     "uploadError": "Nem sikerült feltölteni a matricát."
   },
   "stickerPicker": {
+    "shared": "Közös",
     "thisServer": "Ez a szerver",
     "noMatching": "Nincs egyező matrica",
     "noneUploaded": "Még nincs feltöltött matrica",
     "searchPlaceholder": "Matricák keresése"
   },
   "soundboardPicker": {
+    "shared": "Közös",
     "thisServer": "Ez a szerver",
     "noMatching": "Nincs egyező hang",
     "noneUploaded": "Még nincs feltöltött hang",
@@ -3080,6 +3085,10 @@
         "name": "Ellenőrzőlisták létrehozása",
         "desc": "Ellenőrzőlisták küldése nyilvános csatornákban. Privát csatornákban és üzenetekben nem szükséges."
       },
+      "ownNameStyle": {
+        "name": "Saját névstílus",
+        "desc": "A saját névszín és effekt látszik ezen a szerveren, a szerepkörszínek helyett. Az Adminisztrátor jog nem adja meg."
+      },
       "mentionEveryone": {
         "name": "@everyone, @here és szerepkörök említése",
         "desc": "Minden tag, minden online tag vagy egy teljes szerepkör értesítése. Nélküle ezek az említések sima szövegek."
@@ -3090,6 +3099,10 @@
       }
     },
     "site": {
+      "ownNameStyle": {
+        "name": "Saját névstílus",
+        "desc": "A saját névszín és effekt minden szerveren megmarad, a szerepkörszínek helyett."
+      },
       "editAnyMessage": {
         "name": "Bármely üzenet szerkesztése",
         "desc": "A példány bármely csatorna- vagy fórumüzenetének szerkesztése. Privát üzenetekét soha."

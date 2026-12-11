@@ -1,14 +1,20 @@
 'use strict';
 
 // Speeds up repeat launches (notably the Android app on mobile networks): static files are answered
-// from the cache at once and refreshed in the background, so code and assets stop depending on the
-// network. API calls, the websocket, federation and private attachments are never touched.
+// from the cache. They are not re-checked one by one: hundreds of background requests would fill the
+// few connections to the server and hold back every API call. Instead one question per page load asks
+// whether the server's files changed. API calls, the websocket, federation and private attachments are
+// never touched.
 const CACHE = 'mc-static-v35';
 const MAX_ENTRIES = 700;
 const CACHEABLE = [
   /^\/m\/(?!.*\/api\/)/, /^\/css\//, /^\/js\//, /^\/vendor\//, /^\/lang\//, /^\/assets\//,
   /^\/uploads\/(avatars|servericons|channelicons|roleicons|foldericons|emoji|stickers|sounds)\//,
 ];
+const BUILD_KEY = '/__build';
+const NEXT = 'mc-next-';
+// Editable in the admin panel without a new build.
+const RECHECKED = /^\/lang\//;
 const PRECACHE = ['/m/', '/css/base.css', '/css/auth.css', '/css/chat.css', '/css/modals.css', '/css/sites.css', '/m/css/m.css', '/m/main.js', '/m/boot.js'];
 
 function cacheable(url) {
@@ -17,7 +23,8 @@ function cacheable(url) {
 
 async function trim(cache) {
   const keys = await cache.keys();
-  for (let i = 0; i < keys.length - MAX_ENTRIES; i++) await cache.delete(keys[i]);
+  const uploads = keys.filter((k) => new URL(k.url).pathname.startsWith('/uploads/'));
+  for (let i = 0; i < Math.min(keys.length - MAX_ENTRIES, uploads.length); i++) await cache.delete(uploads[i]);
 }
 
 async function refresh(request, cache) {
@@ -29,6 +36,48 @@ async function refresh(request, cache) {
   return res;
 }
 
+// Fetches the new files two at a time, so the page keeps most connections, into a cache of their own, and
+// swaps them in only when all arrived: a start never mixes old and new code. Closing the app halfway
+// loses nothing, the next start goes on with the missing files.
+async function update() {
+  const res = await fetch(new Request('/api/build'), { cache: 'no-store' });
+  if (!res.ok) return;
+  const { build } = await res.json();
+  const cache = await caches.open(CACHE);
+  const stored = await cache.match(BUILD_KEY);
+  if (stored && await stored.text() === build) return;
+  const staging = NEXT + build;
+  for (const name of await caches.keys()) if (name.startsWith(NEXT) && name !== staging) await caches.delete(name);
+  const next = await caches.open(staging);
+  const urls = (await cache.keys()).map((k) => k.url).filter((u) => {
+    const { pathname } = new URL(u);
+    return pathname !== BUILD_KEY && !pathname.startsWith('/uploads/') && !RECHECKED.test(pathname);
+  });
+  const queue = [...urls];
+  const fetchNext = async () => {
+    for (let url = queue.shift(); url; url = queue.shift()) {
+      if (await next.match(url)) continue;
+      const file = await fetch(new Request(url), { cache: 'no-cache' });
+      if (!file.ok && file.status !== 404) throw new Error(`${file.status} ${url}`);
+      await next.put(url, file);
+    }
+  };
+  await Promise.all([fetchNext(), fetchNext()]);
+  for (const url of urls) {
+    const file = await next.match(url);
+    if (file.ok) await cache.put(url, file);
+    else await cache.delete(url);
+  }
+  await cache.put(BUILD_KEY, new Response(build));
+  await caches.delete(staging);
+}
+
+let updating = null;
+function checkForUpdate() {
+  updating ||= update().catch(() => {}).finally(() => { updating = null; });
+  return updating;
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE).then((cache) => Promise.all(PRECACHE.map((u) => refresh(new Request(u), cache).catch(() => {})))).then(() => self.skipWaiting()),
@@ -37,7 +86,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((names) => Promise.all(names.filter((n) => n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim()),
+    caches.keys().then((names) => Promise.all(names.filter((n) => n !== CACHE && !n.startsWith(NEXT)).map((n) => caches.delete(n)))).then(() => self.clients.claim()),
   );
 });
 
@@ -46,16 +95,16 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || request.headers.has('range')) return;
   const url = new URL(request.url);
   if (!cacheable(url)) return;
-  event.respondWith((async () => {
+  const answer = (async () => {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(request, { ignoreSearch: false });
-    const network = refresh(request, cache);
-    if (hit) {
-      event.waitUntil(network.catch(() => {}));
-      return hit;
-    }
-    return network;
-  })());
+    if (!hit) return refresh(request, cache);
+    if (RECHECKED.test(url.pathname)) event.waitUntil(refresh(request, cache).catch(() => {}));
+    return hit;
+  })();
+  event.respondWith(answer);
+  // After the answer, so a page load never sees half old, half new files.
+  if (request.mode === 'navigate') event.waitUntil(answer.then(checkForUpdate, () => {}));
 });
 
 // The page lists what it already loaded (before this worker took control) so the next launch has it all.

@@ -18,6 +18,8 @@ const { searchMessages, parseFieldsParam } = require('../lib/search');
 const { singleLine } = require('../lib/textSanitize');
 const { logAudit } = require('../lib/auditLog');
 const { uploadSticker, createSticker, deleteSticker } = require('../lib/stickers');
+const { uploadEmoji, createEmoji, deleteEmoji } = require('../lib/emoji');
+const { assetsForServer } = require('../lib/assets');
 const { uploadSound, createSound, deleteSound } = require('../lib/sounds');
 const { uploadWebhookIcon, createWebhook, deleteWebhook, regenerateToken } = require('../lib/webhooks');
 const voice = require('../socket/voice');
@@ -308,7 +310,11 @@ router.get('/:id', requireMember, (req, res) => {
     }));
   const categories = db.prepare('SELECT * FROM channel_categories WHERE server_id = ? ORDER BY position ASC, id ASC').all(req.server.id);
   const roles = db.prepare('SELECT * FROM roles WHERE server_id = ? ORDER BY position DESC').all(req.server.id);
-  const staff = new Set(db.prepare('SELECT user_id FROM user_site_roles').all().map((r) => r.user_id));
+  const staff = new Set(db.prepare(
+    'SELECT ur.user_id FROM user_site_roles ur JOIN site_roles r ON r.id = ur.role_id WHERE r.permissions & ?'
+  ).all(SITE_PERMISSIONS.OWN_NAME_STYLE).map((r) => r.user_id));
+  const styleRoles = new Set(roles.filter((r) => r.permissions & PERMISSIONS.OWN_NAME_STYLE).map((r) => r.id));
+  const everyoneMayStyle = roles.some((r) => r.is_default && styleRoles.has(r.id));
   const members = db.prepare(
     `SELECT sm.user_id, sm.nickname, sm.name_color AS member_color, sm.timeout_until, sm.restrictions, u.* FROM server_members sm JOIN users u ON u.id = sm.user_id WHERE sm.server_id = ?`
   ).all(req.server.id).map((m) => {
@@ -316,15 +322,16 @@ router.get('/:id', requireMember, (req, res) => {
     // A restricted member's personal look is blanked for everyone in this server only.
     if (m.restrictions & restrictions.FLAGS.name_color) user.nameColor = null;
     if (m.restrictions & restrictions.FLAGS.name_effect) { user.nameEffect = ''; user.nameFx = null; }
+    const roleIds = db.prepare('SELECT role_id FROM member_roles WHERE server_id = ? AND user_id = ?').all(req.server.id, m.user_id).map((r) => r.role_id);
     return {
       nickname: m.nickname,
       nameColor: m.member_color || null,
-      // Instance staff keep their own name look over any server's role or member colour.
-      ownLook: staff.has(m.user_id),
+      // May this member's own name look show here: owner, a server role or a staff role says so.
+      ownLook: everyoneMayStyle || m.user_id === req.server.owner_id || staff.has(m.user_id) || roleIds.some((id) => styleRoles.has(id)),
       timeoutUntil: m.timeout_until && new Date(m.timeout_until) > new Date() ? m.timeout_until : null,
       restrictions: restrictions.toNames(m.restrictions),
       transferable: req.server.owner_id === req.user.id && m.user_id !== req.user.id && canReceiveOwnership(m),
-      roleIds: db.prepare('SELECT role_id FROM member_roles WHERE server_id = ? AND user_id = ?').all(req.server.id, m.user_id).map((r) => r.role_id),
+      roleIds,
       user,
     };
   });
@@ -336,9 +343,9 @@ router.get('/:id', requireMember, (req, res) => {
 
   const welcomeChannels = db.prepare('SELECT * FROM welcome_channels WHERE server_id = ? ORDER BY position ASC, id ASC').all(req.server.id)
     .filter((wc) => channels.some((ch) => ch.id === wc.channel_id));
-  const customEmoji = db.prepare('SELECT * FROM custom_emoji WHERE server_id = ? ORDER BY name COLLATE NOCASE ASC').all(req.server.id);
-  const stickers = db.prepare('SELECT * FROM stickers WHERE server_id = ? ORDER BY name COLLATE NOCASE ASC').all(req.server.id);
-  const sounds = db.prepare('SELECT * FROM sounds WHERE server_id = ? ORDER BY name COLLATE NOCASE ASC').all(req.server.id);
+  const customEmoji = assetsForServer('custom_emoji', req.server.id);
+  const stickers = assetsForServer('stickers', req.server.id);
+  const sounds = assetsForServer('sounds', req.server.id).map((s) => ({ ...s, audioPath: s.audio_path }));
 
   // Present only while this member still has to accept the rules (membership screening).
   const onboarding = isPendingMember(req.server.id, req.user.id) ? onboardingLib.publicConfig(req.server.id) : null;
@@ -534,48 +541,18 @@ router.post('/:id/icon', requireMember, requirePerm(PERMISSIONS.MANAGE_SERVER), 
 // Usable in message content as :name: (see textSanitize-free rendering in the client's markdown
 // pipeline) and as reaction values, both scoped to this server only.
 const EMOJI_NAME_RE = /^[a-zA-Z0-9_]{2,32}$/;
-// Unlike makeIconUpload (which always names the file .png — fine for a static server/channel
-// icon), an emoji keeps its real extension: GIF and animated WebP need it to actually animate,
-// and served Content-Type is decided by extension, not the bytes underneath. A still or animated
-// PNG both stay .png — APNG frames within a plain image/png file animate on their own, no special
-// handling needed server-side.
-const EMOJI_EXT = { 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp', 'image/jpeg': '.jpg' };
-const uploadEmoji = multer({
-  storage: multer.diskStorage({
-    destination: path.join(DATA_DIR, 'emoji'),
-    filename: (req, file, cb) => cb(null, `${req.server.id}-${crypto.randomBytes(6).toString('hex')}${EMOJI_EXT[file.mimetype] || '.png'}`),
-  }),
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => cb(null, ICON_ALLOWED.has(file.mimetype)),
-});
 
 router.post('/:id/emoji', requireMember, requirePerm(PERMISSIONS.MANAGE_SERVER), uploadEmoji.single('image'), (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'image file required' });
-  const name = String(req.body?.name || '');
-  if (!EMOJI_NAME_RE.test(name)) {
-    fs.unlink(req.file.path, () => {});
-    return res.status(400).json({ error: 'name must be 2-32 chars: letters, numbers, underscore' });
-  }
-  const existing = db.prepare('SELECT id FROM custom_emoji WHERE server_id = ? AND name = ? COLLATE NOCASE').get(req.server.id, name);
-  if (existing) {
-    fs.unlink(req.file.path, () => {});
-    return res.status(409).json({ error: 'an emoji with that name already exists on this server' });
-  }
-  const rel = `/uploads/emoji/${req.file.filename}`;
-  const info = db.prepare('INSERT INTO custom_emoji (server_id, name, image_path, created_by) VALUES (?, ?, ?, ?)')
-    .run(req.server.id, name, rel, req.user.id);
-  const emoji = db.prepare('SELECT * FROM custom_emoji WHERE id = ?').get(info.lastInsertRowid);
-  logAudit(req.server.id, req.user.id, 'emoji_add', 'emoji', emoji.id, { name });
-  broadcastToServer(req.server.id, { type: 'emoji_add', emoji });
-  res.status(201).json({ emoji });
+  const result = createEmoji({ serverId: req.server.id, name: req.body?.name, file: req.file, userId: req.user.id });
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  logAudit(req.server.id, req.user.id, 'emoji_add', 'emoji', result.emoji.id, { name: result.emoji.name });
+  broadcastToServer(req.server.id, { type: 'emoji_add', emoji: result.emoji });
+  res.status(201).json({ emoji: result.emoji });
 });
 
 router.delete('/:id/emoji/:emojiId', requireMember, requirePerm(PERMISSIONS.MANAGE_SERVER), (req, res) => {
-  const emoji = db.prepare('SELECT * FROM custom_emoji WHERE id = ? AND server_id = ?').get(Number(req.params.emojiId), req.server.id);
+  const emoji = deleteEmoji(req.server.id, Number(req.params.emojiId));
   if (!emoji) return res.status(404).json({ error: 'not found' });
-  db.prepare('DELETE FROM custom_emoji WHERE id = ?').run(emoji.id);
-  const filePath = path.join(DATA_DIR, 'emoji', path.basename(emoji.image_path));
-  fs.unlink(filePath, () => {});
   logAudit(req.server.id, req.user.id, 'emoji_remove', 'emoji', emoji.id, { name: emoji.name });
   broadcastToServer(req.server.id, { type: 'emoji_remove', serverId: req.server.id, emojiId: emoji.id });
   res.json({ ok: true });

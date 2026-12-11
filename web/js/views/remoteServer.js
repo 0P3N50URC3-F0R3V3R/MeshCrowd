@@ -255,7 +255,7 @@ export function mountRemoteServer({ sidebarEl, mainEl }, view) {
           <div class="status-dot ${escapeHtml(m.status)}" style="width:10px;height:10px"></div>
         </div>
         <div class="m-meta">
-          <div class="m-name">${m.isOwner ? '👑 ' : ''}${escapeHtml(m.displayName)}</div>
+          <div class="m-name">${escapeHtml(m.displayName)}</div>
           <div class="m-status">@${escapeHtml(m.username)}${m.domain !== info.domain ? `<span class="remote-author-domain">@${escapeHtml(m.domain)}</span>` : ''}</div>
         </div>
       </div>`;

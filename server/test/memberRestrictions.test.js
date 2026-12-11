@@ -12,7 +12,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dismesh-test-'));
 process.env.DISMESH_DATA_DIR = tmpDir;
 
 const { db } = require('../db');
-const { PERMISSIONS } = require('../lib/permissions');
+const { SITE_PERMISSIONS, PERMISSIONS } = require('../lib/permissions');
 
 const mkUser = (n) => Number(db.prepare('INSERT INTO users (username, email, password_hash, display_name, name_color, name_effect) VALUES (?, ?, ?, ?, ?, ?)')
   .run(n, `${n}@t.local`, 'h', n, '#ff0000', 'glow').lastInsertRowid);
@@ -61,12 +61,24 @@ test('a member\'s own name colour is not reported as the server override', async
   const find = async () => (await call('GET', `/api/servers/${sid}`, owner)).json.members.find((x) => x.user.id === member);
   const plain = await find();
   assert.deepEqual([plain.nameColor, plain.user.nameColor, plain.ownLook], [null, '#ff0000', false]);
-  const staffRole = Number(db.prepare("INSERT INTO site_roles (name, position) VALUES ('crew', 1)").run().lastInsertRowid);
+  const staffRole = Number(db.prepare("INSERT INTO site_roles (name, permissions, position) VALUES ('crew', ?, 1)").run(SITE_PERMISSIONS.OWN_NAME_STYLE).lastInsertRowid);
   db.prepare('INSERT INTO user_site_roles (user_id, role_id) VALUES (?, ?)').run(member, staffRole);
   assert.equal((await find()).ownLook, true);
   db.prepare('UPDATE server_members SET name_color = ? WHERE server_id = ? AND user_id = ?').run('#00ff00', sid, member);
   const overridden = await find();
   assert.deepEqual([overridden.nameColor, overridden.user.nameColor], ['#00ff00', '#ff0000']);
+});
+
+test('a server role decides who may show their own name look; Administrator alone does not', async () => {
+  const { owner, mod, member, sid } = setup();
+  const looks = async () => Object.fromEntries((await call('GET', `/api/servers/${sid}`, owner)).json.members.map((m) => [m.user.id, m.ownLook]));
+  assert.deepEqual(await looks(), { [owner]: true, [mod]: false, [member]: false });
+  db.prepare("UPDATE roles SET permissions = ? WHERE server_id = ? AND name = 'Mod'").run(PERMISSIONS.ADMINISTRATOR, sid);
+  assert.equal((await looks())[mod], false);
+  db.prepare("UPDATE roles SET permissions = permissions | ? WHERE server_id = ? AND name = 'Mod'").run(PERMISSIONS.OWN_NAME_STYLE, sid);
+  assert.deepEqual([(await looks())[mod], (await looks())[member]], [true, false]);
+  db.prepare('UPDATE roles SET permissions = permissions | ? WHERE server_id = ? AND is_default = 1').run(PERMISSIONS.OWN_NAME_STYLE, sid);
+  assert.equal((await looks())[member], true);
 });
 
 test('a moderator restricts a member: personal name look is blanked in this server and stickers are refused', async () => {

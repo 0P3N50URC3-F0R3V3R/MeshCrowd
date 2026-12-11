@@ -22,6 +22,7 @@ const PERMISSIONS = {
   CREATE_CHECKLISTS:  1 << 17,  // post checklists in non-private channels
   MENTION_EVERYONE:   1 << 18,  // @everyone, @here and role mentions that notify people
   EDIT_MESSAGES:      1 << 19,  // edit other members' messages in this server's channels
+  OWN_NAME_STYLE:     1 << 20,  // show your own name colour and effect here; deliberately NOT implied by ADMINISTRATOR
 };
 
 const DEFAULT_EVERYONE_PERMISSIONS =
@@ -51,6 +52,7 @@ const SITE_PERMISSIONS = {
   MANAGE_AI:            1 << 8,  // configure AI providers, manage AI bots on any server
   MANAGE_CONSOLE:       1 << 9,  // use the admin SSH console; deliberately NOT implied by SITE_ADMINISTRATOR (see hasSiteStrict)
   EDIT_ANY_MESSAGE:     1 << 10, // edit any channel/forum message on the instance (never DMs)
+  OWN_NAME_STYLE:       1 << 11, // keep your own name colour and effect on every server; checked as an explicit bit
 };
 
 const OWNER_SITE_PERMISSIONS = Object.values(SITE_PERMISSIONS).reduce((a, b) => a | b, 0);

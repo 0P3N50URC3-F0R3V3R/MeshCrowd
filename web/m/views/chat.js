@@ -598,7 +598,7 @@ export function mountChat(el, params) {
       onSchedule: ({ text, replyToMessageId, onScheduled }) => openScheduleModal({ scope: { scopeType, scopeId }, content: text, replyToMessageId, onScheduled }),
       onPoll: () => openPollSheet(ctxForSheets()),
       onChecklist: kind === 'dm' || canChecklist ? () => openChecklistSheet(ctxForSheets()) : undefined,
-      onSound: kind === 'dm' || !params.serverId ? undefined : async () => {
+      onSound: kind !== 'dm' && !params.serverId ? undefined : async () => {
         const sound = await openSoundSheet(ctxForSheets());
         if (!sound) return;
         if (state.voice.channelId && state.voice.serverId === params.serverId) { ws.send({ type: 'voice_soundboard_play', channelId: state.voice.channelId, soundId: sound.id }); return; }
@@ -640,8 +640,8 @@ export function mountChat(el, params) {
   // Sticker/sound buttons are pointless on a server with none; hide them once the server detail is known.
   async function syncToolButtons(host) {
     const show = (sel, on) => { const b = host.querySelector(sel); if (b) b.style.display = on ? '' : 'none'; };
-    show('#c-sound', !!detail?.sounds?.length);
-    if (kind !== 'dm') { show('#c-sticker', !!detail?.stickers?.length); return; }
+    if (kind !== 'dm') { show('#c-sound', !!detail?.sounds?.length); show('#c-sticker', !!detail?.stickers?.length); return; }
+    try { show('#c-sound', !!(await api.listAvailableSounds()).sounds?.length); } catch { /* keep visible */ }
     try { show('#c-sticker', !!(await api.listAvailableStickers()).stickers?.length); } catch { /* keep visible */ }
   }
 

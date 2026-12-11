@@ -251,6 +251,14 @@ export const api = {
   adminServersOverview: () => get('/api/admin/servers-overview'),
   adminDeleteServer: (id) => del(`/api/admin/servers/${id}`),
   adminScheduleServerDeletion: (id, deleteAt) => patch(`/api/admin/servers/${id}/deletion`, { deleteAt }),
+  adminListEmoji: (serverId) => get(`/api/admin/servers/${serverId}/emoji`),
+  adminUploadEmoji: (serverId, name, file) => {
+    const fd = new FormData();
+    fd.append('name', name);
+    fd.append('image', file);
+    return postForm(`/api/admin/servers/${serverId}/emoji`, fd);
+  },
+  adminDeleteEmoji: (serverId, emojiId) => del(`/api/admin/servers/${serverId}/emoji/${emojiId}`),
   adminListStickers: (serverId) => get(`/api/admin/servers/${serverId}/stickers`),
   adminUploadSticker: (serverId, name, description, file) => {
     const fd = new FormData();
@@ -434,8 +442,9 @@ export const api = {
   listDmMessages: (dmId, { before, after, limit, around } = {}) => get(`/api/dms/${dmId}/messages`, { before, after, limit, around }),
   listAvailableStickers: () => get('/api/dms/stickers'),
   listDmEmoji: (dmId) => get(`/api/dms/${dmId}/emoji`),
-  sendDmMessage: (dmId, { content, files, onProgress, replyToMessageId, stickerId, voiceDurationMs, signal }) =>
-    uploadMessage(`/api/dms/${dmId}/messages`, content, files, onProgress, replyToMessageId, stickerId, voiceDurationMs, signal),
+  listAvailableSounds: () => get('/api/dms/sounds'),
+  sendDmMessage: (dmId, { content, files, onProgress, replyToMessageId, stickerId, voiceDurationMs, signal, soundId }) =>
+    uploadMessage(`/api/dms/${dmId}/messages`, content, files, onProgress, replyToMessageId, stickerId, voiceDurationMs, signal, soundId),
   linkPreview: (url) => post('/api/link-preview', { url }),
   searchDmMessages: (dmId, q, { limit, fields } = {}) => get(`/api/dms/${dmId}/search`, { q, limit, fields }),
 

@@ -199,6 +199,7 @@ export async function mountShell(root) {
   bus.on('ws:welcome_channel_add', ({ welcomeChannel }) => refreshServerDetailSilently(welcomeChannel.server_id));
   bus.on('ws:welcome_channel_update', ({ welcomeChannel }) => refreshServerDetailSilently(welcomeChannel.server_id));
   bus.on('ws:welcome_channel_remove', ({ serverId }) => refreshServerDetailSilently(serverId));
+  bus.on('ws:shared_assets_changed', () => { for (const id of state.serverDetail.keys()) refreshServerDetailSilently(id); });
   bus.on('ws:emoji_add', ({ emoji }) => refreshServerDetailSilently(emoji.server_id));
   bus.on('ws:emoji_remove', ({ serverId }) => refreshServerDetailSilently(serverId));
   bus.on('ws:sticker_add', ({ sticker }) => refreshServerDetailSilently(sticker.server_id));
@@ -456,7 +457,7 @@ export async function mountShell(root) {
   const VOLATILE_DETAIL_KEY = /last_message|unread|message_count|^status$|^customStatus|^lastSeen|^timeoutUntil$/;
   const mainSignature = (detail) => {
     if (!detail) return '';
-    const members = detail.members.map((m) => [m.user.id, m.nickname, m.nameColor, m.user.displayName, m.user.avatarPath, m.roleIds]);
+    const members = detail.members.map((m) => [m.user.id, m.nickname, m.nameColor, m.user.displayName, m.user.avatarPath, m.roleIds, m.ownLook]);
     const { members: _members, onboarding: _onboarding, ...rest } = detail;
     return JSON.stringify([rest, members], (k, v) => (VOLATILE_DETAIL_KEY.test(k) ? undefined : v));
   };

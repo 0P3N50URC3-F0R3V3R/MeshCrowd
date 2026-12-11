@@ -10,13 +10,19 @@ test('a server role colour outranks the own look', () => {
   assert.deepEqual([memberNameFx(roles, member()).color, memberNameFx(roles, member()).effect], ['#00ff00', '']);
 });
 
-test('instance staff keep their own look over role and member colours', () => {
+test('without the permission the own look is not shown at all', () => {
+  const plain = member({ roleIds: [] });
+  assert.equal(memberNameColor(roles, plain), null);
+  assert.deepEqual(memberNameFx(roles, plain), {});
+});
+
+test('a member allowed their own look keeps it over role and member colours', () => {
   const staff = member({ ownLook: true, nameColor: '#ff0000' });
   assert.equal(memberNameColor(roles, staff), '#800080');
   assert.deepEqual([memberNameFx(roles, staff).color, memberNameFx(roles, staff).effect], ['#800080', 'gradient']);
 });
 
-test('staff without a look of their own get the role colour', () => {
+test('allowed but without a look of their own: the role colour', () => {
   const plain = member({ ownLook: true, user: {} });
   assert.equal(memberNameColor(roles, plain), '#00ff00');
   assert.equal(memberNameFx(roles, plain).color, '#00ff00');

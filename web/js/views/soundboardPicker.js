@@ -17,13 +17,20 @@ export function openSoundboardPicker(anchorEl, sounds, onPick) {
     const list = picker.querySelector('.ep-list');
     const q = query.trim().toLowerCase();
     const matches = q ? sounds.filter((s) => s.name.toLowerCase().includes(q)) : sounds;
-    list.innerHTML = matches.length
-      ? `<div class="ep-cat-label">${t('soundboardPicker.thisServer')}</div>
-         <div class="sticker-grid">${matches.map((s) => `
+    const soundBtnHtml = (s) => `
            <button class="sticker-item" type="button" data-sound-id="${s.id}" title="${escapeHtml(s.name)}">
              <span style="font-size:28px;line-height:56px">${escapeHtml(s.emoji) || '🔊'}</span>
              <span>${escapeHtml(s.name)}</span>
-           </button>`).join('')}</div>`
+           </button>`;
+    const groups = new Map();
+    for (const s of matches) {
+      const label = s.server_id === null ? t('soundboardPicker.shared') : s.serverName || t('soundboardPicker.thisServer');
+      if (!groups.has(label)) groups.set(label, []);
+      groups.get(label).push(s);
+    }
+    list.innerHTML = matches.length
+      ? [...groups].map(([label, items]) => `<div class="ep-cat-label">${escapeHtml(label)}</div>
+         <div class="sticker-grid">${items.map(soundBtnHtml).join('')}</div>`).join('')
       : `<div class="ep-cat-label">${sounds.length ? t('soundboardPicker.noMatching') : t('soundboardPicker.noneUploaded')}</div>`;
     list.querySelectorAll('.sticker-item').forEach((btn) => {
       btn.addEventListener('click', () => {

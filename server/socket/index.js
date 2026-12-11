@@ -2,6 +2,7 @@
 
 const { WebSocketServer } = require('ws');
 const { db } = require('../db');
+const { usableOnServer } = require('../lib/assets');
 const { getSession } = require('../lib/session');
 const { parseCookies } = require('../middleware/auth');
 const { load: loadConfig } = require('../lib/config');
@@ -458,7 +459,7 @@ function attach(httpServer) {
         // silently does nothing in a stage channel.
         if (!channel || (channel.type !== 'voice' && channel.type !== 'stage')) return;
         if (!voice.isParticipant(channel.id, user.id)) return;
-        const sound = db.prepare('SELECT * FROM sounds WHERE id = ? AND server_id = ?').get(Number(msg.soundId), channel.server_id);
+        const sound = usableOnServer('sounds', msg.soundId, channel.server_id);
         if (!sound) return;
         hub.notifyUserIds(voice.participants(channel.id), {
           type: 'voice_soundboard_play',

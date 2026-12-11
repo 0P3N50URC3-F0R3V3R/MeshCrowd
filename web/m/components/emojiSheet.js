@@ -106,7 +106,8 @@ export function openStickerSheet(ctx) {
 export function openSoundSheet(ctx) {
   return new Promise((resolve) => {
     let chosen = null;
-    const sounds = ctx.detail?.sounds || [];
+    let sounds = ctx.detail?.sounds || [];
+    const loadDm = ctx.kind === 'dm' ? api.listAvailableSounds().then((r) => { sounds = r.sounds; }).catch(() => {}) : Promise.resolve();
     openSheet({
       title: t('admin.soundboardTab'),
       html: `<input class="m-input" id="sb-search" placeholder="${escapeHtml(t('soundboardPicker.searchPlaceholder'))}" autocomplete="off"><div id="sb-list"></div>`,
@@ -120,6 +121,7 @@ export function openSoundSheet(ctx) {
             : `<div class="m-empty">${t(sounds.length ? 'soundboardPicker.noMatching' : 'soundboardPicker.noneUploaded')}</div>`;
         };
         paint('');
+        loadDm.then(() => paint(body.querySelector('#sb-search').value));
         body.querySelector('#sb-search').addEventListener('input', (ev) => paint(ev.target.value));
         body.addEventListener('click', (ev) => {
           const play = ev.target.closest('[data-play]');

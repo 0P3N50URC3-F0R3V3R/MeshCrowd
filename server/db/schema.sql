@@ -165,7 +165,7 @@ CREATE INDEX IF NOT EXISTS idx_welcome_channels_server ON welcome_channels(serve
 -- self-hosted, own storage (data/emoji/), no third-party emoji CDN involved.
 CREATE TABLE IF NOT EXISTS custom_emoji (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
-  server_id    INTEGER NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
+  server_id    INTEGER REFERENCES servers(id) ON DELETE CASCADE,
   name         TEXT NOT NULL,
   image_path   TEXT NOT NULL,
   created_by   INTEGER REFERENCES users(id) ON DELETE SET NULL,
@@ -177,7 +177,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_custom_emoji_server_name ON custom_emoji(s
 -- message (messages.sticker_id), not typed inline as text, and can't be used as a reaction.
 CREATE TABLE IF NOT EXISTS stickers (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
-  server_id    INTEGER NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
+  server_id    INTEGER REFERENCES servers(id) ON DELETE CASCADE,
   name         TEXT NOT NULL,
   description  TEXT NOT NULL DEFAULT '',
   image_path   TEXT NOT NULL,
@@ -191,7 +191,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_stickers_server_name ON stickers(server_id
 -- anyone's own outgoing mic stream (this app's voice is a peer-to-peer mesh, no central mixer).
 CREATE TABLE IF NOT EXISTS sounds (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
-  server_id    INTEGER NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
+  server_id    INTEGER REFERENCES servers(id) ON DELETE CASCADE,
   name         TEXT NOT NULL,
   emoji        TEXT NOT NULL DEFAULT '',
   audio_path   TEXT NOT NULL,

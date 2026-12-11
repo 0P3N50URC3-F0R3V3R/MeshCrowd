@@ -32,7 +32,7 @@ function createSound({ serverId, name, emoji, file, userId }) {
     fs.unlink(file.path, () => {});
     return { status: 400, error: 'name must be 2-32 chars: letters, numbers, underscore' };
   }
-  const existing = db.prepare('SELECT id FROM sounds WHERE server_id = ? AND name = ? COLLATE NOCASE').get(serverId, name);
+  const existing = db.prepare('SELECT id FROM sounds WHERE server_id IS ? AND name = ? COLLATE NOCASE').get(serverId, name);
   if (existing) {
     fs.unlink(file.path, () => {});
     return { status: 409, error: 'a sound with that name already exists on this server' };
@@ -44,7 +44,7 @@ function createSound({ serverId, name, emoji, file, userId }) {
 }
 
 function deleteSound(serverId, soundId) {
-  const sound = db.prepare('SELECT * FROM sounds WHERE id = ? AND server_id = ?').get(soundId, serverId);
+  const sound = db.prepare('SELECT * FROM sounds WHERE id = ? AND server_id IS ?').get(soundId, serverId);
   if (!sound) return null;
   db.prepare('DELETE FROM sounds WHERE id = ?').run(sound.id);
   fs.unlink(path.join(DATA_DIR, 'sounds', path.basename(sound.audio_path)), () => {});

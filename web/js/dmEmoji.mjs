@@ -10,7 +10,7 @@ function dedupe(list) {
   });
 }
 
-export const emojiFor = (list, userId) => dedupe(list.filter((e) => e.userIds.includes(userId)));
+export const emojiFor = (list, userId) => dedupe(list.filter((e) => e.shared || e.userIds.includes(userId)));
 
 export const emojiForReaction = (list, reaction) => {
   const first = reaction.userIds[0];

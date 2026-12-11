@@ -12,7 +12,9 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dismesh-test-'));
 process.env.DISMESH_DATA_DIR = tmpDir;
 
 const { db } = require('../db');
-const { stickersForUser, userCanUseSticker } = require('../lib/stickers');
+const { assetsForUser, userCanUse } = require('../lib/assets');
+const stickersForUser = (userId) => assetsForUser('stickers', userId);
+const userCanUseSticker = (userId, id) => userCanUse('stickers', userId, id);
 
 test.after(() => { db.close(); fs.rmSync(tmpDir, { recursive: true, force: true }); });
 

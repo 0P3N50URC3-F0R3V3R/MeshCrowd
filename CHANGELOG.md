@@ -3,6 +3,28 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-11
+#### Fixed: phone app stuck for tens of seconds on start
+- On every start the phone page re-checked all of its 200+ cached files with the server. Those requests filled the connections, so messages and lists waited behind them, badly on mobile networks. It now asks one question ("did the server's files change?") and only then fetches new files, two at a time.
+- The loading screen is no longer replaced by a plain gray screen while the style sheets load.
+- Server update only; no new app needed. The change takes effect from the second start after the update.
+
+#### Changed: own name colour and effect need a permission
+- New permission "Own Name Style" on server roles (Server Settings > Roles) and on staff roles (Admin Panel > Staff Roles). Holders show their own colour and effect, over role colours; everyone else shows the server's role colour or a plain name. Direct messages are unaffected.
+- It is off for existing server roles, @everyone included: after the update custom names disappear in servers until you turn it on. Server owners and existing staff roles keep theirs. Administrator does not grant it.
+- This replaces "instance staff keep their own name look".
+- The crown before the server owner's name is gone from the member list.
+#### Fixed
+- Choosing another name effect kept your custom colours, so the new effect looked the same until you removed them. Each effect now has its own colour list in the editor.
+
+#### Added: shared emoji, stickers and sounds for the whole instance
+- Admin Panel > Emoji / Stickers / Soundboard now start on "All servers (shared)". What a site administrator uploads there works on every server and in direct messages. Picking a single server still manages that server's own items. The Emoji tab is new.
+- Where a server has its own item with the same name, that one wins there.
+- Direct messages have a soundboard button (desktop, browser, phone): a sound is sent as a message.
+- Earlier uploads through those admin tabs stay on the server they were uploaded to.
+- Needs the server update, a restart (the database is migrated) and the web deploy. Back up `data/` first.
+#### Fixed
+- Playing a sound from the phone's soundboard list before sending it did nothing.
+
 #### Added: profile column in direct messages (desktop and browser)
 - A 1:1 conversation shows the other person's profile on the right: banner, avatar, name, mutual servers, bio, member since and a button for the full profile. In group conversations each member has a card, two to a screen, the rest by scrolling.
 - A header button hides or shows it. Pins and search open in the same column. The phone UI is unchanged.

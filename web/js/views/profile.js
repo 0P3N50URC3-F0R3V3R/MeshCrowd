@@ -205,7 +205,9 @@ export async function openProfileModal(userId, { serverId, anchor, asStranger = 
 
 export function restrictionsFor(serverId, userId) {
   if (!serverId) return [];
-  return getServerDetail(serverId)?.members.find((m) => m.user.id === userId)?.restrictions || [];
+  const member = getServerDetail(serverId)?.members.find((m) => m.user.id === userId);
+  if (!member) return [];
+  return member.ownLook ? member.restrictions || [] : [...(member.restrictions || []), 'name_color', 'name_effect'];
 }
 
 // The name look a profile card shows: the person's own, minus whatever this server has restricted.

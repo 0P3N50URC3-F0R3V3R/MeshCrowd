@@ -438,6 +438,9 @@
     "confirmRevokeMessage": "Stop federating with {domain}? They will be told, and both sides drop the pairing."
   },
   "admin": {
+    "allServersOption": "All servers (shared)",
+    "sharedAssetsHint": "Items here work on every server and in direct messages. Where a server has its own item with the same name, that one wins.",
+    "couldNotLoadEmoji": "Could not load emoji.",
     "serversTab": "Servers",
     "serversIntro": "Every server on this instance. Delete one permanently, or schedule a timed deletion that can be cancelled until it runs.",
     "serversNone": "No servers.",
@@ -1179,12 +1182,14 @@
     "uploadError": "Could not upload sticker."
   },
   "stickerPicker": {
+    "shared": "Shared",
     "thisServer": "This Server",
     "noMatching": "No matching stickers",
     "noneUploaded": "No stickers uploaded yet",
     "searchPlaceholder": "Search stickers"
   },
   "soundboardPicker": {
+    "shared": "Shared",
     "thisServer": "This Server",
     "noMatching": "No matching sounds",
     "noneUploaded": "No sounds uploaded yet",
@@ -3080,6 +3085,10 @@
         "name": "Create Checklists",
         "desc": "Post checklists in public channels. Not needed in private channels or DMs."
       },
+      "ownNameStyle": {
+        "name": "Own Name Style",
+        "desc": "Show your own name colour and effect in this server, over role colours. Not granted by Administrator."
+      },
       "mentionEveryone": {
         "name": "Mention @everyone, @here and roles",
         "desc": "Ping every member, everyone online or a whole role. Without it those mentions are plain text."
@@ -3090,6 +3099,10 @@
       }
     },
     "site": {
+      "ownNameStyle": {
+        "name": "Own Name Style",
+        "desc": "Keep your own name colour and effect on every server, over role colours."
+      },
       "editAnyMessage": {
         "name": "Edit Any Message",
         "desc": "Edit any channel or forum message on the instance. Never direct messages."

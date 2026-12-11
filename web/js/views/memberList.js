@@ -107,7 +107,6 @@ function renderMember(m, server, roles) {
   const status = u.status === 'invisible' ? 'offline' : (u.status || 'offline');
   const isOffline = status === 'offline';
   const name = m.nickname || u.displayName;
-  const isOwner = server && (server.owner_id === u.id || server.ownerId === u.id);
   const color = memberNameColor(roles, m);
   return `
     <div class="member-item ${isOffline ? 'offline' : ''}" data-user="${u.id}">
@@ -117,7 +116,7 @@ function renderMember(m, server, roles) {
         ${statusEmojiBadge(u)}
       </div>
       <div class="m-meta">
-        <div${nameAttrs(memberNameFx(roles, m), 'm-name')}>${isOwner ? '👑 ' : ''}${escapeHtml(name)}${roleIconHtml(memberRoleIcon(roles, m))}${u.isBot ? `<span class="bot-badge">${t('bots.badge')}</span>` : ''}</div>
+        <div${nameAttrs(memberNameFx(roles, m), 'm-name')}>${escapeHtml(name)}${roleIconHtml(memberRoleIcon(roles, m))}${u.isBot ? `<span class="bot-badge">${t('bots.badge')}</span>` : ''}</div>
         ${u.customStatusText ? `<div class="m-status">${u.customStatusEmoji ? escapeHtml(u.customStatusEmoji) + ' ' : ''}${escapeHtml(u.customStatusText)}</div>` : ''}
       </div>
       ${state.serverVoice.has(u.id) ? `<span class="m-in-call" title="${t('memberList.inVoiceChannel')}">${icons.headphones(14)}</span>` : ''}

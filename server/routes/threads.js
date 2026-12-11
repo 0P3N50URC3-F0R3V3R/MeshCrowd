@@ -6,6 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const multer = require('multer');
 const { db, DATA_DIR } = require('../db');
+const { usableOnServer } = require('../lib/assets');
 const { requireAuth } = require('../middleware/auth');
 const { PERMISSIONS, SITE_PERMISSIONS, has, hasSite } = require('../lib/permissions');
 const { getChannelPermissionBits } = require('../lib/channelAccess');
@@ -273,13 +274,13 @@ router.post('/:threadId/messages', loadThread, requireChannelPerm(PERMISSIONS.SE
   let stickerId = null;
   if (req.body?.stickerId) {
     if (isRestricted(req.channel.server_id, req.user.id, 'stickers')) return res.status(403).json({ error: 'stickers are restricted for you on this server' });
-    const sticker = db.prepare('SELECT id FROM stickers WHERE id = ? AND server_id = ?').get(Number(req.body.stickerId), req.channel.server_id);
+    const sticker = usableOnServer('stickers', req.body.stickerId, req.channel.server_id);
     if (!sticker) return res.status(400).json({ error: 'sticker not found on this server' });
     stickerId = sticker.id;
   }
   let soundId = null;
   if (req.body?.soundId) {
-    const sound = db.prepare('SELECT id FROM sounds WHERE id = ? AND server_id = ?').get(Number(req.body.soundId), req.channel.server_id);
+    const sound = usableOnServer('sounds', req.body.soundId, req.channel.server_id);
     if (!sound) return res.status(400).json({ error: 'sound not found on this server' });
     soundId = sound.id;
   }

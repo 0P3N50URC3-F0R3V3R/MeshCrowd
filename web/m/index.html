@@ -23,6 +23,11 @@
 @keyframes mc-spin-back{to{transform:translateZ(-10px) rotateZ(360deg)}}
 @keyframes mc-sway{0%,100%{transform:rotateX(55deg) rotateY(-14deg)}50%{transform:rotateX(38deg) rotateY(14deg)}}
 </style>
+</head>
+<body>
+<div id="app"><div class="mc-boot"><svg class="ghost" viewBox="0 0 24 24"><path fill="#fff" fill-rule="evenodd" d="M6 8c0-2.2 2.7-4 6-4s6 1.8 6 4v6.5c0 3.6-3.1 5.5-6 5.5s-6-1.9-6-5.5zM9.5 12m-1.3 0a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0M14.5 12m-1.3 0a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0"/></svg><h1>MeshCrowd</h1><p id="mc-boot-sub"></p><div class="stage"><div class="tilt"><div class="ring back"></div><div class="ring mid"></div><div class="ring front"></div></div></div></div></div>
+<script src="/m/boot.js"></script>
+<!-- Here, not in <head>: there they would keep the loading screen above from being painted. -->
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/auth.css">
 <link rel="stylesheet" href="/css/chat.css">
@@ -30,10 +35,6 @@
 <link rel="stylesheet" href="/css/sites.css">
 <link rel="stylesheet" href="/css/protection.css">
 <link rel="stylesheet" href="/m/css/m.css">
-</head>
-<body>
-<div id="app"><div class="mc-boot"><svg class="ghost" viewBox="0 0 24 24"><path fill="#fff" fill-rule="evenodd" d="M6 8c0-2.2 2.7-4 6-4s6 1.8 6 4v6.5c0 3.6-3.1 5.5-6 5.5s-6-1.9-6-5.5zM9.5 12m-1.3 0a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0M14.5 12m-1.3 0a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0"/></svg><h1>MeshCrowd</h1><p id="mc-boot-sub"></p><div class="stage"><div class="tilt"><div class="ring back"></div><div class="ring mid"></div><div class="ring front"></div></div></div></div></div>
-<script src="/m/boot.js"></script>
 <script type="importmap">
 {
   "imports": {

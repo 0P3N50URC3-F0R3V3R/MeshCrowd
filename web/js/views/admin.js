@@ -7,6 +7,7 @@ import { SITE_PERMISSION_INFO, has } from '../permissions.js';
 import { confirmModal, confirmTypedModal, openContextMenu, openModal } from './modal.js';
 import { nextZIndex } from '../zstack.js';
 import { renderStickerEditor } from './stickerEditor.js';
+import { renderEmojiEditor } from './emojiEditor.js';
 import { renderSoundEditor } from './soundEditor.js';
 import { renderFederationTab } from './federationAdmin.js';
 import { renderCallsTab } from './adminCalls.js';
@@ -37,8 +38,7 @@ function buildAdminPanel() {
   let allServers = null; // null = not yet loaded
   let languages = null; // null = not yet loaded
   let selectedServerId = null;
-  let serverStickers = null; // null = not yet loaded for selectedServerId
-  let serverSounds = null; // null = not yet loaded for selectedServerId
+  let assetList = null; // { key: 'tab:target', items } for the emoji, sticker and sound tabs
 
   // data pruning (instance-wide, PRUNE_DATA)
   let pruneSubTab = 'channels'; // 'channels' | 'dms'
@@ -107,6 +107,7 @@ function buildAdminPanel() {
           <div class="snav-item ${tab === 'roles' ? 'active' : ''}" data-tab="roles">${t('admin.staffRolesTab')}</div>
           <div class="snav-item ${tab === 'reports' ? 'active' : ''}" data-tab="reports">${t('admin.reportsTab')}${reports.length && reportsStatus === 'open' ? ` (${reports.length})` : ''}</div>
           <div class="snav-item ${tab === 'servers' ? 'active' : ''}" data-tab="servers">${t('admin.serversTab')}</div>
+          <div class="snav-item ${tab === 'emoji' ? 'active' : ''}" data-tab="emoji">${t('serverSettings.navEmoji')}</div>
           <div class="snav-item ${tab === 'stickers' ? 'active' : ''}" data-tab="stickers">${t('admin.stickersTab')}</div>
           <div class="snav-item ${tab === 'soundboard' ? 'active' : ''}" data-tab="soundboard">${t('admin.soundboardTab')}</div>
           <div class="snav-item ${tab === 'ai' ? 'active' : ''}" data-tab="ai">${t('admin.aiTab')}</div>
@@ -131,8 +132,7 @@ function buildAdminPanel() {
     else if (tab === 'roles') renderRoles(inner);
     else if (tab === 'reports') renderReports(inner);
     else if (tab === 'servers') renderServersTab(inner);
-    else if (tab === 'stickers') renderStickersTab(inner);
-    else if (tab === 'soundboard') renderSoundboardTab(inner);
+    else if (ASSET_TABS[tab]) renderAssetTab(inner, tab);
     else if (tab === 'ai') renderAdminAi(inner);
     else if (tab === 'languages') renderLanguagesTab(inner);
     else if (tab === 'calls') renderCallsTab(inner);
@@ -205,118 +205,74 @@ function buildAdminPanel() {
     }).catch((err) => { body.innerHTML = `<div class="empty-state"><p>${escapeHtml(apiErrorMessage(err, t('admin.couldNotLoadServers')))}</p></div>`; });
   }
 
-  // ---------------- stickers (any server, MANAGE_ANY_SERVER — not just servers you're in) ----------------
-  function renderStickersTab(inner) {
-    inner.innerHTML = `<h2>${t('admin.stickersTab')}</h2><div id="admin-stickers-body"></div>`;
-    const body = inner.querySelector('#admin-stickers-body');
+  // ---------------- emoji, stickers, sounds: the instance-wide set, or any one server's ----------------
+  const ASSET_TABS = {
+    emoji: {
+      title: 'serverSettings.navEmoji', error: 'admin.couldNotLoadEmoji', list: (id) => api.adminListEmoji(id).then((r) => r.emoji),
+      render: (el, items, target, onChange) => renderEmojiEditor(el, { emoji: items, upload: (name, file) => api.adminUploadEmoji(target, name, file), remove: (id) => api.adminDeleteEmoji(target, id), onChange }),
+    },
+    stickers: {
+      title: 'admin.stickersTab', error: 'admin.couldNotLoadStickers', list: (id) => api.adminListStickers(id).then((r) => r.stickers),
+      render: (el, items, target, onChange) => renderStickerEditor(el, { stickers: items, upload: (name, description, file) => api.adminUploadSticker(target, name, description, file), remove: (id) => api.adminDeleteSticker(target, id), onChange }),
+    },
+    soundboard: {
+      title: 'admin.soundboardTab', error: 'admin.couldNotLoadSounds', list: (id) => api.adminListSounds(id).then((r) => r.sounds),
+      render: (el, items, target, onChange) => renderSoundEditor(el, { sounds: items, upload: (name, emoji, file) => api.adminUploadSound(target, name, emoji, file), remove: (id) => api.adminDeleteSound(target, id), onChange }),
+    },
+  };
+
+  function renderAssetTab(inner, name) {
+    const kind = ASSET_TABS[name];
+    inner.innerHTML = `<h2>${t(kind.title)}</h2><div id="admin-asset-body"></div>`;
+    const body = inner.querySelector('#admin-asset-body');
+    const rerender = () => { if (tab === name) renderAssetTab(inner, name); };
 
     if (allServers === null) {
       body.innerHTML = `<div class="panel-loading" style="height:80px"><div class="spinner"></div></div>`;
-      api.adminListServers().then((res) => {
-        allServers = res.servers;
-        if (allServers.length && selectedServerId === null) selectedServerId = allServers[0].id;
-        if (tab === 'stickers') renderStickersTab(inner);
-      }).catch((err) => {
+      api.adminListServers().then((res) => { allServers = res.servers; rerender(); }).catch((err) => {
         body.innerHTML = `<div class="empty-state"><p>${escapeHtml(apiErrorMessage(err, t('admin.couldNotLoadServers')))}</p></div>`;
       });
       return;
     }
 
-    if (allServers.length === 0) {
+    const targets = [...(state.me.isSiteAdmin ? [{ id: 'shared', name: t('admin.allServersOption') }] : []), ...allServers];
+    if (!targets.length) {
       body.innerHTML = `<div class="empty-state"><p>${t('admin.noServersExist')}</p></div>`;
       return;
     }
+    if (!targets.some((s) => s.id === selectedServerId)) selectedServerId = targets[0].id;
+    const target = selectedServerId;
 
     body.innerHTML = `
       <div class="field">
         <label>${t('admin.serverLabel')}</label>
-        <select class="input" id="admin-st-server" style="max-width:280px">
-          ${allServers.map((s) => `<option value="${s.id}" ${s.id === selectedServerId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
+        <select class="input" id="admin-asset-server" style="max-width:280px">
+          ${targets.map((s) => `<option value="${s.id}" ${s.id === target ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
         </select>
+        ${target === 'shared' ? `<p class="hint">${t('admin.sharedAssetsHint')}</p>` : ''}
       </div>
-      <div id="admin-st-editor"></div>`;
+      <div id="admin-asset-editor"></div>`;
 
-    body.querySelector('#admin-st-server').addEventListener('change', (e) => {
-      selectedServerId = Number(e.target.value);
-      serverStickers = null;
-      renderStickersTab(inner);
+    body.querySelector('#admin-asset-server').addEventListener('change', (e) => {
+      selectedServerId = e.target.value === 'shared' ? 'shared' : Number(e.target.value);
+      rerender();
     });
 
-    const editorEl = body.querySelector('#admin-st-editor');
-    if (serverStickers === null) {
+    const editorEl = body.querySelector('#admin-asset-editor');
+    const key = `${name}:${target}`;
+    if (assetList?.key !== key) {
       editorEl.innerHTML = `<div class="panel-loading" style="height:80px"><div class="spinner"></div></div>`;
-      api.adminListStickers(selectedServerId).then((res) => {
-        serverStickers = res.stickers;
-        if (tab === 'stickers') renderStickersTab(inner);
+      kind.list(target).then((items) => {
+        if (selectedServerId !== target || tab !== name) return;
+        assetList = { key, items };
+        rerender();
       }).catch((err) => {
-        editorEl.innerHTML = `<div class="empty-state"><p>${escapeHtml(apiErrorMessage(err, t('admin.couldNotLoadStickers')))}</p></div>`;
+        editorEl.innerHTML = `<div class="empty-state"><p>${escapeHtml(apiErrorMessage(err, t(kind.error)))}</p></div>`;
       });
       return;
     }
 
-    renderStickerEditor(editorEl, {
-      stickers: serverStickers,
-      upload: (name, description, file) => api.adminUploadSticker(selectedServerId, name, description, file),
-      remove: (stickerId) => api.adminDeleteSticker(selectedServerId, stickerId),
-      onChange: () => { serverStickers = null; renderStickersTab(inner); },
-    });
-  }
-
-  // ---------------- soundboard (any server, MANAGE_ANY_SERVER) ----------------
-  function renderSoundboardTab(inner) {
-    inner.innerHTML = `<h2>${t('admin.soundboardTab')}</h2><div id="admin-sounds-body"></div>`;
-    const body = inner.querySelector('#admin-sounds-body');
-
-    if (allServers === null) {
-      body.innerHTML = `<div class="panel-loading" style="height:80px"><div class="spinner"></div></div>`;
-      api.adminListServers().then((res) => {
-        allServers = res.servers;
-        if (allServers.length && selectedServerId === null) selectedServerId = allServers[0].id;
-        if (tab === 'soundboard') renderSoundboardTab(inner);
-      }).catch((err) => {
-        body.innerHTML = `<div class="empty-state"><p>${escapeHtml(apiErrorMessage(err, t('admin.couldNotLoadServers')))}</p></div>`;
-      });
-      return;
-    }
-
-    if (allServers.length === 0) {
-      body.innerHTML = `<div class="empty-state"><p>${t('admin.noServersExist')}</p></div>`;
-      return;
-    }
-
-    body.innerHTML = `
-      <div class="field">
-        <label>${t('admin.serverLabel')}</label>
-        <select class="input" id="admin-sn-server" style="max-width:280px">
-          ${allServers.map((s) => `<option value="${s.id}" ${s.id === selectedServerId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
-        </select>
-      </div>
-      <div id="admin-sn-editor"></div>`;
-
-    body.querySelector('#admin-sn-server').addEventListener('change', (e) => {
-      selectedServerId = Number(e.target.value);
-      serverSounds = null;
-      renderSoundboardTab(inner);
-    });
-
-    const editorEl = body.querySelector('#admin-sn-editor');
-    if (serverSounds === null) {
-      editorEl.innerHTML = `<div class="panel-loading" style="height:80px"><div class="spinner"></div></div>`;
-      api.adminListSounds(selectedServerId).then((res) => {
-        serverSounds = res.sounds;
-        if (tab === 'soundboard') renderSoundboardTab(inner);
-      }).catch((err) => {
-        editorEl.innerHTML = `<div class="empty-state"><p>${escapeHtml(apiErrorMessage(err, t('admin.couldNotLoadSounds')))}</p></div>`;
-      });
-      return;
-    }
-
-    renderSoundEditor(editorEl, {
-      sounds: serverSounds,
-      upload: (name, emoji, file) => api.adminUploadSound(selectedServerId, name, emoji, file),
-      remove: (soundId) => api.adminDeleteSound(selectedServerId, soundId),
-      onChange: () => { serverSounds = null; renderSoundboardTab(inner); },
-    });
+    kind.render(editorEl, assetList.items, target, async () => { assetList = null; rerender(); });
   }
 
   // ---------------- languages (instance-wide, SITE_ADMINISTRATOR) ----------------

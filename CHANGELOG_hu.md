@@ -3,6 +3,28 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-11
+#### Javítva: a telefonos alkalmazás induláskor fél percekre beragadt
+- A telefonos oldal minden induláskor mind a 200-nál több gyorsítótárazott fájlját újra ellenőrizte a szerveren. Ezek a kérések elfoglalták a kapcsolatokat, így az üzenetek és listák mögöttük várakoztak, mobilhálózaton különösen. Mostantól egyetlen kérdést tesz fel („változtak a szerver fájljai?”), és csak akkor tölt le újat, kettesével.
+- A stíluslapok betöltése alatt a töltőképernyő helyett nem jelenik meg üres szürke képernyő.
+- Csak szerverfrissítés kell, új alkalmazás nem. A javítás a frissítés utáni második indítástól érvényes.
+
+#### Változás: a saját névszínhez és effekthez jogosultság kell
+- Új „Saját névstílus” jog a szerver szerepkörein (Szerverbeállítások > Szerepkörök) és a stábszerepkörökön (Adminpanel > Stáb szerepkörök). Akinek megvan, annak a saját színe és effektje látszik a szerepkörszín helyett; mindenki más a szerepkör színét vagy sima nevet kap. A privát üzeneteket nem érinti.
+- A meglévő szerver szerepkörökön, az @everyone-on is, ki van kapcsolva: frissítés után a szervereken eltűnnek az egyedi nevek, amíg be nem kapcsolod. A szervertulajdonosok és a meglévő stábszerepkörök megtartják. Az Adminisztrátor jog nem adja meg.
+- Ez váltja fel azt, hogy a példány stábja mindig a saját névstílusát viselte.
+- A taglistában eltűnt a korona a szervertulajdonos neve elől.
+#### Javítva
+- Másik névffekt választásakor a saját színek megmaradtak, ezért az új effekt ugyanúgy nézett ki, amíg ki nem törölted őket. A szerkesztőben mostantól minden effektnek saját színlistája van.
+
+#### Új: közös hangulatjelek, matricák és hangok az egész példányra
+- Az Adminpanel > Emodzsi / Matricák / Hangtár mostantól a „Minden szerver (közös)” választással indul. Amit egy oldaladminisztrátor ide tölt fel, minden szerveren és a privát üzenetekben is használható. Egy konkrét szerver kiválasztásával továbbra is annak a saját elemei kezelhetők. Az Emodzsi fül új.
+- Ha egy szervernek van azonos nevű saját eleme, ott az érvényes.
+- A privát üzenetekben hangtár gomb van (asztali, böngésző, telefon): a hang üzenetként megy el.
+- A korábban ezeken a füleken feltöltött elemek azon a szerveren maradnak, ahová feltöltötték őket.
+- Szerverfrissítés, újraindítás (az adatbázis átalakul) és webtelepítés kell hozzá. Előtte mentsd el a `data/` mappát.
+#### Javítva
+- A telefonos hangtárlistában a küldés előtti meghallgatás nem csinált semmit.
+
 #### Hozzáadva: profiloszlop a közvetlen üzenetekben (asztali gép és böngésző)
 - Kétszemélyes beszélgetésnél jobb oldalon a másik fél profilja látszik: fejléckép, avatar, név, közös szerverek, bemutatkozás, tagság kezdete és gomb a teljes profilhoz. Csoportos beszélgetésnél minden tag saját kártyát kap, egyszerre kettő fér el, a többi görgetéssel érhető el.
 - A fejlécben lévő gombbal elrejthető vagy megjeleníthető. A rögzített üzenetek és a keresés ugyanebben az oszlopban nyílnak meg. A telefonos felület nem változott.
