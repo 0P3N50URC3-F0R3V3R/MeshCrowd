@@ -10,7 +10,7 @@ const ORIGIN = 'https://chat.test';
 const SOURCE = fs.readFileSync(path.join(__dirname, '..', '..', 'web', 'sw.js'), 'utf8');
 
 function worker() {
-  const files = { build: 'a', '/js/api.js': 'v1', '/m/': 'page1', '/lang/en.json': 'words1' };
+  const files = { build: 'a', '/js/api.js': 'v1', '/m/': 'page1', '/': 'desktop', '/lang/en.json': 'words1' };
   const calls = [];
   const stores = new Map();
   const abs = (r) => new URL(typeof r === 'string' ? r : r.url, ORIGIN).href;
@@ -85,6 +85,7 @@ test('a refresh cut off by the network keeps the old files and is retried', asyn
   assert.equal(await sw.get('/js/api.js'), 'v1');
   sw.files.offline = false;
   await sw.get('/m/', 'navigate');
+  await sw.get('/m/', 'navigate');
   assert.equal(await sw.get('/js/api.js'), 'v2');
 });
 
@@ -100,7 +101,29 @@ test('a refresh stopped halfway goes on where it was, and swaps everything at on
   sw.calls.length = 0;
   await sw.get('/m/', 'navigate');
   assert.deepEqual(sw.calls, ['/api/build', '/js/api.js']);
-  assert.deepEqual([await sw.get('/m/'), await sw.get('/js/api.js')], ['page2', 'v2']);
+  assert.deepEqual([await sw.get('/m/', 'navigate'), await sw.get('/js/api.js')], ['page2', 'v2']);
+});
+
+test('a running page keeps the files it started with; the next page load gets the new ones', async () => {
+  const sw = worker();
+  await sw.get('/js/api.js');
+  await sw.get('/m/', 'navigate');
+  await sw.get('/m/', 'navigate');
+  Object.assign(sw.files, { build: 'b', '/js/api.js': 'v2' });
+  await sw.get('/m/', 'navigate');
+  assert.equal(await sw.get('/js/api.js'), 'v1');
+  assert.equal(await sw.get('/', 'navigate'), 'desktop');
+  assert.equal(await sw.get('/js/api.js'), 'v2');
+});
+
+test('the desktop page checks for a new build as well', async () => {
+  const sw = worker();
+  await sw.get('/js/api.js');
+  await sw.get('/', 'navigate');
+  Object.assign(sw.files, { build: 'b', '/js/api.js': 'v2' });
+  await sw.get('/', 'navigate');
+  await sw.get('/', 'navigate');
+  assert.equal(await sw.get('/js/api.js'), 'v2');
 });
 
 test('language files, editable in the admin panel, are still re-checked', async () => {

@@ -36,9 +36,8 @@ async function refresh(request, cache) {
   return res;
 }
 
-// Fetches the new files two at a time, so the page keeps most connections, into a cache of their own, and
-// swaps them in only when all arrived: a start never mixes old and new code. Closing the app halfway
-// loses nothing, the next start goes on with the missing files.
+// Fetches the new files two at a time, so the page keeps most connections, into a cache of their own.
+// Closing the app halfway loses nothing, the next start goes on with the missing files.
 async function update() {
   const res = await fetch(new Request('/api/build'), { cache: 'no-store' });
   if (!res.ok) return;
@@ -49,6 +48,7 @@ async function update() {
   const staging = NEXT + build;
   for (const name of await caches.keys()) if (name.startsWith(NEXT) && name !== staging) await caches.delete(name);
   const next = await caches.open(staging);
+  if (await next.match(BUILD_KEY)) return;
   const urls = (await cache.keys()).map((k) => k.url).filter((u) => {
     const { pathname } = new URL(u);
     return pathname !== BUILD_KEY && !pathname.startsWith('/uploads/') && !RECHECKED.test(pathname);
@@ -63,13 +63,27 @@ async function update() {
     }
   };
   await Promise.all([fetchNext(), fetchNext()]);
-  for (const url of urls) {
-    const file = await next.match(url);
-    if (file.ok) await cache.put(url, file);
-    else await cache.delete(url);
+  await next.put(BUILD_KEY, new Response(build));
+}
+
+// A complete set of new files replaces the old one only as a page starts to load: a running page that
+// imports a module later must not get one that does not match what it already has.
+async function promote() {
+  for (const name of await caches.keys()) {
+    if (!name.startsWith(NEXT)) continue;
+    const next = await caches.open(name);
+    const build = await next.match(BUILD_KEY);
+    if (!build) continue;
+    const cache = await caches.open(CACHE);
+    for (const { url } of await next.keys()) {
+      if (new URL(url).pathname === BUILD_KEY) continue;
+      const file = await next.match(url);
+      if (file.ok) await cache.put(url, file);
+      else await cache.delete(url);
+    }
+    await cache.put(BUILD_KEY, build);
+    await caches.delete(name);
   }
-  await cache.put(BUILD_KEY, new Response(build));
-  await caches.delete(staging);
 }
 
 let updating = null;
@@ -94,8 +108,13 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || request.headers.has('range')) return;
   const url = new URL(request.url);
-  if (!cacheable(url)) return;
+  const page = request.mode === 'navigate' && url.origin === self.location.origin;
+  // The desktop page is not cached itself, but its scripts are.
+  const desktop = page && (url.pathname === '/' || url.pathname === '/index.html');
+  if (!desktop && !cacheable(url)) return;
   const answer = (async () => {
+    if (page) await promote().catch(() => {});
+    if (desktop) return fetch(request);
     const cache = await caches.open(CACHE);
     const hit = await cache.match(request, { ignoreSearch: false });
     if (!hit) return refresh(request, cache);
@@ -104,7 +123,7 @@ self.addEventListener('fetch', (event) => {
   })();
   event.respondWith(answer);
   // After the answer, so a page load never sees half old, half new files.
-  if (request.mode === 'navigate') event.waitUntil(answer.then(checkForUpdate, () => {}));
+  if (page) event.waitUntil(answer.then(checkForUpdate, () => {}));
 });
 
 // The page lists what it already loaded (before this worker took control) so the next launch has it all.
