@@ -41,6 +41,7 @@ function getChecklist(messageId) {
   return {
     id: list.id,
     creatorId: list.creator_id,
+    sortMode: list.sort_mode || 'uncheckedFirst',
     items: items.map((i) => ({ id: i.id, label: open(i.label), checked: !!i.checked, checkedBy: i.checked_by })),
     editors: editors.map((e) => ({ userId: e.user_id, level: e.level })),
     allChecked: items.length > 0 && items.every((i) => i.checked),

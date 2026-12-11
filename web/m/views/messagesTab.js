@@ -3,6 +3,7 @@ import { bus } from '../../js/bus.js';
 import { icons } from '../../js/icons.js';
 import { t } from '../../js/i18n.js';
 import { escapeHtml, avatarHtml, statusEmojiBadge, formatShortTime, toast } from '../../js/utils.js';
+import { notesName, notesIconHtml } from '../../js/notesLabel.js';
 import {
   state, isUnread, nameFor, dmPrefFor, presenceFor,
 } from '../../js/state.js';
@@ -22,7 +23,7 @@ export function mountMessagesTab(host) {
       <button class="btn btn-secondary m-pill" id="m-addfriend">${icons.plus(14)} ${t('m.addFriend')}</button>
     </div>
     <div class="m-searchbar"><input class="m-input" id="m-filter" type="search" enterkeyhint="search" placeholder="${t('m.searchConversations')}"></div>
-    ${state.config.notesEnabled !== false ? `<button class="m-row m-chan" id="m-dm-notes"><span class="m-chan-icon">${icons.book(20)}</span><span class="m-grow"><b>${t('notes.defaultName')}</b></span></button>` : ''}
+    ${state.config.notesEnabled !== false ? `<button class="m-row m-chan" id="m-dm-notes"><span class="m-chan-icon" data-notes-icon="20">${notesIconHtml(20)}</span><span class="m-grow"><b data-notes-label>${escapeHtml(notesName())}</b></span></button>` : ''}
     <div class="m-scroll" id="m-dm-list"></div>
     <button class="m-fab" id="m-new">${icons.messageSquare(18)} ${t('m.newMessage')}</button>`;
   const list = host.querySelector('#m-dm-list');

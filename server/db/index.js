@@ -98,6 +98,7 @@ const COLUMN_MIGRATIONS = [
   { table: 'server_members', column: 'name_color', ddl: 'ALTER TABLE server_members ADD COLUMN name_color TEXT' },
   { table: 'server_members', column: 'restrictions', ddl: 'ALTER TABLE server_members ADD COLUMN restrictions INTEGER NOT NULL DEFAULT 0' },
   { table: 'users', column: 'ui_prefs', ddl: "ALTER TABLE users ADD COLUMN ui_prefs TEXT NOT NULL DEFAULT '{}'" },
+  { table: 'checklists', column: 'sort_mode', ddl: "ALTER TABLE checklists ADD COLUMN sort_mode TEXT NOT NULL DEFAULT 'uncheckedFirst'" },
   { table: 'users', column: 'language', ddl: 'ALTER TABLE users ADD COLUMN language TEXT' },
   { table: 'users', column: 'e2ee_public_key', ddl: 'ALTER TABLE users ADD COLUMN e2ee_public_key TEXT' },
   { table: 'users', column: 'passport_id', ddl: 'ALTER TABLE users ADD COLUMN passport_id TEXT' },

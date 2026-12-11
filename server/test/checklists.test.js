@@ -149,3 +149,16 @@ test('deleted message hides its checklist; unknown ids 404', async () => {
   assert.equal((await call('PUT', `/api/checklists/${m.checklist.id}/items/${m.checklist.items[0].id}/check`, a)).status, 404);
   assert.equal((await call('PATCH', '/api/checklists/99999', a, { title: 'x' })).status, 404);
 });
+
+test('sort mode: defaults to unchecked first, set at creation, changed by editors only, bad values refused', async () => {
+  const a = mkUser('c9_a'); const b = mkUser('c9_b'); const dm = mkDm([a, b]);
+  const plain = await call('POST', '/api/checklists', a, body('dm', dm));
+  assert.equal(plain.data.message.checklist.sortMode, 'uncheckedFirst');
+  assert.equal((await call('POST', '/api/checklists', a, body('dm', dm, { sortMode: 'sideways' }))).status, 400);
+  const made = await call('POST', '/api/checklists', a, body('dm', dm, { sortMode: 'manual' }));
+  assert.equal(made.data.message.checklist.sortMode, 'manual');
+  const id = made.data.message.checklist.id;
+  assert.equal((await call('PUT', `/api/checklists/${id}/sort`, b, { sortMode: 'uncheckedLast' })).status, 403);
+  assert.equal((await call('PUT', `/api/checklists/${id}/sort`, a, { sortMode: 'nope' })).status, 400);
+  assert.equal((await call('PUT', `/api/checklists/${id}/sort`, a, { sortMode: 'uncheckedLast' })).data.message.checklist.sortMode, 'uncheckedLast');
+});

@@ -201,7 +201,15 @@ const FRIENDS_TABS = ['online', 'all', 'pending', 'blocked'];
 const UI_PREF_ENUMS = {
   unreadLine: new Set(['on', 'off']), unreadAlways: new Set(['on', 'off']), unreadJump: new Set(['firstUnread', 'bottom']),
   friendsTabDefault: new Set(['lastVisited', ...FRIENDS_TABS]), friendsLastTab: new Set(FRIENDS_TABS),
+  nameColorSource: new Set(['server', 'own']),
 };
+// A personal label and icon (an emoji) for the Notes entry; blank means the default.
+function sanitizeNotesLabel(raw, cleaned) {
+  const name = typeof raw?.notesName === 'string' ? raw.notesName.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40) : '';
+  if (name) cleaned.notesName = name;
+  const icon = typeof raw?.notesIcon === 'string' ? [...raw.notesIcon.replace(/[\u0000-\u001f\u007f<>&"']/g, '').trim()].slice(0, 8).join('') : '';
+  if (icon) cleaned.notesIcon = icon;
+}
 // The microphone input mode follows the account so a fresh install does not fall back to always-on.
 function sanitizeVoiceInput(v) {
   if (!v || typeof v !== 'object') return null;
@@ -225,6 +233,7 @@ function sanitizeUiPrefs(raw) {
   for (const [key, allowed] of Object.entries(UI_PREF_ENUMS)) {
     if (allowed.has(raw?.[key])) cleaned[key] = raw[key];
   }
+  sanitizeNotesLabel(raw, cleaned);
   const voice = sanitizeVoiceInput(raw?.voiceInput);
   if (voice) cleaned.voiceInput = voice;
   return cleaned;

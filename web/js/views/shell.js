@@ -58,6 +58,7 @@ import { eventNotice, entryTarget } from '../notifyEvent.mjs';
 import { protect, unprotect, unprotectPrefix, gateOf, gateHtml, channelFlags, isHiddenOutside } from '../protectionDom.js';
 import { serverEventText } from '../eventText.js';
 import { startAutoAway } from '../autoAway.js';
+import { notesName, notesIconHtml } from '../notesLabel.js';
 
 export async function mountShell(root) {
   root.innerHTML = `
@@ -804,7 +805,7 @@ export async function mountShell(root) {
       membersEl.classList.add('collapsed');
       membersEl.innerHTML = '';
       mainEl.innerHTML = `
-        <div class="chat-header"><span class="ch-icon">${icons.book(20)}</span><span class="ch-title">${t('notes.defaultName')}</span><div class="spacer"></div></div>
+        <div class="chat-header"><span class="ch-icon" data-notes-icon="20">${notesIconHtml(20)}</span><span class="ch-title" data-notes-label>${escapeHtml(notesName())}</span><div class="spacer"></div></div>
         <div id="chat-body" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>`;
       currentChat = mountNotes(document.getElementById('chat-body'));
       return;
@@ -1290,7 +1291,7 @@ export async function mountShell(root) {
       const view = state.view;
       let icon = icons.dismesh(18);
       let title = 'MeshCrowd';
-      if (view.type === 'notes' || view.notes) { icon = icons.book(18); title = t('notes.defaultName'); }
+      if (view.type === 'notes' || view.notes) { icon = notesIconHtml(18); title = notesName(); }
       else if (view.type === 'home') { icon = icons.home(18); title = t('shell.directMessagesLabel'); }
       else if (view.type === 'friends') { icon = icons.users(18); title = t('shell.friendsLabel'); }
       else if (view.type === 'dm') {

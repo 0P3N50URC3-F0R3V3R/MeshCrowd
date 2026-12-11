@@ -2,6 +2,19 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-12
+#### Added: checklist order, per checklist
+- The checklist form has an Order setting: unchecked items on top (default), unchecked at the bottom, or Off. It is stored with each checklist (in Notes, inside the encrypted note).
+- With Off, the list gets a small button next to the edit button. It turns drag and drop on (yellow frame) and off again, so scrolling on a phone never moves items by accident.
+#### Added: private Notes links and own name
+- http/https links in a note are clickable.
+- The pencil above your notes renames the Notes entry and gives it an emoji icon (only you see it; Reset restores the default).
+#### Added: name colour source
+- Settings > Appearance: choose your own name colour and effect or the server's role colours, for servers where you may use your own. Other people see the change after their next refresh.
+#### Fixed: phone chat jumped to the newest message
+- Opening a chat shows last visit's messages first; if you scrolled up before the fresh list arrived, the view jumped to the bottom once. It now keeps your place.
+- Needs the web deploy and the server update (the database gets a new checklist column).
+
 ### 2026-12-11
 #### Fixed: phone app stuck for tens of seconds on start
 - On every start the phone page re-checked all of its 200+ cached files with the server. Those requests filled the connections, so messages and lists waited behind them, badly on mobile networks. It now asks one question ("did the server's files change?") and only then fetches new files, two at a time.

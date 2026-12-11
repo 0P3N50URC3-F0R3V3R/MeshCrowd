@@ -2,6 +2,19 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-12
+#### Új: ellenőrzőlista sorrend, listánként
+- Az ellenőrzőlista űrlapján új „Sorrend” beállítás van: a be nem jelöltek legfelül (alapértelmezett), a be nem jelöltek legalul, vagy Ki. Minden lista maga tárolja (a Jegyzetekben a titkosított jegyzeten belül).
+- Kikapcsolt rendezésnél a lista egy kis gombot kap a szerkesztés gomb mellett. Ez be- és kikapcsolja a húzást (bekapcsolva sárga keret), így telefonon görgetés közben nem mozdul el véletlenül semmi.
+#### Új: privát jegyzetek linkjei és saját neve
+- A jegyzetekben az http/https linkek kattinthatók.
+- A jegyzetek feletti ceruza átnevezi a Jegyzetek elemet, és emoji ikont ad neki (csak te látod; az Alaphelyzet visszaállítja).
+#### Új: névszín forrása
+- Beállítások > Megjelenés: válaszd a saját névszínedet és effektedet vagy a szerver szerepkörszíneit azokon a szervereken, ahol használhatod a sajátodat. Mások a következő frissítésükkor látják a változást.
+#### Javítva: a telefonos csevegés a legújabb üzenetre ugrott
+- Megnyitáskor először az előző látogatás üzenetei látszanak; ha a friss lista megérkezése előtt feljebb görgettél, a nézet egyszer az aljára ugrott. Mostantól megtartja a helyed.
+- Webes frissítés és szerverfrissítés kell (az adatbázis új ellenőrzőlista-oszlopot kap).
+
 ### 2026-12-11
 #### Javítva: a telefonos alkalmazás induláskor fél percekre beragadt
 - A telefonos oldal minden induláskor mind a 200-nál több gyorsítótárazott fájlját újra ellenőrizte a szerveren. Ezek a kérések elfoglalták a kapcsolatokat, így az üzenetek és listák mögöttük várakoztak, mobilhálózaton különösen. Mostantól egyetlen kérdést tesz fel („változtak a szerver fájljai?”), és csak akkor tölt le újat, kettesével.

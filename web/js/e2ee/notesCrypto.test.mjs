@@ -74,3 +74,11 @@ test('a note saved from a message keeps its ref through pack/unpack', () => {
   assert.deepEqual(unpackNote(packNote('hi', [], ref)).ref, ref);
   assert.equal(unpackNote(packNote('hi', [])).ref, undefined);
 });
+
+test('a note checklist keeps its order mode; bad modes and orphans are dropped', () => {
+  const checklist = [{ id: 'a', text: 'x', checked: false }];
+  assert.equal(unpackNote(packNote('x', [], undefined, checklist, '', 'manual')).checklistSort, 'manual');
+  assert.equal(unpackNote(packNote('x', [], undefined, checklist)).checklistSort, undefined);
+  assert.equal(unpackNote('{"v":1,"text":"x","files":[],"checklist":[],"checklistSort":"sideways"}').checklistSort, undefined);
+  assert.equal(unpackNote(packNote('x', [], undefined, [], '', 'manual')).checklistSort, undefined);
+});

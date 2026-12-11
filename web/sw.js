@@ -5,7 +5,7 @@
 // few connections to the server and hold back every API call. Instead one question per page load asks
 // whether the server's files changed. API calls, the websocket, federation and private attachments are
 // never touched.
-const CACHE = 'mc-static-v35';
+const CACHE = 'mc-static-v36';
 const MAX_ENTRIES = 700;
 const CACHEABLE = [
   /^\/m\/(?!.*\/api\/)/, /^\/css\//, /^\/js\//, /^\/vendor\//, /^\/lang\//, /^\/assets\//,

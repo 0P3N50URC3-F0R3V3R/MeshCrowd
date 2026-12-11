@@ -118,3 +118,14 @@ test('restrictions are per server', async () => {
   await call('PUT', `/api/servers/${a.sid}/members/${a.member}/restrictions`, a.mod, { restrictions: ['stickers'] });
   assert.equal((await call('POST', `/api/servers/${b.sid}/channels/${b.ch}/messages`, a.member, { content: '', stickerId: other })).status, 201);
 });
+
+test('a member who picks the server look in their prefs shows role colours even where own look is allowed', async () => {
+  const { owner, member, sid } = setup();
+  const looks = async () => Object.fromEntries((await call('GET', `/api/servers/${sid}`, owner)).json.members.map((m) => [m.user.id, m.ownLook]));
+  assert.equal((await looks())[owner], true);
+  db.prepare('UPDATE users SET ui_prefs = ? WHERE id = ?').run(JSON.stringify({ nameColorSource: 'server' }), owner);
+  assert.equal((await looks())[owner], false);
+  db.prepare('UPDATE users SET ui_prefs = ? WHERE id = ?').run('not json', owner);
+  assert.equal((await looks())[owner], true);
+  assert.equal((await looks())[member], false);
+});

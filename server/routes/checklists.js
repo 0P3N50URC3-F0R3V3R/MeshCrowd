@@ -17,6 +17,7 @@ router.use(requireAuth);
 const MAX_ITEMS = 50;
 const MAX_TITLE = 300;
 const MAX_LABEL = 200;
+const SORT_MODES = ['uncheckedFirst', 'uncheckedLast', 'manual'];
 
 function cleanItems(items) {
   if (!Array.isArray(items)) return [];
@@ -56,7 +57,8 @@ function saveHelpers(listId, helpers) {
 }
 
 router.post('/', (req, res) => {
-  const { scopeType, scopeId, title, items, editors } = req.body || {};
+  const { scopeType, scopeId, title, items, editors, sortMode } = req.body || {};
+  if (sortMode !== undefined && !SORT_MODES.includes(sortMode)) return res.status(400).json({ error: 'invalid sort mode' });
   if (!['channel', 'thread', 'dm'].includes(scopeType)) return res.status(400).json({ error: 'invalid scope' });
   const scopeIdNum = Number(scopeId);
   if (!Number.isInteger(scopeIdNum)) return res.status(400).json({ error: 'invalid scope' });
@@ -78,7 +80,7 @@ router.post('/', (req, res) => {
 
   const messageId = db.prepare('INSERT INTO messages (scope_type, scope_id, author_id, content) VALUES (?, ?, ?, ?)')
     .run(scopeType, scopeIdNum, req.user.id, sealFor(scopeType, cleanTitle)).lastInsertRowid;
-  const listId = db.prepare('INSERT INTO checklists (message_id, creator_id) VALUES (?, ?)').run(messageId, req.user.id).lastInsertRowid;
+  const listId = db.prepare('INSERT INTO checklists (message_id, creator_id, sort_mode) VALUES (?, ?, ?)').run(messageId, req.user.id, sortMode || 'uncheckedFirst').lastInsertRowid;
   insertItems(listId, scopeType, labels);
   saveHelpers(listId, helpers);
 
@@ -173,6 +175,13 @@ router.put('/:id/order', loadList, needEdit, (req, res) => {
   }
   const upd = db.prepare('UPDATE checklist_items SET position = ? WHERE id = ?');
   ids.forEach((id, pos) => upd.run(pos, id));
+  finish(req, res);
+});
+
+router.put('/:id/sort', loadList, needEdit, (req, res) => {
+  const mode = req.body && req.body.sortMode;
+  if (!SORT_MODES.includes(mode)) return res.status(400).json({ error: 'invalid sort mode' });
+  db.prepare('UPDATE checklists SET sort_mode = ? WHERE id = ?').run(mode, req.list.id);
   finish(req, res);
 });
 

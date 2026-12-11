@@ -323,11 +323,13 @@ router.get('/:id', requireMember, (req, res) => {
     if (m.restrictions & restrictions.FLAGS.name_color) user.nameColor = null;
     if (m.restrictions & restrictions.FLAGS.name_effect) { user.nameEffect = ''; user.nameFx = null; }
     const roleIds = db.prepare('SELECT role_id FROM member_roles WHERE server_id = ? AND user_id = ?').all(req.server.id, m.user_id).map((r) => r.role_id);
+    let prefersServerLook = false;
+    try { prefersServerLook = JSON.parse(m.ui_prefs || '{}').nameColorSource === 'server'; } catch { /* unreadable prefs mean the default */ }
     return {
       nickname: m.nickname,
       nameColor: m.member_color || null,
-      // May this member's own name look show here: owner, a server role or a staff role says so.
-      ownLook: everyoneMayStyle || m.user_id === req.server.owner_id || staff.has(m.user_id) || roleIds.some((id) => styleRoles.has(id)),
+      // May this member's own name look show here: owner, a server role or a staff role says so, unless they chose the server's look.
+      ownLook: !prefersServerLook && (everyoneMayStyle || m.user_id === req.server.owner_id || staff.has(m.user_id) || roleIds.some((id) => styleRoles.has(id))),
       timeoutUntil: m.timeout_until && new Date(m.timeout_until) > new Date() ? m.timeout_until : null,
       restrictions: restrictions.toNames(m.restrictions),
       transferable: req.server.owner_id === req.user.id && m.user_id !== req.user.id && canReceiveOwnership(m),

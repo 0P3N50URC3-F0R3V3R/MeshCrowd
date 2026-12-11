@@ -3,6 +3,7 @@ import { bus } from '../../js/bus.js';
 import { icons } from '../../js/icons.js';
 import { t } from '../../js/i18n.js';
 import { avatarHtml, escapeHtml, serverIconHtml, toast } from '../../js/utils.js';
+import { notesName, notesIconHtml } from '../../js/notesLabel.js';
 import {
   state, getKnownUser, isUnread, isChannelMuted, serverPrefFor, setServers, removeServer, setReadState, forumHasUnreadPosts,
 } from '../../js/state.js';
@@ -173,7 +174,7 @@ export function mountServersTab(host) {
     const welcome = detail.server.welcome_enabled
       ? `<button class="m-row m-chan" id="m-welcome"><span class="m-chan-icon">${icons.flag(20)}</span><span class="m-grow"><b>${t('shell.welcomeLabel')}</b></span></button>` : '';
     const notesRow = state.config.notesEnabled !== false
-      ? `<button class="m-row m-chan" id="m-notes"><span class="m-chan-icon">${icons.book(20)}</span><span class="m-grow"><b>${t('notes.defaultName')}</b></span></button>` : '';
+      ? `<button class="m-row m-chan" id="m-notes"><span class="m-chan-icon" data-notes-icon="20">${notesIconHtml(20)}</span><span class="m-grow"><b data-notes-label>${escapeHtml(notesName())}</b></span></button>` : '';
     box.innerHTML = notesRow + welcome + groups.map((g) => `<div class="m-section"${g.id ? ` data-cat="${g.id}"` : ''}>${escapeHtml(g.name)}</div>${g.channels.map(chanRow).join('')}`).join('')
       || `<div class="m-empty">${t('m.noResults')}</div>`;
     box.querySelector('#m-notes')?.addEventListener('click', () => nav.push('notes', {}));

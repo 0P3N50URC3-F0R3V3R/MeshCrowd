@@ -77,7 +77,16 @@ function splitUrlTail(url) {
   return [url.slice(0, end), url.slice(end)];
 }
 
-const MENTION_RE = /@([a-zA-Z0-9_.]{2,32})/g;
+// Plain text (a private note) to safe HTML where only http(s) links are clickable; whitespace stays as typed.
+export function linkifyPlain(text) {
+  return escapeHtml(text).split(URL_RE).map((part, i) => {
+    if (i % 2 === 0) return part;
+    const [url, tail] = splitUrlTail(part);
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${tail}`;
+  }).join('');
+}
+
+const MENTION_RE =/@([a-zA-Z0-9_.]{2,32})/g;
 
 function linkifyMentionsAndChannels(text, channels, mentionNames) {
   let out = mentionNames ? text.replace(MENTION_RE, (m, name) => {

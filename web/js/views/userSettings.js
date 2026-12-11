@@ -840,6 +840,7 @@ export function openUserSettings(initialTab = 'account') {
     try { landingView = (await api.getUiPrefs()).uiPrefs.landingView || 'home'; } catch { /* leave default */ }
     const unreadPrefs = unreadPrefsOf(state.uiPrefs);
     let friendsTabDefault = state.uiPrefs?.friendsTabDefault || 'lastVisited';
+    let nameColorSource = state.uiPrefs?.nameColorSource || 'own';
 
     function paint() {
       inner.innerHTML = `
@@ -896,6 +897,15 @@ export function openUserSettings(initialTab = 'account') {
         <div class="field">
           <label>${t('userSettings.initialMessagesLabel')}</label>
           <input type="number" class="input" id="f-initial-messages" min="20" max="100" value="${unreadPrefs.initialMessages}" style="max-width:120px">
+        </div>
+        <div class="divider"></div>
+        <div class="field">
+          <label>${t('userSettings.nameColorSourceLabel')}</label>
+          <select class="input" id="f-name-color-source" style="max-width:280px">
+            <option value="own" ${nameColorSource === 'own' ? 'selected' : ''}>${t('userSettings.nameColorSourceOwn')}</option>
+            <option value="server" ${nameColorSource === 'server' ? 'selected' : ''}>${t('userSettings.nameColorSourceServer')}</option>
+          </select>
+          <div class="hint">${t('userSettings.nameColorSourceHint')}</div>
         </div>
         <div class="divider"></div>
         <div class="field">
@@ -1052,6 +1062,16 @@ export function openUserSettings(initialTab = 'account') {
         try { Object.assign(state.uiPrefs, (await api.setUiPrefs({ friendsTabDefault: value })).uiPrefs); }
         catch (err) { friendsTabDefault = prev; e.target.value = prev; toast(apiErrorMessage(err), { type: 'error' }); }
       });
+      for (const [id, key] of [['#f-name-color-source', 'nameColorSource']]) {
+        inner.querySelector(id)?.addEventListener('change', async (e) => {
+          const prev = state.uiPrefs?.[key] || 'own';
+          try {
+            const res = await api.setUiPrefs({ [key]: e.target.value });
+            Object.assign(state.uiPrefs, res.uiPrefs);
+            nameColorSource = state.uiPrefs.nameColorSource || 'own'; bus.emit('ws:shared_assets_changed');
+          } catch (err) { e.target.value = prev; toast(apiErrorMessage(err), { type: 'error' }); }
+        });
+      }
       for (const [id, key, num] of [['#f-unread-line', 'unreadLine'], ['#f-unread-always', 'unreadAlways'], ['#f-unread-jump', 'unreadJump'], ['#f-unread-context', 'unreadContext', true], ['#f-initial-messages', 'initialMessages', true]]) {
         inner.querySelector(id)?.addEventListener('change', async (e) => {
           const value = num ? Number(e.target.value) : e.target.value;

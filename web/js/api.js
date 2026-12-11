@@ -474,6 +474,7 @@ export const api = {
   renameChecklistItem: (id, itemId, label) => patch(`/api/checklists/${id}/items/${itemId}`, { label }),
   deleteChecklistItem: (id, itemId) => del(`/api/checklists/${id}/items/${itemId}`),
   orderChecklist: (id, itemIds) => put(`/api/checklists/${id}/order`, { itemIds }),
+  setChecklistSort: (id, sortMode) => put(`/api/checklists/${id}/sort`, { sortMode }),
   setChecklistEditors: (id, editors) => put(`/api/checklists/${id}/editors`, { editors }),
 
   // notifications

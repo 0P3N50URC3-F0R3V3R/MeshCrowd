@@ -2,6 +2,7 @@ import { icons } from '../../js/icons.js';
 import { t } from '../../js/i18n.js';
 import { escapeHtml } from '../../js/utils.js';
 import { mountNotes } from '../../js/views/notes.js';
+import { notesName } from '../../js/notesLabel.js';
 import { mountSite } from '../../js/views/site.js';
 import { nav } from '../router.js';
 import { ensureServerDetail } from '../data.js';
@@ -18,7 +19,9 @@ function screen(el, title) {
 }
 
 export function mountNotesScreen(el) {
-  const handle = mountNotes(screen(el, t('notes.defaultName')));
+  const host = screen(el, notesName());
+  el.querySelector('h1').dataset.notesLabel = '';
+  const handle = mountNotes(host);
   return { destroy: () => handle.destroy() };
 }
 

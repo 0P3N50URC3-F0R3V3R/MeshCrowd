@@ -327,6 +327,12 @@
 .cl-head .cl-progress { margin-left: auto; flex-shrink: 0; }
 .cl-edit { background: none; border: 0; color: var(--text-muted); cursor: pointer; padding: 2px; }
 .cl-edit:hover { color: var(--text-primary); }
+.cl-card.cl-reordering { border-color: #f5c518; box-shadow: 0 0 0 1px #f5c518; }
+.cl-reorder-btn.on { color: #f5c518; }
+.cl-grip { display: none; }
+.cl-reordering .cl-item { pointer-events: none; }
+.cl-reordering .cl-grip { display: inline-grid; place-items: center; pointer-events: auto; touch-action: none; cursor: grab; margin: -6px 0 -6px -8px; padding: 10px 8px; color: var(--text-muted); }
+.cl-item.cl-lifted { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
 .cl-item { display: flex; align-items: center; gap: 8px; text-align: left; min-height: 34px; padding: 6px 10px; border: 1px solid var(--red); border-left-width: 4px; border-radius: var(--radius-md); color: var(--text-primary); font-size: 14px; cursor: pointer;
   background: rgba(242, 63, 67, 0.14); background: color-mix(in srgb, var(--red) 14%, var(--bg-input)); }
 .cl-item.on { border-color: var(--green); background: rgba(35, 165, 90, 0.2); background: color-mix(in srgb, var(--green) 20%, var(--bg-input)); }

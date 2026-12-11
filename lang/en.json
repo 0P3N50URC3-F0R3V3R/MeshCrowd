@@ -19,7 +19,7 @@
   "auth": {
     "registrationOpen": "Registration open",
     "registrationInvite": "Invite only",
-    "registrationClosed": "Registration closed",
+    "registrationClosed": "Registration is closed on this server.",
     "swarmHeading": "Public servers",
     "swarmEmpty": "No other public servers yet.",
     "changeServer": "Change server",
@@ -84,8 +84,7 @@
     "registrationLimited": "Too many accounts were created from your network recently. Please try again later.",
     "requestRejected": "The request was rejected.",
     "inviteCodeLabel": "Invite link or code",
-    "inviteCodeHint": "This server only accepts new accounts with an invitation. Paste your invite link or code.",
-    "registrationClosed": "Registration is closed on this server."
+    "inviteCodeHint": "This server only accepts new accounts with an invitation. Paste your invite link or code."
   },
   "cropEditor": {
     "title": {
@@ -400,7 +399,11 @@
     "nameFxRemoveColor": "Remove this color",
     "nameFxDefaultColors": "Default colors",
     "nameFxSpeed": "Speed (seconds per cycle)",
-    "totpPasswordLabel": "Your current password"
+    "totpPasswordLabel": "Your current password",
+    "nameColorSourceLabel": "Name colour in servers",
+    "nameColorSourceOwn": "Use my own colour and effect (where the server allows it)",
+    "nameColorSourceServer": "Use the server's colours (roles)",
+    "nameColorSourceHint": "Only matters on servers that let you use your own name style."
   },
   "federation": {
     "heading": "Federation",
@@ -1154,7 +1157,14 @@
     "titleRequired": "A checklist needs a title.",
     "needItem": "Add at least one item.",
     "couldNotSave": "Could not save the checklist.",
-    "couldNotCheck": "Could not update the item."
+    "couldNotCheck": "Could not update the item.",
+    "reorder": "Drag and drop on/off",
+    "dragHandle": "Drag to move",
+    "orderLabel": "Order",
+    "order_uncheckedFirst": "Unchecked items on top",
+    "order_uncheckedLast": "Unchecked items at the bottom",
+    "order_manual": "Off - arrange by drag and drop",
+    "orderHint": "Off adds a small button on the list that turns drag and drop on and off (yellow frame while on)."
   },
   "threadsPanel": {
     "heading": "Threads",
@@ -2356,7 +2366,13 @@
     "storageEmpty": "Nothing stored yet.",
     "storageDeleteAll": "Delete all",
     "storageDeleteConfirm": "Permanently delete all your notes and files?",
-    "storageNoRoom": "{name} does not fit: {free} of notes storage is free."
+    "storageNoRoom": "{name} does not fit: {free} of notes storage is free.",
+    "customizeTitle": "Rename or change the icon",
+    "customName": "Name",
+    "customIcon": "Icon (an emoji)",
+    "customIconPh": "e.g. 📓",
+    "customHint": "Only you see this. Leave blank for the default.",
+    "customReset": "Reset to default"
   },
   "remote": {
     "serverFallback": "Remote server",

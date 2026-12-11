@@ -51,6 +51,7 @@ export function mountYouTab(host) {
       ${bridge ? row('chatStyle', icons.messageSquare(20), t('m.chatStyle'), t(getPref('chatStyle', 'plain') === 'bubbles' ? 'm.chatStyleBubbles' : 'm.chatStylePlain')) : ''}
       ${row('notifyGrid', icons.bell(20), t('userSettings.notificationSoundStatusLabel'))}
       ${row('unreadAlways', icons.messageSquare(20), t('userSettings.unreadAlwaysLabel'), t(state.uiPrefs.unreadAlways === 'on' ? 'userSettings.unreadAlwaysOn' : 'userSettings.unreadAlwaysOff'))}
+      ${row('nameColorSource', icons.palette ? icons.palette(20) : icons.gear(20), t('userSettings.nameColorSourceLabel'), t(state.uiPrefs.nameColorSource === 'server' ? 'userSettings.nameColorSourceServer' : 'userSettings.nameColorSourceOwn'))}
       ${row('language', icons.menu(20), t('m.language'), currentLanguage())}
       ${bridge ? row('android', icons.bell(20), t('m.androidSection')) : ''}
       ${row('syncDevices', icons.link(20), t('userSync.syncDevicesButton'))}
@@ -83,6 +84,9 @@ export function mountYouTab(host) {
       } else if (id === 'unreadAlways') {
         const v = await actionSheet({ title: t('userSettings.unreadAlwaysLabel'), items: [{ id: 'off', label: t('userSettings.unreadAlwaysOff') }, { id: 'on', label: t('userSettings.unreadAlwaysOn') }] });
         if (v) { Object.assign(state.uiPrefs, (await api.setUiPrefs({ unreadAlways: v })).uiPrefs); paint(); }
+      } else if (id === 'nameColorSource') {
+        const v = await actionSheet({ title: t('userSettings.nameColorSourceLabel'), items: [{ id: 'own', label: t('userSettings.nameColorSourceOwn') }, { id: 'server', label: t('userSettings.nameColorSourceServer') }] });
+        if (v) { Object.assign(state.uiPrefs, (await api.setUiPrefs({ nameColorSource: v })).uiPrefs); bus.emit('ws:shared_assets_changed'); paint(); }
       } else if (id === 'startView') {
         const v = await actionSheet({ title: t('m.startView'), items: START_VIEWS.map(([value, key]) => ({ id: value, label: t(key) })) });
         if (v) { setPref('startView', v); paint(); }

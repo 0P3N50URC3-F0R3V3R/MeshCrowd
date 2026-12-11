@@ -307,13 +307,19 @@ export function mountChat(el, params) {
       throw err;
     }
     const list = res.messages;
+    // The reader already scrolled the cached copy: keep their place instead of jumping to the newest message when the network answers.
+    const keepPlace = paintedFromCache && userScrolled;
     if (paintedFromCache) { messages = []; paintedFromCache = false; }
     if (!unreadUpToSet) { unreadUpTo = list.reduce((mx, m) => Math.max(mx, m.id), 0); unreadUpToSet = true; }
     isLatest = !params.jumpToMessageId || windowReachesLatest(list, params.jumpToMessageId, PAGE);
     messages = mergeMessages(isLatest ? messages : [], list, deleted);
     atStart = list.length < PAGE && !params.jumpToMessageId;
-    paint();
-    if (params.jumpToMessageId && scrollToMessage(params.jumpToMessageId)) { stickToBottom = false; jumpEl.hidden = isLatest; }
+    paint({ anchor: keepPlace });
+    if (keepPlace) {
+      follow = null;
+      stickToBottom = isLatest && msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 80;
+      jumpEl.hidden = stickToBottom;
+    } else if (params.jumpToMessageId && scrollToMessage(params.jumpToMessageId)) { stickToBottom = false; jumpEl.hidden = isLatest; }
     else if (firstLoad && !params.jumpToMessageId && scrollToFirstUnread()) { /* positioned at the new-messages line */ }
     else scrollBottom();
     firstLoad = false;

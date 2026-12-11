@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderMessageContent, renderCompactSticker, avatarHtml, colorForId, initials } from './utils.js';
+import { renderMessageContent, renderCompactSticker, avatarHtml, colorForId, initials, linkifyPlain } from './utils.js';
 import { SHRUG } from './builtinSlash.js';
 
 test('shrug renders with its underscores intact', () => {
@@ -124,4 +124,9 @@ test('server icons stay frozen until hovered unless asked to animate', async () 
     assert.match(serverIconHtml(server, 48), /class="[^"]*anim-hover/);
     assert.doesNotMatch(serverIconHtml(server, 48, true), /anim-hover/);
   }
+});
+
+test('linkifyPlain links http(s) urls, escapes everything else and trims sentence punctuation', () => {
+  assert.equal(linkifyPlain('see https://a.io/x?y=1&z=2.'), 'see <a href="https://a.io/x?y=1&amp;z=2" target="_blank" rel="noopener noreferrer">https://a.io/x?y=1&amp;z=2</a>.');
+  assert.equal(linkifyPlain('<b>x</b> javascript:alert(1)'), '&lt;b&gt;x&lt;/b&gt; javascript:alert(1)');
 });

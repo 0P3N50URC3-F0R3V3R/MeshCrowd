@@ -35,3 +35,14 @@ test('unreadAlways is stored per user and rejects other values', async () => {
   const bad = await call('PUT', '/api/users/me/ui-prefs', { unreadAlways: 'maybe' }, reg.cookie);
   assert.equal(bad.body.uiPrefs.unreadAlways, undefined);
 });
+
+test('name colour source and the Notes label are sanitized and clearable', async () => {
+  const reg = await call('POST', '/api/auth/register', { username: 'ua_two', email: 'ua2@t.co', password: 'password123' });
+  const put = (b) => call('PUT', '/api/users/me/ui-prefs', b, reg.cookie).then((r) => r.body.uiPrefs);
+  const p = await put({ nameColorSource: 'server', notesName: '  Journal\n', notesIcon: '<📓>' });
+  assert.deepEqual([p.nameColorSource, p.notesName, p.notesIcon], ['server', 'Journal', '📓']);
+  const bad = await put({ nameColorSource: 'x', notesName: 'a'.repeat(100) });
+  assert.deepEqual([bad.nameColorSource, bad.notesName.length], [undefined, 40]);
+  const cleared = await put({ notesName: '', notesIcon: '' });
+  assert.deepEqual([cleared.notesName, cleared.notesIcon], [undefined, undefined]);
+});

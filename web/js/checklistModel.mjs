@@ -12,6 +12,18 @@ export function checklistProgress(cl) {
   return { done: cl.items.filter((i) => i.checked).length, total };
 }
 
+export const CHECKLIST_ORDERS = ['uncheckedFirst', 'uncheckedLast', 'manual'];
+export const DEFAULT_CHECKLIST_ORDER = 'uncheckedFirst';
+
+// Display order of a card's items: checked ones sink or rise (stable, so the hand order is kept inside each group);
+// 'manual' shows the stored order untouched.
+export function displayItems(items, order = DEFAULT_CHECKLIST_ORDER) {
+  if (order === 'manual' || !CHECKLIST_ORDERS.includes(order)) return items;
+  const unchecked = items.filter((i) => !i.checked);
+  const checked = items.filter((i) => i.checked);
+  return order === 'uncheckedLast' ? [...checked, ...unchecked] : [...unchecked, ...checked];
+}
+
 // Swap rows[i] with its neighbour; returns a new array (unchanged when the move would leave the list).
 export function moveRow(rows, i, dir) {
   const j = i + dir;

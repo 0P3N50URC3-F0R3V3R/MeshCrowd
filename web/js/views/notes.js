@@ -1,7 +1,8 @@
 import { api } from '../api.js';
 import { icons } from '../icons.js';
 import { state } from '../state.js';
-import { escapeHtml, formatTimestamp, apiErrorMessage, toast, refocusInput, formatBytes } from '../utils.js';
+import { escapeHtml, formatTimestamp, apiErrorMessage, toast, refocusInput, formatBytes, linkifyPlain } from '../utils.js';
+import { openNotesCustomize } from '../notesLabel.js';
 import { confirmModal, openModal, openContextMenu } from './modal.js';
 import { openRef } from '../saveToNotes.js';
 import { getNotesKey, encryptNote, decryptNote, encryptBytes, decryptBytes, newFileTag, packNote, unpackNote } from '../e2ee/notes.js';
@@ -10,7 +11,7 @@ import { openEmojiPicker } from './emojiPicker.js';
 import { paintMeter, openNotesStorage } from './notesStorage.js';
 import { checklistHtml, openChecklistForm } from '../checklist.js';
 
-const toCard = (n) => ({ id: n.id, items: n.body.checklist.map((i) => ({ id: i.id, label: i.text, checked: !!i.checked })) });
+const toCard = (n) => ({ id: n.id, sortMode: n.body.checklistSort, items: n.body.checklist.map((i) => ({ id: i.id, label: i.text, checked: !!i.checked })) });
 const noteOpenPanel = ({ title, html, onMount }) => openModal({ title, render(body, close) { body.innerHTML = html; onMount(body, close); } });
 
 const MAX_FILES = 5;
@@ -28,6 +29,7 @@ export function mountNotes(container) {
   let draftFiles = [];
   let draftChecklist = null;
   let draftChecklistTitle = '';
+  let draftChecklistSort = '';
   const pendingFiles = [];
   let destroyed = false;
   const imageUrls = new Map();
@@ -38,6 +40,7 @@ export function mountNotes(container) {
   container.innerHTML = `
     <div class="notes-view" style="flex:1;display:flex;flex-direction:column;min-height:0">
       <button type="button" class="notes-quota" id="notes-quota" title="${escapeHtml(t('notes.storageTitle'))}" hidden></button>
+      <div style="display:flex;justify-content:flex-end;padding:4px 12px 0"><button type="button" class="btn-icon" id="notes-customize" title="${escapeHtml(t('notes.customizeTitle'))}">${icons.edit(14)}</button></div>
       <div class="notes-list" id="notes-list" style="flex:1;overflow-y:auto;padding:16px"></div>
       <div class="notes-composer" id="notes-composer" style="padding:12px 16px;border-top:1px solid var(--border-subtle)">
         <div id="notes-draft-files" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"></div>
@@ -53,6 +56,7 @@ export function mountNotes(container) {
     </div>`;
 
   const listEl = container.querySelector('#notes-list');
+  container.querySelector('#notes-customize').addEventListener('click', openNotesCustomize);
   const input = container.querySelector('#notes-input');
   const sendBtn = container.querySelector('#notes-send');
   const fileInput = container.querySelector('#notes-file-input');
@@ -70,7 +74,7 @@ export function mountNotes(container) {
     onPurged(next) {
       setUsage(next);
       if (destroyed) return;
-      editingId = null; draftFiles = []; draftChecklist = null; draftChecklistTitle = ''; input.value = '';
+      editingId = null; draftFiles = []; draftChecklist = null; draftChecklistTitle = ''; draftChecklistSort = ''; input.value = '';
       sendBtn.textContent = t('notes.saveButton');
       notes = []; hasMore = false; renderDraft(); render();
     },
@@ -192,7 +196,7 @@ export function mountNotes(container) {
       if (n.body === null) {
         textEl.textContent = t('notes.undecryptable'); textEl.style.fontStyle = 'italic'; textEl.style.color = 'var(--text-muted)';
       } else {
-        textEl.textContent = n.body.text;
+        textEl.innerHTML = linkifyPlain(n.body.text);
         if (n.body.checklist?.length) el.querySelector('.note-checklist').innerHTML = checklistHtml(toCard(n), state.me.id, 'edit', n.body.checklistTitle || '');
         if (n.body.ref) {
           const refEl = el.querySelector('.note-ref');
@@ -233,13 +237,13 @@ export function mountNotes(container) {
     if (scrollDown) listEl.scrollTop = listEl.scrollHeight;
   }
 
-  async function persistChecklist(n, checklist, title = n.body.checklistTitle || '') {
+  async function persistChecklist(n, checklist, title = n.body.checklistTitle || '', sort = n.body.checklistSort || '') {
     try {
       const files = n.body.files.map(({ id, name, type, size, fk }) => ({ id, name, type, size, ...(fk ? { fk } : {}) }));
-      const payload = { ...(await encryptFor(n, packNote(n.body.text, files, n.body.ref, checklist, title))), fileIds: files.map((f) => f.id) };
+      const payload = { ...(await encryptFor(n, packNote(n.body.text, files, n.body.ref, checklist, title, sort))), fileIds: files.map((f) => f.id) };
       const { note } = await api.updateNote(n.id, payload);
       const idx = notes.findIndex((x) => x.id === n.id);
-      if (idx !== -1) notes[idx] = { ...note, body: { ...n.body, checklist, checklistTitle: title } };
+      if (idx !== -1) notes[idx] = { ...note, body: { ...n.body, checklist, checklistTitle: title, checklistSort: sort || undefined } };
       refreshUsage();
       render();
     } catch (err) { toast(apiErrorMessage(err, t('notes.saveError')), { type: 'error' }); }
@@ -254,6 +258,14 @@ export function mountNotes(container) {
     if (toggle) return persistChecklist(n, n.body.checklist.map((i) => (String(i.id) === toggle.dataset.clToggle ? { ...i, checked: !i.checked } : i)));
     if (e.target.closest('[data-cl-edit]')) editNoteChecklist(n);
   });
+  listEl.addEventListener('cl-reorder', (e) => {
+    e.preventDefault();
+    const n = notes.find((x) => x.id === Number(e.target.closest('.note-entry')?.dataset.id));
+    if (!n?.body?.checklist) return;
+    const byId = new Map(n.body.checklist.map((i) => [String(i.id), i]));
+    const next = e.detail.ids.map((id) => byId.get(id)).filter(Boolean);
+    if (next.length === n.body.checklist.length) persistChecklist(n, next);
+  });
   // Right click on a computer, long press on a phone.
   listEl.addEventListener('contextmenu', (e) => {
     if (!e.target.closest('.note-checklist')) return;
@@ -262,7 +274,7 @@ export function mountNotes(container) {
     e.preventDefault();
     openContextMenu(e.clientX, e.clientY, [{ label: t('checklist.editTitle'), icon: icons.edit, onClick: () => editNoteChecklist(n) }]);
   });
-  const editNoteChecklist = (n) => openChecklistForm({ openPanel: noteOpenPanel, mode: 'local', items: n.body.checklist, title: n.body.checklistTitle || '', onSave: (items, title) => persistChecklist(n, items, title) });
+  const editNoteChecklist = (n) => openChecklistForm({ openPanel: noteOpenPanel, mode: 'local', items: n.body.checklist, title: n.body.checklistTitle || '', sortMode: n.body.checklistSort, onSave: (items, title, sort) => persistChecklist(n, items, title, sort) });
 
   async function openOriginal(ref) {
     let exists = false;
@@ -286,7 +298,7 @@ export function mountNotes(container) {
       chip.append(t('checklist.noteChip', { n: draftChecklist.length }));
       const rm = document.createElement('button');
       rm.type = 'button'; rm.className = 'btn-icon'; rm.innerHTML = icons.x(12);
-      rm.addEventListener('click', () => { draftChecklist = null; draftChecklistTitle = ''; renderDraft(); });
+      rm.addEventListener('click', () => { draftChecklist = null; draftChecklistTitle = ''; draftChecklistSort = ''; renderDraft(); });
       chip.appendChild(rm);
       draftEl.appendChild(chip);
     }
@@ -369,7 +381,7 @@ export function mountNotes(container) {
   }
   container.querySelector('#notes-attach').addEventListener('click', () => fileInput.click());
   container.querySelector('#notes-checklist').addEventListener('click', () => {
-    openChecklistForm({ openPanel: noteOpenPanel, mode: 'local', items: draftChecklist || [], title: draftChecklistTitle, onSave: (items, title) => { draftChecklist = items; draftChecklistTitle = title; renderDraft(); } });
+    openChecklistForm({ openPanel: noteOpenPanel, mode: 'local', items: draftChecklist || [], title: draftChecklistTitle, sortMode: draftChecklistSort, onSave: (items, title, sort) => { draftChecklist = items; draftChecklistTitle = title; draftChecklistSort = sort; renderDraft(); } });
   });
   const emojiBtn = container.querySelector('#notes-emoji');
   emojiBtn.addEventListener('click', () => {
@@ -386,12 +398,12 @@ export function mountNotes(container) {
     for (const f of draftFiles) if (!f.attached) discardUpload(f.id);
     editingId = n.id; input.value = n.body.text;
     draftFiles = n.body.files.map((f) => ({ ...f, attached: true }));
-    draftChecklist = n.body.checklist || null; draftChecklistTitle = n.body.checklistTitle || '';
+    draftChecklist = n.body.checklist || null; draftChecklistTitle = n.body.checklistTitle || ''; draftChecklistSort = n.body.checklistSort || '';
     renderDraft(); input.focus(); sendBtn.textContent = t('notes.updateButton');
   }
   function cancelEdit() {
     for (const f of draftFiles) if (!f.attached) discardUpload(f.id);
-    editingId = null; draftFiles = []; draftChecklist = null; draftChecklistTitle = ''; input.value = ''; renderDraft(); sendBtn.textContent = t('notes.saveButton');
+    editingId = null; draftFiles = []; draftChecklist = null; draftChecklistTitle = ''; draftChecklistSort = ''; input.value = ''; renderDraft(); sendBtn.textContent = t('notes.saveButton');
   }
 
   async function submit() {
@@ -403,18 +415,18 @@ export function mountNotes(container) {
       const editing = editingId ? notes.find((n) => n.id === editingId) : null;
       const ref = editing?.body?.ref;
       const checklist = draftChecklist?.length ? draftChecklist : undefined;
-      const payload = { ...(await encryptFor(editing || NEW_NOTE, packNote(text, files, ref, checklist, draftChecklistTitle))), fileIds: files.map((f) => f.id) };
-      const body = { v: 1, text, files, ...(ref ? { ref } : {}), ...(checklist ? { checklist, ...(draftChecklistTitle ? { checklistTitle: draftChecklistTitle } : {}) } : {}) };
+      const payload = { ...(await encryptFor(editing || NEW_NOTE, packNote(text, files, ref, checklist, draftChecklistTitle, draftChecklistSort))), fileIds: files.map((f) => f.id) };
+      const body = { v: 1, text, files, ...(ref ? { ref } : {}), ...(checklist ? { checklist, ...(draftChecklistTitle ? { checklistTitle: draftChecklistTitle } : {}), ...(draftChecklistSort ? { checklistSort: draftChecklistSort } : {}) } : {}) };
       if (editingId) {
         const { note } = await api.updateNote(editingId, payload);
         const idx = notes.findIndex((n) => n.id === editingId);
         if (idx !== -1) notes[idx] = { ...note, body };
-        editingId = null; draftFiles = []; draftChecklist = null; draftChecklistTitle = ''; input.value = ''; renderDraft(); sendBtn.textContent = t('notes.saveButton');
+        editingId = null; draftFiles = []; draftChecklist = null; draftChecklistTitle = ''; draftChecklistSort = ''; input.value = ''; renderDraft(); sendBtn.textContent = t('notes.saveButton');
         render();
       } else {
         const { note } = await api.createNote(payload);
         notes.push({ ...note, body });
-        draftFiles = []; draftChecklist = null; draftChecklistTitle = ''; input.value = ''; renderDraft(); render(true);
+        draftFiles = []; draftChecklist = null; draftChecklistTitle = ''; draftChecklistSort = ''; input.value = ''; renderDraft(); render(true);
       }
     } catch (err) {
       toast(apiErrorMessage(err, t('notes.saveError')), { type: 'error' });
