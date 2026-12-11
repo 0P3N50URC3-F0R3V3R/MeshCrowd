@@ -20,9 +20,14 @@ The admin panel is shown only to accounts with a **site staff rank**. The **Owne
 | Manage Reports | Work the user report queue |
 | Prune Data | Bulk-delete history by date |
 | Manage AI | Configure AI providers and bots on any server |
+| Own Name Style | Keep your own name color and effect on every server. Ranks that existed before this permission have it |
 | Site Administrator | Bypasses all site permission checks |
 
 The panel also shows instance statistics and lets you manage users and servers.
+
+### Shared emoji, stickers and sounds
+
+**Admin, Emoji / Stickers / Soundboard** open on **All servers (shared)**. What you upload there works on every server and in direct messages. Where a server has its own item with the same name, that one wins. Managing shared items needs **Site Administrator**; picking a single server in the list manages that server's own items and needs **Manage Any Server**.
 
 ### Servers
 

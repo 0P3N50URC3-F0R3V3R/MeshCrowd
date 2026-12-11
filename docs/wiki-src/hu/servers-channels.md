@@ -85,6 +85,7 @@ A szerepkörök jogosultsági jelzők halmazai. Mindenki megkapja a beépített 
 | Tartalom ritkítása | Régi előzmények törlése ezen a szerveren |
 | Botok kezelése | A szerver botjainak létrehozása és szerkesztése |
 | Ellenőrzőlisták létrehozása | [Ellenőrzőlisták](messaging.html) küldése nyilvános csatornákban |
+| Saját névstílus | A saját névszín és effekt látszik ezen a szerveren, a szerepkörszínek helyett. Alapból ki van kapcsolva, és az Adminisztrátor jog nem tartalmazza |
 | Adminisztrátor | Minden |
 
 **Senki nem adhat olyan jogosultságot, amellyel ő maga nem rendelkezik.** A tulajdonos mindig minden jogosultsággal rendelkezik, és ezt a szabályt a szerver érvényesíti, nem a felület.
@@ -92,6 +93,8 @@ A szerepkörök jogosultsági jelzők halmazai. Mindenki megkapja a beépített 
 ### Szerepkörszínek és ikonok
 
 Minden szerepkörnek van színe, opcionális animált **néveffektje** (ugyanazok az effektek és színek, mint a személyes néveffekteknél: akiknek ez a legmagasabb színes szerepkörük, azok kapják ezen a szerveren a nevükön) és **szerepkör-ikonja**: emoji vagy feltöltött kép. A tag legmagasabb, ikonnal rendelkező szerepkörének ikonja jelenik meg a neve mellett a csevegésben és a taglistában. A tagonkénti **névszín** felülbírálása erősebb a szerepkörszínnél.
+
+A tagok saját névszíne és effektje rejtve marad, amíg be nem kapcsolod a **Saját névstílus** jogot az @everyone-nak vagy egy szerepkörnek. A szerver tulajdonosáé mindig látszik.
 
 ### Csatorna-felülbírálások
 
@@ -133,3 +136,5 @@ Az üdvözlőképernyő kiemelt csatornákat listáz az új tagoknak. Az **időz
 ## Emoji, matricák és hangok
 
 A **Szerverbeállításokban** az Emoji, Matricák és Hangtár oldalon egyenként vagy **Tömeges feltöltéssel** egyszerre többet is feltölthetsz: minden fájlból a fájl nevéről elnevezett elem lesz (betűkre, számokra és aláhúzásra tisztítva, egyedivé téve). A névre kattintva helyben átnevezheted. Az üzenetmező **hangjegy** gombja minden szerveres csatornában listázza a szerver hangjait: egy kattintás lejátssza neked, vagy az egész szobának, ha a szerveren hanghívásban vagy. Hívás nélkül, szerveres csatornában vagy szálban a kattintás **hangüzenetként** elküldi a hangot, lejátszás gombbal, amelyet bárki megnyomhat.
+
+Ezeken felül minden szerveren és privát üzenetben elérhetők a példány [közös elemei](administration.html), a választókban **Közös** néven. A privát üzenetekben is van matrica és hangjegy gomb.

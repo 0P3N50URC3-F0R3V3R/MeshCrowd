@@ -76,7 +76,7 @@ A server can give you a **nickname** that only shows there. Server admins can se
 
 In **Settings, My Account** (or **You, Profile** on the phone) pick a **name color** from the presets or with the free color picker, and optionally a **text effect**: rainbow, gradient, glow, neon, pulse, shimmer, fire or wave. A live preview shows the result. Under **Customize the effect** you can choose your own color stops (up to five: two colors give a two-color blend instead of the full rainbow) and the speed in seconds per cycle. People who prefer reduced motion see the colors without the animation.
 
-Where it shows: your **profile card** and your names in **DMs** always use your own look. In a **server**, a colored **role** wins: its color and its effect (see Roles in [Servers and channels](servers-channels.html)) replace yours, and so does a color a moderator gave you. With no colored role, your own color and effect show.
+Where it shows: your **profile card** and your names in **DMs** always use your own look. In a **server** it shows only if you are allowed to use it there: you own the server, or one of your roles (server role, @everyone or a staff rank) has **Own Name Style**. Then your color and effect win over role colors. Without it you appear with the color a moderator gave you, else with your top colored role's color and effect (see Roles in [Servers and channels](servers-channels.html)), else as a plain name.
 
 ![Name color, effect and the bio editor in My Account](../assets/img/account-effects.jpg)
 

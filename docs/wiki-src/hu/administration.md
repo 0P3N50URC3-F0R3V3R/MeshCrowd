@@ -20,9 +20,14 @@ Az adminpanel csak az **oldalszemélyzeti ranggal** rendelkező fiókoknak láts
 | Bejelentések kezelése | A felhasználói bejelentési sor feldolgozása |
 | Adatok ritkítása | Előzmények tömeges törlése dátum szerint |
 | MI kezelése | MI-szolgáltatók és botok beállítása bármely szerveren |
+| Saját névstílus | A saját névszín és effekt minden szerveren megmarad. A jog bevezetése előtt létrehozott rangok megkapták |
 | Oldal-adminisztrátor | Megkerüli az összes oldaljogosultság-ellenőrzést |
 
 A panel példányszintű statisztikákat is mutat, és lehetővé teszi a felhasználók és szerverek kezelését.
+
+### Közös emodzsik, matricák és hangok
+
+Az **Admin, Emodzsi / Matricák / Hangtár** oldal a **Minden szerver (közös)** választással nyílik meg. Amit oda feltöltesz, az minden szerveren és a privát üzenetekben is használható. Ha egy szervernek van azonos nevű saját eleme, ott az érvényes. A közös elemek kezeléséhez **Oldal-adminisztrátor** jog kell; ha a listában egy szervert választasz, annak a saját elemeit kezeled, amihez a **Bármely szerver kezelése** jog kell.
 
 ### Szerverek
 

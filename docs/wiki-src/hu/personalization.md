@@ -76,7 +76,7 @@ A szerver adhat neked **becenevet**, amely csak ott látszik. A szerveradminok t
 
 A **Beállítások, Fiókom** oldalon (telefonon **Te, Profil**) választhatsz **névszínt** az előre megadottak közül vagy a szabad színválasztóval, és opcionálisan **szövegeffektet**: szivárvány, színátmenet, ragyogás, neon, pulzálás, csillogás, tűz vagy hullám. Élő előnézet mutatja az eredményt. Az **Az effekt testreszabása** alatt saját színeket adhatsz meg (legfeljebb ötöt: két szín a teljes szivárvány helyett kétszínű átmenetet ad) és a sebességet másodperc/ciklusban. Akik a csökkentett mozgást kérik, az animáció nélkül látják a színeket.
 
-Hol látszik: a **profilkártyádon** és a **privát üzenetekben** mindig a saját megjelenésed szerepel. **Szerveren** a színes **szerepkör** erősebb: az ő színe és effektje (lásd a Szerepköröket a [Szerverek és csatornák](servers-channels.html) oldalon) felülírja a tiédet, és a moderátortól kapott szín is. Színes szerepkör nélkül a saját színed és effekted látszik.
+Hol látszik: a **profilkártyádon** és a **privát üzenetekben** mindig a saját megjelenésed szerepel. **Szerveren** csak akkor, ha ott használhatod: tiéd a szerver, vagy valamelyik szerepkörödnek (szerver-szerepkör, @everyone vagy személyzeti rang) megvan a **Saját névstílus** joga. Ilyenkor a színed és effekted erősebb a szerepkörszíneknél. E jog nélkül a moderátortól kapott színnel jelensz meg, ennek híján a legmagasabb színes szerepköröd színével és effektjével (lásd a Szerepköröket a [Szerverek és csatornák](servers-channels.html) oldalon), egyébként sima névvel.
 
 ![Névszín, effekt és bioszerkesztő a Fiókom oldalon](../assets/img/account-effects.jpg)
 
