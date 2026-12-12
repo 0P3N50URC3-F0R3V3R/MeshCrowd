@@ -8,7 +8,7 @@ import { avatarHtml, escapeHtml, toast } from '../../js/utils.js';
 import { state, pinUnseen, channelHasUnreadThreads, setReadState, nameFor, getKnownUser, removeDm } from '../../js/state.js';
 import { PERMISSIONS, has, memberPermissionBits, channelPermissionBits } from '../../js/permissions.js';
 import { nav } from '../router.js';
-import { ensureServerDetail } from '../data.js';
+import { ensureServerDetail, detailSettled } from '../data.js';
 import { handleError } from '../lib/errors.js';
 import { onLongPress } from '../lib/longPress.js';
 import { getPref } from '../lib/prefs.js';
@@ -156,7 +156,7 @@ export function mountChat(el, params) {
       api.listDmEmoji(params.dmId).then((r) => { dmEmoji = r.emoji; if (!destroyed && messages.length) paint({ anchor: true }); }).catch(() => {});
       return { placeholder: t('m.composerPhDm', { name: title }) };
     }
-    detail = await ensureServerDetail(params.serverId);
+    detail = await ensureServerDetail(params.serverId, params.channelId);
     channel = detail.channels.find((c) => c.id === params.channelId);
     applyPermissions();
     if (kind === 'thread') {
@@ -281,19 +281,22 @@ export function mountChat(el, params) {
   }
 
   const cacheKey = () => `${state.me.id}:${scopeKey}`;
-  // Last visit's newest messages, drawn before the network answers. 
+  // Last visit's newest messages, drawn before the network answers. A notification links to a message that
+  // arrived while the app was closed, newer than the copy; only a link further back waits for the network.
   let paintedFromCache = false;
   async function paintCached() {
-    if (params.jumpToMessageId) return;
+    const target = params.jumpToMessageId;
     const cached = await readMessages(cacheKey());
     if (!cached || !cached.length || destroyed || messages.length) return;
+    const has = cached.some((m) => m.id === target);
+    if (target && !has && target < cached[cached.length - 1].id) return;
     messages = cached;
     paintedFromCache = true;
     paint();
-    scrollBottom();
+    if (!has || !scrollToMessage(target)) scrollBottom();
   }
   function saveCached() {
-    if (!isLatest || params.jumpToMessageId) return;
+    if (!isLatest || !messages.length) return;
     writeMessages(cacheKey(), messages);
   }
 
@@ -306,6 +309,10 @@ export function mountChat(el, params) {
       if (err && (err.status === 403 || err.status === 404)) { deleteMessages(cacheKey()); if (paintedFromCache) { messages = []; paint(); } }
       throw err;
     }
+    // Detail taken from the last visit is still being refreshed: new messages wait for the channel's current
+    // protection switches.
+    if (kind !== 'dm') await detailSettled(params.serverId);
+    if (destroyed) return;
     const list = res.messages;
     // The reader already scrolled the cached copy: keep their place instead of jumping to the newest message when the network answers.
     const keepPlace = paintedFromCache && userScrolled;
@@ -324,6 +331,7 @@ export function mountChat(el, params) {
     else scrollBottom();
     firstLoad = false;
     saveCached();
+    bus.emit('m:chatLoaded');
     markReadSoon();
     if (!isLatest) requestAnimationFrame(() => msgsEl.dispatchEvent(new Event('scroll'))); // short window: no scroll will ever fire to pull the next page
   }
@@ -654,6 +662,8 @@ export function mountChat(el, params) {
   async function loadGated() {
     const host = el.querySelector('#m-composer-host');
     try { await loadInitial(); host.hidden = false; syncToolButtons(host); } catch (err) {
+      // Gone or no longer allowed; a copy from the last visit may have opened the screen.
+      if (!isAgeGateError(err) && (err?.status === 403 || err?.status === 404)) { handleError(err, 'm.loadFailed'); nav.back(); return; }
       if (!isAgeGateError(err)) throw err;
       host.hidden = true;
       renderAgeGate(msgsEl, { channelName: channel?.name, onConfirmed: () => { msgsEl.innerHTML = ''; loadGated().catch((e) => handleError(e, 'm.loadFailed')); }, onLeave: () => nav.back() });

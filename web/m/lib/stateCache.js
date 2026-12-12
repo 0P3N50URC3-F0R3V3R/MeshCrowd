@@ -51,10 +51,17 @@ export async function readDetail(key) {
 
 export async function writeDetail(key, detail) {
   try {
-    await run('readwrite', (s) => s.put(detail, key), DETAILS);
-    const keys = await run('readonly', (s) => s.getAllKeys(), DETAILS);
-    for (const k of keys.slice(0, Math.max(0, keys.length - KEEP_CHATS))) await run('readwrite', (s) => s.delete(k), DETAILS);
+    await run('readwrite', (s) => s.put({ ...detail, savedAt: Date.now() }, key), DETAILS);
+    await trimOldest(DETAILS);
   } catch { /* storage unavailable or full */ }
+}
+
+async function trimOldest(store) {
+  const keys = await run('readonly', (s) => s.getAllKeys(), store);
+  if (keys.length <= KEEP_CHATS) return;
+  const rows = await Promise.all(keys.map(async (k) => [k, (await run('readonly', (s) => s.get(k), store))?.savedAt || 0]));
+  rows.sort((a, b) => a[1] - b[1]);
+  for (const [k] of rows.slice(0, keys.length - KEEP_CHATS)) await run('readwrite', (s) => s.delete(k), store);
 }
 
 // Newest messages of the chats opened last, keyed `<userId>:<scope>:<id>`. Plain (unencrypted)
@@ -69,11 +76,7 @@ export async function readMessages(key) {
 export async function writeMessages(key, messages) {
   try {
     await run('readwrite', (s) => s.put({ messages: messages.slice(-KEEP_MESSAGES), savedAt: Date.now() }, key), MESSAGES);
-    const keys = await run('readonly', (s) => s.getAllKeys(), MESSAGES);
-    if (keys.length <= KEEP_CHATS) return;
-    const rows = await Promise.all(keys.map(async (k) => [k, (await run('readonly', (s) => s.get(k), MESSAGES))?.savedAt || 0]));
-    rows.sort((a, b) => a[1] - b[1]);
-    for (const [k] of rows.slice(0, keys.length - KEEP_CHATS)) await run('readwrite', (s) => s.delete(k), MESSAGES);
+    await trimOldest(MESSAGES);
   } catch { /* storage unavailable or full */ }
 }
 

@@ -51,7 +51,7 @@ export function guarded(mount) {
 
     if (getServerDetail(params.serverId)) build();
     else {
-      ensureServerDetail(params.serverId).then(() => { if (!destroyed) build(); })
+      ensureServerDetail(params.serverId, params.channelId).then(() => { if (!destroyed) build(); })
         .catch((err) => handleError(err, 'm.loadFailed'));
     }
 

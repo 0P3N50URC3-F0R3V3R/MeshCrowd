@@ -63,10 +63,17 @@ async function boot() {
   installReauthGate();
   const snapshot = await readSnapshot();
   // Session check and the lists go out together; a signed-out visitor just gets two 401s that are ignored here.
-  const mePromise = api.me();
-  const dataPromise = fetchAll();
-  mePromise.catch(() => {});
-  dataPromise.catch(() => {});
+  let mePromise;
+  let dataPromise;
+  const requestStartData = () => {
+    mePromise = api.me();
+    dataPromise = fetchAll();
+    mePromise.catch(() => {});
+    dataPromise.catch(() => {});
+  };
+  // A linked chat gets the few connections to the server first; the start-up lists wait for it.
+  const chatFirst = !!snapshot && !!parseDeepLink(location.hash);
+  if (!chatFirst) requestStartData();
   let user;
   let data = null;
   let revalidating = false;
@@ -134,6 +141,9 @@ async function boot() {
   };
   window.addEventListener('hashchange', openLink);
   const linked = !!(parseInviteHash(location.hash) || parseDeepLink(location.hash));
+  const chatLoaded = chatFirst
+    ? new Promise((resolve) => { bus.on('m:chatLoaded', resolve); setTimeout(resolve, 4000); })
+    : null;
   openLink();
   const restore = () => {
     if (!canRestore(lastPlace, state)) return false;
@@ -144,6 +154,10 @@ async function boot() {
   if (!resume) setPref('lastPlace', null);
   initShare();
   if (!revalidating) return;
+  if (chatFirst) {
+    await chatLoaded;
+    requestStartData();
+  }
   await revalidate(mePromise, dataPromise);
   // A server or DM first used last session is not in the cached start-up data yet.
   if (pending && nav.depth() === 1) restore();

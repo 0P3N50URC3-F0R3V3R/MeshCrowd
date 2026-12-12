@@ -59,27 +59,54 @@ export async function loadAll(prefetched) {
   }
 }
 
-export async function ensureServerDetail(serverId) {
+const detailRequests = new Map();
+
+async function fetchDetail(serverId) {
+  const detail = await api.getServer(serverId);
+  writeDetail(`${state.me.id}:${serverId}`, detail);
+  setServerDetail(serverId, detail);
+  return detail;
+}
+
+function requestDetail(serverId) {
+  const request = fetchDetail(serverId).finally(() => { if (detailRequests.get(serverId) === request) detailRequests.delete(serverId); });
+  detailRequests.set(serverId, request);
+  return request;
+}
+
+const loadDetail = (serverId) => detailRequests.get(serverId) || requestDetail(serverId);
+
+// Settles once no request for this server's detail is under way.
+export const detailSettled = (serverId) => Promise.resolve(detailRequests.get(serverId)).catch(() => {});
+
+// With a `channelId`, the copy from the last visit is used at once if it knows that channel, and is
+// refreshed behind it: an opening chat must not stay empty while a slow network answers.
+export async function ensureServerDetail(serverId, channelId) {
   let detail = getServerDetail(serverId);
-  if (!detail) {
-    const key = `${state.me.id}:${serverId}`;
+  if (detail) return detail;
+  const key = `${state.me.id}:${serverId}`;
+  const cached = channelId ? await readDetail(key) : null;
+  if (cached?.channels.some((c) => c.id === channelId)) {
+    setServerDetail(serverId, cached);
+    refreshServerDetailSilently(serverId);
+    detail = cached;
+  } else {
     try {
-      detail = await api.getServer(serverId);
-      writeDetail(key, detail);
+      detail = await loadDetail(serverId);
     } catch (err) {
       // No network (a fetch TypeError, not an HTTP answer): fall back to the copy from the last visit.
       if (err && err.status) throw err;
       detail = await readDetail(key);
       if (!detail) throw err;
+      setServerDetail(serverId, detail);
     }
-    setServerDetail(serverId, detail);
-    api.serverVoiceActivity(serverId).then((res) => setServerVoiceBulk(res.activity)).catch(() => {});
   }
+  api.serverVoiceActivity(serverId).then((res) => setServerVoiceBulk(res.activity)).catch(() => {});
   return detail;
 }
 
 export async function refreshServerDetailSilently(serverId) {
-  try { setServerDetail(serverId, await api.getServer(serverId)); } catch { /* likely lost access */ }
+  try { await requestDetail(serverId); } catch { /* likely lost access */ }
 }
 
 async function resync() {

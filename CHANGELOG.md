@@ -3,6 +3,10 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-12
+#### Fixed: phone stayed gray for many seconds after tapping a notification
+- The conversation now opens with the messages from the last visit and adds the new ones when the server answers. Before, it waited for three rounds of requests with an empty screen.
+- Needs the web deploy only, no new APK.
+
 #### Released: 3.33
 - 3.33 is now the stable release and replaces 3.32 (Android versionCode 36). It contains everything listed since the 3.33 nightly builds started.
 

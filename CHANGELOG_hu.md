@@ -3,6 +3,10 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-12
+#### Javítva: értesítésre koppintva a telefon sok másodpercig szürke maradt
+- A beszélgetés most azonnal megnyílik a legutóbbi látogatás üzeneteivel, az újakat a szerver válasza után teszi hozzá. Korábban három kör kérést várt meg üres képernyővel.
+- Csak webes telepítés kell, új APK nem.
+
 #### Kiadás: 3.33
 - A 3.33 mostantól a stabil kiadás, a 3.32 helyébe lép (Android versionCode 36). Mindent tartalmaz, ami a 3.33 nightly buildek indulása óta szerepel a listában.
 
