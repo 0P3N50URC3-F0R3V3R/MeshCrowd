@@ -2,6 +2,7 @@ import { api } from './api.js';
 
 const FALLBACK_CODE = 'en';
 const STORAGE_KEY = 'dismesh_lang';
+const LIST_KEY = 'mc_languages';
 
 let activeCode = FALLBACK_CODE;
 let dict = {};       // active language, merged over English
@@ -36,6 +37,22 @@ function guessBrowserCode(available) {
   return FALLBACK_CODE;
 }
 
+// The server's languages as of last time are used at once, and asked again behind that: a start must not
+// wait for a slow network only to guess a language.
+async function availableLanguages() {
+  let known = null;
+  try { known = JSON.parse(window.localStorage.getItem(LIST_KEY)); } catch { /* ignore */ }
+  const ask = () => api.getLanguages().then(({ languages }) => {
+    const codes = languages.map((l) => l.code);
+    try { window.localStorage.setItem(LIST_KEY, JSON.stringify(codes)); } catch { /* ignore */ }
+    return codes;
+  });
+  // Later, so it does not take one of the few connections while the first screen loads.
+  if (Array.isArray(known)) { setTimeout(() => ask().catch(() => {}), 8000); return new Set(known); }
+  // On a dead or very slow network this must not hold the whole app back: fall through to English.
+  return new Set(await Promise.race([ask(), new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2000))]));
+}
+
 // Resolves the language to use and loads it. `user` is the logged-in user (camelCase, may be
 // null pre-login). English is always loaded first as the fallback floor, then the chosen
 // language is merged over it so a partial translation never breaks the UI.
@@ -52,11 +69,7 @@ export async function initI18n(user) {
   }
   if (!code) {
     let available = new Set([FALLBACK_CODE]);
-    try {
-      // On a dead or very slow network this must not hold the whole app back: fall through to English.
-      const { languages } = await Promise.race([api.getLanguages(), new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2000))]);
-      available = new Set(languages.map((l) => l.code));
-    } catch { /* stay on English if the list can't be fetched */ }
+    try { available = await availableLanguages(); } catch { /* stay on English if the list can't be fetched */ }
     code = guessBrowserCode(available);
   }
 

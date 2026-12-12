@@ -3,6 +3,15 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-12
+#### Fixed: shorter loading screen on the phone
+- Starting the app no longer waits for the list of languages.
+- After a server update only the changed files are copied, so the first start no longer waits for all of them.
+- The messages of a channel are requested earlier.
+- Needs the web deploy only, no new APK.
+
+#### Fixed: a notification of a direct message from someone new did not open the conversation
+- The app showed an error and the message list instead.
+
 #### Fixed: phone stayed gray for many seconds after tapping a notification
 - The conversation now opens with the messages from the last visit and adds the new ones when the server answers. Before, it waited for three rounds of requests with an empty screen.
 - Needs the web deploy only, no new APK.

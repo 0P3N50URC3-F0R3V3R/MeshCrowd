@@ -88,7 +88,7 @@ export async function ensureServerDetail(serverId, channelId) {
   const cached = channelId ? await readDetail(key) : null;
   if (cached?.channels.some((c) => c.id === channelId)) {
     setServerDetail(serverId, cached);
-    refreshServerDetailSilently(serverId);
+    loadDetail(serverId).catch(() => {});
     detail = cached;
   } else {
     try {

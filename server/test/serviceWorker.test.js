@@ -29,7 +29,8 @@ function worker() {
     calls.push(p);
     if (files.offline || files.cut === p) throw new Error('offline');
     const body = p === '/api/build' ? JSON.stringify({ build: files.build }) : files[p];
-    const res = new Response(body ?? 'missing', { status: body === undefined ? 404 : 200 });
+    const headers = files.etags && body !== undefined ? { ETag: `"${body}"` } : {};
+    const res = new Response(body ?? 'missing', { status: body === undefined ? 404 : 200, headers });
     const clone = res.clone.bind(res);
     Object.defineProperty(res, 'type', { value: 'basic' });
     res.clone = () => Object.defineProperty(clone(), 'type', { value: 'basic' });
@@ -49,7 +50,7 @@ function worker() {
     await Promise.all(waits);
     return text;
   };
-  return { files, calls, get };
+  return { files, calls, get, stores };
 }
 
 test('cached app files are served without asking the network again', async () => {
@@ -132,4 +133,18 @@ test('language files, editable in the admin panel, are still re-checked', async 
   sw.files['/lang/en.json'] = 'words2';
   assert.equal(await sw.get('/lang/en.json'), 'words1');
   assert.equal(await sw.get('/lang/en.json'), 'words2');
+});
+
+test('only the files that changed are put aside and swapped in', async () => {
+  const sw = worker();
+  sw.files.etags = true;
+  await sw.get('/m/', 'navigate');
+  await sw.get('/js/api.js');
+  await sw.get('/m/', 'navigate');
+  Object.assign(sw.files, { build: 'b', '/js/api.js': 'v2' });
+  await sw.get('/m/', 'navigate');
+  const staged = [...sw.stores.get('mc-next-b').keys()].map((u) => new URL(u).pathname);
+  assert.deepEqual(staged.sort(), ['/__build', '/js/api.js']);
+  await sw.get('/m/', 'navigate');
+  assert.equal(await sw.get('/js/api.js'), 'v2');
 });

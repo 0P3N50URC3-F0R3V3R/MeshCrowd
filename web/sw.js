@@ -59,6 +59,9 @@ async function update() {
       if (await next.match(url)) continue;
       const file = await fetch(new Request(url), { cache: 'no-cache' });
       if (!file.ok && file.status !== 404) throw new Error(`${file.status} ${url}`);
+      // Only what changed is put aside: swapping in a few hundred same files keeps a starting page waiting.
+      const tag = file.headers.get('etag');
+      if (tag && (await cache.match(url))?.headers.get('etag') === tag) continue;
       await next.put(url, file);
     }
   };

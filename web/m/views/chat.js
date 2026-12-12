@@ -5,7 +5,7 @@ import { wirePullRefresh } from '../lib/pullRefresh.js';
 import { icons } from '../../js/icons.js';
 import { t } from '../../js/i18n.js';
 import { avatarHtml, escapeHtml, toast } from '../../js/utils.js';
-import { state, pinUnseen, channelHasUnreadThreads, setReadState, nameFor, getKnownUser, removeDm } from '../../js/state.js';
+import { state, pinUnseen, channelHasUnreadThreads, setReadState, nameFor, getKnownUser, removeDm, setDms } from '../../js/state.js';
 import { PERMISSIONS, has, memberPermissionBits, channelPermissionBits } from '../../js/permissions.js';
 import { nav } from '../router.js';
 import { ensureServerDetail, detailSettled } from '../data.js';
@@ -148,6 +148,8 @@ export function mountChat(el, params) {
 
   async function resolveContext() {
     if (kind === 'dm') {
+      // A conversation that started while the app was closed is not in the cached start-up data.
+      if (!dm()) setDms((await api.listDms()).dms);
       const d = dm();
       canManage = canEditOthers = isGroupCreator();
       const title = dmTitle(d, nameFor);
@@ -647,8 +649,8 @@ export function mountChat(el, params) {
       }));
     }
     paintHeaderActions();
-    if (kind === 'channel') api.listServerCommands(params.serverId).then((r) => { botCommands = r.commands || []; }).catch(() => {});
     await loadGated();
+    if (kind === 'channel') api.listServerCommands(params.serverId).then((r) => { botCommands = r.commands || []; }).catch(() => {});
   }
 
   // Sticker/sound buttons are pointless on a server with none; hide them once the server detail is known.

@@ -3,6 +3,15 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-12
+#### Javítva: rövidebb betöltőképernyő a telefonon
+- Az alkalmazás indulása már nem vár a nyelvek listájára.
+- Szerverfrissítés után csak a megváltozott fájlok másolódnak, így az első indulás nem vár az összesre.
+- A csatorna üzeneteit hamarabb kéri le.
+- Csak webes telepítés kell, új APK nem.
+
+#### Javítva: új beszélgetőpartner közvetlen üzenetének értesítése nem nyitotta meg a beszélgetést
+- Az alkalmazás hibát és az üzenetlistát mutatta helyette.
+
 #### Javítva: értesítésre koppintva a telefon sok másodpercig szürke maradt
 - A beszélgetés most azonnal megnyílik a legutóbbi látogatás üzeneteivel, az újakat a szerver válasza után teszi hozzá. Korábban három kör kérést várt meg üres képernyővel.
 - Csak webes telepítés kell, új APK nem.
