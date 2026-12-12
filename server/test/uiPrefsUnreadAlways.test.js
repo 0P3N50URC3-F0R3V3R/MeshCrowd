@@ -45,4 +45,11 @@ test('name colour source and the Notes label are sanitized and clearable', async
   assert.deepEqual([bad.nameColorSource, bad.notesName.length], [undefined, 40]);
   const cleared = await put({ notesName: '', notesIcon: '' });
   assert.deepEqual([cleared.notesName, cleared.notesIcon], [undefined, undefined]);
+  const path = '/uploads/foldericons/2-abc123.png';
+  assert.equal((await put({ notesIconImage: path })).notesIconImage, path);
+  assert.equal((await put({ notesName: 'x' })).notesIconImage, path);
+  assert.equal((await put({ notesIconImage: '' })).notesIconImage, undefined);
+  for (const bad of ['https://evil.test/a.png', 'javascript:alert(1)', '/uploads/foldericons/../../x.png']) {
+    assert.equal((await put({ notesIconImage: bad })).notesIconImage, undefined);
+  }
 });

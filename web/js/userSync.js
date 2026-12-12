@@ -5,6 +5,7 @@ import {
   setBookmarkIds, setReadStateBulk, setServerLayout,
 } from './state.js';
 import { applyTheme } from './theme.js';
+import { applyNotesLabel } from './notesLabel.js';
 import { toast } from './utils.js';
 import { t } from './i18n.js';
 
@@ -16,6 +17,7 @@ const READERS = {
     const root = document.documentElement.style;
     if (uiPrefs.sidebarWidth) root.setProperty('--sidebar-width', `${uiPrefs.sidebarWidth}px`);
     if (uiPrefs.membersWidth) root.setProperty('--members-width', `${uiPrefs.membersWidth}px`);
+    applyNotesLabel();
     bus.emit('state:uiPrefs');
   },
   layout: async () => setServerLayout((await api.getServerLayout()).layout),

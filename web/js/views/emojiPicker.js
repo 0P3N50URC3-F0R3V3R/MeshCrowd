@@ -4,6 +4,9 @@ import { escapeHtml } from '../utils.js';
 import { nextZIndex } from '../zstack.js';
 import { t } from '../i18n.js';
 
+// Loaded on the first search: the name list must not slow down the app's start.
+let searchEmoji = null;
+
 // Built-in emoji this device can actually draw, computed once per session.
 let supportedCategories = null;
 function getSupportedCategories() {
@@ -81,11 +84,21 @@ export function openEmojiPicker(anchorEl, onPick, customEmoji = [], onClose, cus
   function renderList() {
     const list = picker.querySelector('.ep-list');
     const q = query.trim().toLowerCase();
+    if (q && !searchEmoji) {
+      import('../emojiSearch.js').then((m) => { searchEmoji = m.searchEmoji; renderList(); });
+      return;
+    }
     if (q) {
-      const matches = categories.filter((cat) => cat.label.toLowerCase().includes(q));
+      const name = q.replace(/^:|:$/g, '');
+      const custom = customLabel.toLowerCase().includes(q) ? customEmoji : customEmoji.filter((e) => e.name.toLowerCase().includes(name));
+      const builtIn = searchEmoji(q).filter(isEmojiSupported);
+      const matches = [
+        custom.length && { label: customLabel, custom: true, emoji: custom },
+        builtIn.length && { label: t('emojiPicker.builtIn'), emoji: builtIn },
+      ].filter(Boolean);
       list.innerHTML = matches.length
         ? matches.map(renderCategoryGrid).join('')
-        : `<div class="ep-cat-label">${t('emojiPicker.noMatchingCategories')}</div>`;
+        : `<div class="ep-cat-label">${t('emojiPicker.noMatching')}</div>`;
     } else {
       const cat = categories.find((c) => c.id === activeCat) || categories[0];
       list.innerHTML = renderCategoryGrid(cat);

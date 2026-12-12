@@ -13,7 +13,7 @@ const { areFriends, isBlocked } = require('../lib/friends');
 const { broadcastPresence, notifyUser } = require('../socket/hub');
 const { syncUser, syncAfter } = require('../lib/userSync');
 const { clipBio } = require('../lib/bio');
-const { sanitizeServerLayout } = require('../lib/serverLayout');
+const { sanitizeServerLayout, FOLDER_IMAGE_PATH_RE } = require('../lib/serverLayout');
 const { sanitizeTheme } = require('../lib/theme');
 const { singleLine, statusEmoji, displayName: cleanDisplayName } = require('../lib/textSanitize');
 const { sanitizeCode, getLanguage } = require('../lib/languages');
@@ -203,12 +203,13 @@ const UI_PREF_ENUMS = {
   friendsTabDefault: new Set(['lastVisited', ...FRIENDS_TABS]), friendsLastTab: new Set(FRIENDS_TABS),
   nameColorSource: new Set(['server', 'own']),
 };
-// A personal label and icon (an emoji) for the Notes entry; blank means the default.
+// A personal label and icon (an emoji or an uploaded picture) for the Notes entry; blank means the default.
 function sanitizeNotesLabel(raw, cleaned) {
   const name = typeof raw?.notesName === 'string' ? raw.notesName.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40) : '';
   if (name) cleaned.notesName = name;
   const icon = typeof raw?.notesIcon === 'string' ? [...raw.notesIcon.replace(/[\u0000-\u001f\u007f<>&"']/g, '').trim()].slice(0, 8).join('') : '';
   if (icon) cleaned.notesIcon = icon;
+  if (typeof raw?.notesIconImage === 'string' && FOLDER_IMAGE_PATH_RE.test(raw.notesIconImage)) cleaned.notesIconImage = raw.notesIconImage;
 }
 // The microphone input mode follows the account so a fresh install does not fall back to always-on.
 function sanitizeVoiceInput(v) {

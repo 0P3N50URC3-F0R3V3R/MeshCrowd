@@ -14,7 +14,7 @@ import { previewText } from '../stickers.mjs';
 import { userActionItems, muteSubmenu, unmute } from './userMenu.js';
 import { openFullProfile } from './fullProfile.js';
 import { openReportModal } from './profile.js';
-import { notesName, notesIconHtml } from '../notesLabel.js';
+import { notesName, notesIconHtml, openNotesCustomize } from '../notesLabel.js';
 import { openDmPicker, startConversation, navigateToDm } from '../dmPicker.js';
 
 const CHANNEL_ICON = { public: icons.hash, private: icons.lock, announcement: icons.megaphone, readonly: icons.eye, voice: icons.headphones, forum: icons.messageSquare, stage: icons.stage };
@@ -139,6 +139,7 @@ export function mountChannelSidebar(container, detail) {
           <div class="channel-item ${state.view.type === 'server' && state.view.serverId === server.id && state.view.notes ? 'active' : ''}" data-notes>
             <span class="ch-icon" data-notes-icon="16">${notesIconHtml(16)}</span>
             <span class="ch-name" data-notes-label>${escapeHtml(notesName())}</span>
+            <span class="ch-gear" data-notes-gear title="${escapeHtml(t('notes.customizeTitle'))}">${icons.gear(16)}</span>
           </div>` : ''}
         ${server.welcome_enabled ? `
           <div class="channel-item ${state.view.type === 'server' && state.view.serverId === server.id && state.view.welcome ? 'active' : ''}" data-welcome>
@@ -152,6 +153,10 @@ export function mountChannelSidebar(container, detail) {
         <div id="sh-channel-list"></div>
       </div>`;
 
+    container.querySelector('[data-notes-gear]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openNotesCustomize();
+    });
     container.querySelector('[data-notes]')?.addEventListener('click', () => {
       bus.emit('ui:navigate', { type: 'server', serverId: server.id, notes: true });
     });
@@ -559,6 +564,7 @@ export function mountHomeSidebar(container) {
           <div class="nav-item ${state.view.type === 'notes' ? 'active' : ''}" id="nav-notes">
             <span class="nav-icon" data-notes-icon="20">${notesIconHtml(20)}</span>
             <span class="label" data-notes-label>${escapeHtml(notesName())}</span>
+            <span class="ch-gear" data-notes-gear title="${escapeHtml(t('notes.customizeTitle'))}">${icons.gear(16)}</span>
           </div>` : ''}
           <div class="nav-item ${activeIsFriends ? 'active' : ''}" id="nav-friends">
             <span class="nav-icon">${icons.users(20)}</span>
@@ -572,6 +578,10 @@ export function mountHomeSidebar(container) {
         <div id="hs-dm-list"></div>
       </div>`;
 
+    container.querySelector('[data-notes-gear]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openNotesCustomize();
+    });
     container.querySelector('#nav-notes')?.addEventListener('click', () => bus.emit('ui:navigate', { type: 'notes' }));
     container.querySelector('#nav-friends').addEventListener('click', () => {
       bus.emit('ui:navigate', { type: 'friends' });

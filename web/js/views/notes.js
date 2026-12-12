@@ -40,7 +40,7 @@ export function mountNotes(container) {
   container.innerHTML = `
     <div class="notes-view" style="flex:1;display:flex;flex-direction:column;min-height:0">
       <button type="button" class="notes-quota" id="notes-quota" title="${escapeHtml(t('notes.storageTitle'))}" hidden></button>
-      <div style="display:flex;justify-content:flex-end;padding:4px 12px 0"><button type="button" class="btn-icon" id="notes-customize" title="${escapeHtml(t('notes.customizeTitle'))}">${icons.edit(14)}</button></div>
+      <div class="notes-customize-row"><button type="button" class="btn-icon" id="notes-customize" title="${escapeHtml(t('notes.customizeTitle'))}">${icons.gear(16)}</button></div>
       <div class="notes-list" id="notes-list" style="flex:1;overflow-y:auto;padding:16px"></div>
       <div class="notes-composer" id="notes-composer" style="padding:12px 16px;border-top:1px solid var(--border-subtle)">
         <div id="notes-draft-files" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"></div>

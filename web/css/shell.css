@@ -248,6 +248,9 @@
 .nav-item.active { background: var(--bg-active); color: var(--interactive-active); }
 .nav-item .nav-icon { width: 20px; height: 20px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: inherit; }
 .nav-item .label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-item .ch-gear { opacity: 0; color: var(--text-muted); width: 16px; height: 16px; }
+.nav-item:hover .ch-gear { opacity: 1; }
+.nav-item .ch-gear:hover { color: var(--text-primary); }
 
 .sidebar-section-label {
   display: flex; align-items: center; justify-content: space-between;

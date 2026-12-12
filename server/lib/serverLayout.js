@@ -53,4 +53,4 @@ function sanitizeServerLayout(layout, myServerIds) {
   return cleaned;
 }
 
-module.exports = { sanitizeServerLayout, sanitizeFolderIcon, FOLDER_COLORS, FOLDER_BUILTIN_ICONS };
+module.exports = { sanitizeServerLayout, sanitizeFolderIcon, FOLDER_COLORS, FOLDER_BUILTIN_ICONS, FOLDER_IMAGE_PATH_RE };

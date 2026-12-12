@@ -1242,8 +1242,9 @@
   "emojiPicker": {
     "serverEmoji": "Szerver emojik",
     "thisServer": "Ez a szerver",
-    "noMatchingCategories": "Nincs egyező kategória",
-    "searchPlaceholder": "Kategóriák keresése"
+    "noMatching": "Nincs egyező emoji",
+    "builtIn": "Emoji",
+    "searchPlaceholder": "Emoji keresése"
   },
   "userBar": {
     "mute": "Némítás",
@@ -2369,7 +2370,8 @@
     "storageNoRoom": "{name} nem fér el: {free} szabad jegyzettárhely van.",
     "customizeTitle": "Átnevezés vagy ikoncsere",
     "customName": "Név",
-    "customIcon": "Ikon (egy emoji)",
+    "customIcon": "Ikon (emoji vagy kép)",
+    "customImageRemove": "Kép eltávolítása",
     "customIconPh": "pl. 📓",
     "customHint": "Csak te látod. Hagyd üresen az alapértelmezetthez.",
     "customReset": "Alaphelyzet"

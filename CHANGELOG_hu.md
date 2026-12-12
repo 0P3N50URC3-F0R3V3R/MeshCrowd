@@ -3,12 +3,20 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-12
+#### Javítva: az emoji kereső nem találta a beépített emojikat
+- Az emoji felugró ablak keresője név (angolul), rövidkód, ország vagy kategória alapján találja meg a beépített emojikat, a szerver emojikat név alapján. Telefonon is.
+
+#### Új: képes ikon a privát jegyzetekhez
+- A Jegyzetek elem ikonja feltöltött kép is lehet, nem csak emoji.
+- A bal oszlopban az elem melletti fogaskerék nyitja meg a beállításait (telefonon a jegyzetek fölött van).
+- Web telepítés és szerverfrissítés szükséges.
+
 #### Új: ellenőrzőlista sorrend, listánként
 - Az ellenőrzőlista űrlapján új „Sorrend” beállítás van: a be nem jelöltek legfelül (alapértelmezett), a be nem jelöltek legalul, vagy Ki. Minden lista maga tárolja (a Jegyzetekben a titkosított jegyzeten belül).
 - Kikapcsolt rendezésnél a lista egy kis gombot kap a szerkesztés gomb mellett. Ez be- és kikapcsolja a húzást (bekapcsolva sárga keret), így telefonon görgetés közben nem mozdul el véletlenül semmi.
 #### Új: privát jegyzetek linkjei és saját neve
 - A jegyzetekben az http/https linkek kattinthatók.
-- A jegyzetek feletti ceruza átnevezi a Jegyzetek elemet, és emoji ikont ad neki (csak te látod; az Alaphelyzet visszaállítja).
+- A Jegyzetek elem melletti fogaskerék átnevezi a Jegyzetek elemet, és emoji ikont ad neki (csak te látod; az Alaphelyzet visszaállítja).
 #### Új: névszín forrása
 - Beállítások > Megjelenés: válaszd a saját névszínedet és effektedet vagy a szerver szerepkörszíneit azokon a szervereken, ahol használhatod a sajátodat. Mások a következő frissítésükkor látják a változást.
 #### Javítva: a telefonos csevegés a legújabb üzenetre ugrott

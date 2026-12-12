@@ -1242,8 +1242,9 @@
   "emojiPicker": {
     "serverEmoji": "Server emoji",
     "thisServer": "This Server",
-    "noMatchingCategories": "No matching categories",
-    "searchPlaceholder": "Search categories"
+    "noMatching": "No matching emoji",
+    "builtIn": "Emoji",
+    "searchPlaceholder": "Search emoji"
   },
   "userBar": {
     "mute": "Mute",
@@ -2369,7 +2370,8 @@
     "storageNoRoom": "{name} does not fit: {free} of notes storage is free.",
     "customizeTitle": "Rename or change the icon",
     "customName": "Name",
-    "customIcon": "Icon (an emoji)",
+    "customIcon": "Icon (emoji or picture)",
+    "customImageRemove": "Remove picture",
     "customIconPh": "e.g. 📓",
     "customHint": "Only you see this. Leave blank for the default.",
     "customReset": "Reset to default"

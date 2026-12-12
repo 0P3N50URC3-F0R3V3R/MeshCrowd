@@ -3,11 +3,13 @@ import { api } from '../../js/api.js';
 import { escapeHtml } from '../../js/utils.js';
 import { t } from '../../js/i18n.js';
 import { EMOJI_CATEGORIES } from '../../js/emoji-data.js';
-import { EMOJI_SHORTCODES } from '../../js/emojiShortcodes.js';
 import { isEmojiSupported } from '../../js/emojiSupport.js';
 import { playSoundboardAudio } from '../../js/soundboardPrefs.js';
 
 export const QUICK_EMOJI = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+
+// Loaded on the first search: the name list must not slow down the app's start.
+let searchEmoji = null;
 
 const RECENT_KEY = 'mc.recentEmoji';
 function recentEmoji() { try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch { return []; } }
@@ -30,7 +32,6 @@ export function openEmojiSheet(customEmoji = [], onPick = null, customLabel = t(
       recent.length && { id: 'recent', icon: '🕘', label: t('m.emojiRecent'), emoji: recent },
       ...EMOJI_CATEGORIES.filter((c) => c.id !== 'all').map((c) => ({ ...c, emoji: c.emoji.filter(isEmojiSupported) })).filter((c) => c.emoji.length),
     ].filter(Boolean);
-    const shortcodes = Object.entries(EMOJI_SHORTCODES);
     const cell = (e) => (e.image_path
       ? `<button class="m-emoji-btn" data-e=":${escapeHtml(e.name)}:" title=":${escapeHtml(e.name)}:"><img class="custom-emoji" src="${escapeHtml(e.image_path)}" alt=":${escapeHtml(e.name)}:"></button>`
       : `<button class="m-emoji-btn" data-e="${escapeHtml(e)}">${e}</button>`);
@@ -42,11 +43,15 @@ export function openEmojiSheet(customEmoji = [], onPick = null, customLabel = t(
         const list = body.querySelector('#e-list');
         const paint = (q) => {
           q = q.trim().toLowerCase();
+          if (q && !searchEmoji) {
+            import('../../js/emojiSearch.js').then((m) => { searchEmoji = m.searchEmoji; paint(body.querySelector('#e-search').value); });
+            return;
+          }
           if (q) {
             const custom = customEmoji.filter((e) => e.name.toLowerCase().includes(q));
-            const named = shortcodes.filter(([n]) => n.includes(q)).map(([, g]) => g);
+            const named = searchEmoji(q).filter(isEmojiSupported);
             list.innerHTML = custom.length || named.length
-              ? `<div class="m-emoji-grid">${custom.map(cell).join('')}${[...new Set(named)].map(cell).join('')}</div>`
+              ? `<div class="m-emoji-grid">${custom.map(cell).join('')}${named.map(cell).join('')}</div>`
               : `<div class="m-empty">${t('m.emojiNone')}</div>`;
             return;
           }

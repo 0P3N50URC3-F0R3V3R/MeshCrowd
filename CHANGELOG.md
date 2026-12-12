@@ -3,12 +3,20 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-12
+#### Fixed: emoji search found no built-in emoji
+- The search in the emoji popup finds built-in emoji by name (English), shortcode, country or category, and server emoji by name. Phone too.
+
+#### Added: picture icon for private Notes
+- The Notes entry can use an uploaded picture, not only an emoji.
+- A cogwheel next to the entry in the left column opens its settings (on the phone it is above the notes).
+- Needs the web deploy and the server update.
+
 #### Added: checklist order, per checklist
 - The checklist form has an Order setting: unchecked items on top (default), unchecked at the bottom, or Off. It is stored with each checklist (in Notes, inside the encrypted note).
 - With Off, the list gets a small button next to the edit button. It turns drag and drop on (yellow frame) and off again, so scrolling on a phone never moves items by accident.
 #### Added: private Notes links and own name
 - http/https links in a note are clickable.
-- The pencil above your notes renames the Notes entry and gives it an emoji icon (only you see it; Reset restores the default).
+- The cogwheel next to the Notes entry renames the Notes entry and gives it an emoji icon (only you see it; Reset restores the default).
 #### Added: name colour source
 - Settings > Appearance: choose your own name colour and effect or the server's role colours, for servers where you may use your own. Other people see the change after their next refresh.
 #### Fixed: phone chat jumped to the newest message
