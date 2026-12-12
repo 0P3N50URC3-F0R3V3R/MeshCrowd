@@ -3,6 +3,9 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-12
+#### Kiadás: 3.33
+- A 3.33 mostantól a stabil kiadás, a 3.32 helyébe lép (Android versionCode 36). Mindent tartalmaz, ami a 3.33 nightly buildek indulása óta szerepel a listában.
+
 #### Javítva: az emoji kereső nem találta a beépített emojikat
 - Az emoji felugró ablak keresője név (angolul), rövidkód, ország vagy kategória alapján találja meg a beépített emojikat, a szerver emojikat név alapján. Telefonon is.
 

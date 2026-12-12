@@ -3,6 +3,9 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-12
+#### Released: 3.33
+- 3.33 is now the stable release and replaces 3.32 (Android versionCode 36). It contains everything listed since the 3.33 nightly builds started.
+
 #### Fixed: emoji search found no built-in emoji
 - The search in the emoji popup finds built-in emoji by name (English), shortcode, country or category, and server emoji by name. Phone too.
 
