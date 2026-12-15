@@ -68,7 +68,7 @@ Mindenki Jegyzeteire egy korlát vonatkozik: alapból **2 GB** (`notesQuotaMb` a
 
 ## Munkamenetek
 
-A munkamenet-élettartam oldalszintű beállítás. Az egyes munkamenetek visszavonhatók, egy fiók letiltása pedig azonnal megszünteti a munkameneteit és az élő kapcsolatait.
+A munkamenet-élettartam oldalszintű beállítás, egész napokban megadva 0-tól (a munkamenetek soha nem járnak le) 3650-ig, az **Admin panel, Áttekintés** alatt, és a változtatáskor azonnal érvénybe lép. Az egyes munkamenetek visszavonhatók, egy fiók letiltása pedig azonnal megszünteti a munkameneteit és az élő kapcsolatait.
 
 ## Adatok ritkítása
 

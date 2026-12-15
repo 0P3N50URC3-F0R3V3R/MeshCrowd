@@ -83,3 +83,9 @@ Hol látszik: a **profilkártyádon** és a **privát üzenetekben** mindig a sa
 ## Szinkron az eszközök között
 
 A beállítások automatikusan követik a fiókodat. A téma, az elrendezés, a nyelv, az értesítési szintek, a privát üzenetek beállításai, a mappák, a becenevek, a barátok és a privát csatornák az összes bejelentkezett eszközödön módosulnak pár pillanat alatt, újratöltés nélkül. Az offline vagy háttérben lévő eszköz újracsatlakozáskor, illetve az előtérbe kerüléskor zárkózik fel. A beállításokban a **Többi eszközöm frissítése** gomb csak kézi tartalék.
+
+## Hogyan mentődnek a beállítások
+
+Az egyszerű beállítások azonnal érvénybe lépnek, ahogy átállítod őket: a mező mellett rövid "Mentve" jelzés jelenik meg, és ha a szerver elutasítja a változtatást, a mező visszaáll a régi értékre, és megmondja az okát. Ez vonatkozik az Adatvédelem és biztonság, a Letöltések és az admin Áttekintés (regisztráció, munkamenet-élettartam, mellékletek, Jegyzetek) beállításaira. A szövegmezők a mezőből kilépve vagy Enterre mentenek.
+
+Azok a beállítások, amelyek azt döntik el, ki mit láthat vagy tehet, vagy amelyek összetartoznak (a fiókod és az állapotod, a szerver áttekintése, az üdvözlő üzenet, a szerepkörök, a hívásbeállítások, a biztonság, az AI- és botbeállítások, az automod, a meghívók), megtartják a **Mentés** gombot. Ha módosítasz valamit, megjelenik egy **Mentetlen módosítások** sáv **Mentés** és **Elvetés** gombbal, és az alkalmazás rákérdez, mielőtt bezárod az ablakot vagy fület váltasz függőben lévő szerkesztéssel.

@@ -95,6 +95,8 @@ Your microphone always has the browser's **echo cancellation**, **noise suppress
 
 **Echo reduction** (a separate checkbox) helps when you use speakers or an open mic: while your mic is picking up your voice, everyone else's playback is lowered by a number of decibels, by default 10. Type a value from 1 to 30 or use the up and down arrows. It uses the same sensitivity threshold as voice activation and only applies while you are actually transmitting.
 
+**Spatial audio** (a checkbox at the bottom of Voice & Video, off by default) lets you place the other people around you and hear each of them from that direction. Use headphones, it means nothing on speakers. With it on, a map button appears among the call controls. It opens a round map with you in the middle: drag anyone to any spot, or pick **Circle** or **Grid** from the Layout list, **Randomize** to scatter everyone, or **Reset** to go back to an even circle. People further out sound quieter. It works in direct and server-relayed (SFU) calls, in the browser, the desktop apps and on the phone. Only you hear the arrangement. It is never saved: every call starts with everyone on an even circle, people you did not move are re-spread when someone joins or leaves, and the ones you dragged keep their spot until you leave.
+
 All of these are saved on the device you set them on.
 
 ![Settings > Voice & Video](../assets/img/voice-settings.jpg)

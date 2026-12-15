@@ -83,3 +83,9 @@ Where it shows: your **profile card** and your names in **DMs** always use your 
 ## Syncing between devices
 
 Settings follow your account automatically. Theme, layout, language, notification levels, DM preferences, folders, nicknames, friends and private channels change on all your signed-in devices within a moment, in place, without a reload. A device that was offline or in the background catches up when it reconnects or comes back to the foreground. **Refresh my other devices** in Settings is only a manual fallback.
+
+## How settings save
+
+Simple settings apply the moment you change them: a short "Saved" tick appears next to the field, and if the server refuses the change the field goes back to the old value and says why. This covers Privacy & Safety, Downloads and the admin Overview (registration, session lifetime, attachments, Notes). Text fields save when you leave the field or press Enter.
+
+Settings that decide who can see or do what, or that belong together (your account and status, the server overview, welcome message, roles, call settings, security, AI and bot settings, automod, invites), keep a **Save** button. Once you change something, an **Unsaved changes** bar appears with **Save** and **Discard**, and the app asks before you close the dialog or switch tab with edits pending.

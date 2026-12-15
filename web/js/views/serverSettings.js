@@ -151,13 +151,13 @@ function buildServerSettings(serverId, opts) {
     else if (tab === 'emoji') renderEmoji(inner, d);
     else if (tab === 'stickers') renderStickers(inner, d);
     else if (tab === 'soundboard') renderSoundboard(inner, d);
-    else if (tab === 'bots') renderBots(inner, d);
-    else if (tab === 'invites') renderServerInvites(inner, { serverId });
+    else if (tab === 'bots') { renderBots(inner, d); trackDirty(inner, { onDiscard: () => render() }); }
+    else if (tab === 'invites') { renderServerInvites(inner, { serverId }); trackDirty(inner, { only: '#inv-vanity', saveBtn: '#inv-vanity-save', onDiscard: () => render() }); }
     else if (tab === 'insights') renderInsights(inner, { serverId });
     else if (tab === 'templates') renderServerTemplates(inner, { serverId });
     else if (tab === 'reactionroles') renderReactionRoles(inner, { serverId, roles: d.roles, channels: d.channels });
     else if (tab === 'onboarding') renderOnboardingSettings(inner, { serverId, roles: d.roles });
-    else if (tab === 'automod') renderAutomod(inner, { serverId, roles: d.roles, channels: d.channels });
+    else if (tab === 'automod') { renderAutomod(inner, { serverId, roles: d.roles, channels: d.channels }); trackDirty(inner, { only: ':not([data-toggle]):not(#am-newkind)', saveBtn: '#am-save', onDiscard: () => render() }); }
     else if (tab === 'roles') renderRoles(inner, d, isOwner);
     else if (tab === 'channels') renderChannels(inner, d, isOwner);
     else if (tab === 'members') renderMembers(inner, d, isOwner, myBits);

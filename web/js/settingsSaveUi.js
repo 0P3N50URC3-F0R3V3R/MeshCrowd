@@ -72,11 +72,11 @@ const saveButtons = (root) => [...root.querySelectorAll('button.btn-primary[id*=
 const before = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 // Only fields that a Save button follows count: that keeps ban, search and other action forms out.
-const snapshot = (root) => {
+const snapshot = (root, only) => {
   const out = {};
   const saves = saveButtons(root);
   root.querySelectorAll('input, select, textarea').forEach((el, n) => {
-    if (el.type === 'file' || el.type === 'button' || el.type === 'submit' || el.closest('.dirty-bar') || !saves.some((b) => before(el, b))) return;
+    if (el.type === 'file' || el.type === 'button' || el.type === 'submit' || el.closest('.dirty-bar') || (only && !el.matches(only)) || !saves.some((b) => before(el, b))) return;
     const key = (el.id || el.name || `#${n}`) + (el.type === 'radio' ? `:${el.value}` : '');
     out[key] = el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value;
   });
@@ -88,9 +88,9 @@ let tracked = null;
 // Forms that create or edit one thing keep their own Save button. This adds the "Unsaved changes" bar with
 // Discard (the screen redraws from stored data) and Save (presses the form's own button), and makes
 // guardLeave() ask before the settings dialog is closed or another tab opened with edits pending.
-export function trackDirty(root, { saveBtn, onDiscard, extra = () => ({}), baseExtra }) {
-  const read = () => ({ ...snapshot(root), ...extra() });
-  const model = createDirtyForm({ read, save: async () => {}, initial: baseExtra ? { ...snapshot(root), ...baseExtra } : undefined });
+export function trackDirty(root, { saveBtn, onDiscard, extra = () => ({}), baseExtra, only }) {
+  const read = () => ({ ...snapshot(root, only), ...extra() });
+  const model = createDirtyForm({ read, save: async () => {}, initial: baseExtra ? { ...snapshot(root, only), ...baseExtra } : undefined });
   const bar = document.createElement('div');
   bar.className = 'dirty-bar';
   bar.hidden = true;
@@ -102,7 +102,7 @@ export function trackDirty(root, { saveBtn, onDiscard, extra = () => ({}), baseE
   root.addEventListener('input', touched);
   root.addEventListener('change', touched);
   // Screens that fetch first and draw later (or redraw after a save) replace their fields: start over from the new ones.
-  const fields = () => [...root.querySelectorAll('input, select, textarea')].filter((el) => !el.closest('.dirty-bar'));
+  const fields = () => [...root.querySelectorAll('input, select, textarea')].filter((el) => !el.closest('.dirty-bar') && (!only || el.matches(only)));
   let seen = fields();
   const watcher = new MutationObserver(() => {
     const now = fields();

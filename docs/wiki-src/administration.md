@@ -70,7 +70,7 @@ Each person's Notes have one limit: **2 GB** by default (`notesQuotaMb` in the [
 
 ## Sessions
 
-Session lifetime is a site setting. Members can review and revoke their own sessions under **Settings, Devices** (see [Accounts](accounts.html#your-devices)), and disabling an account ends its sessions and live connections immediately.
+Session lifetime is a site setting, a whole number of days from 0 (sessions never expire) to 3650, set under **Admin Panel, Overview** and applied as you change it. Members can review and revoke their own sessions under **Settings, Devices** (see [Accounts](accounts.html#your-devices)), and disabling an account ends its sessions and live connections immediately.
 
 ## Data pruning
 

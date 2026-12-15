@@ -95,6 +95,8 @@ A mikrofonodon mindig be van kapcsolva a böngésző **visszhangszűrése**, **z
 
 A **visszhangcsökkentés** (külön jelölőnégyzet) hangszóró vagy nyitott mikrofon esetén segít: amíg a mikrofonod a hangodat érzékeli, mindenki más lejátszása adott számú decibellel halkabb lesz, alapból 10-zel. Írj be 1 és 30 közötti értéket, vagy használd a fel és le nyilakat. Ugyanazt az érzékenységi küszöböt használja, mint a hangaktivitás, és csak akkor érvényes, amikor valóban adsz.
 
+A **térbeli hang** (jelölőnégyzet a Hang és videó alján, alapból kikapcsolva) lehetővé teszi, hogy a többieket magad körül helyezd el, és mindenkit abból az irányból halld. Fejhallgatót használj, hangszórón nincs értelme. Bekapcsolva egy térkép gomb jelenik meg a hívásvezérlők között. Ez egy kerek térképet nyit, középen te vagy: bárkit bárhová húzhatsz, vagy az Elrendezés listából a **Kör** vagy a **Rács** elrendezést választhatod, a **Véletlen** gombbal szétszórhatod őket, az **Alaphelyzet** gombbal pedig visszatérhetsz az egyenletes körhöz. Aki távolabb van, halkabban szól. Közvetlen és szerveren át menő (SFU) hívásban is működik, böngészőben, az asztali alkalmazásokban és telefonon is. Az elrendezést csak te hallod. Soha nincs elmentve: minden hívás egyenletes körrel indul, akit nem mozgattál, azt újra elosztja a program, ha valaki csatlakozik vagy kilép, akit pedig odahúztál, az a helyén marad, amíg ki nem lépsz.
+
 Mindez azon az eszközön marad meg, amelyen beállítod.
 
 ![Beállítások > Hang és videó](../assets/img/voice-settings.jpg)

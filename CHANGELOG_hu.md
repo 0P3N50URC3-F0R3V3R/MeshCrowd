@@ -13,7 +13,7 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 
 #### Változás: egységes mentés a beállításoknál
 - Az egyszerű beállítások azonnal érvénybe lépnek, ahogy átállítod őket, a mező mellett rövid "Mentve" jelzéssel: Adatvédelem és biztonság, Letöltések, és az admin Áttekintés (regisztráció, munkamenet élettartama, mellékletek, jegyzetek). A szövegmezők a mezőből kilépve vagy Enterre mentenek, és ha a szerver elutasítja, visszaáll a régi érték egy üzenettel.
-- Azok az űrlapok, amelyek azt érintik, ki mit láthat vagy tehet, vagy összetartoznak (fiók, állapot, szerver áttekintés, üdvözlő üzenet, szerepkörök, hívásbeállítások, biztonság, AI, példány), megtartják a Mentés gombot. Mostantól "Mentetlen módosítások" sávot mutatnak Mentés és Elvetés gombbal, és rákérdeznek, mielőtt bezárod az ablakot vagy fület váltasz függőben lévő szerkesztéssel.
+- Azok az űrlapok, amelyek azt érintik, ki mit láthat vagy tehet, vagy összetartoznak (fiók, állapot, szerver áttekintés, üdvözlő üzenet, szerepkörök, hívásbeállítások, biztonság, AI, példány, botok, automod, meghívók), megtartják a Mentés gombot. Mostantól "Mentetlen módosítások" sávot mutatnak Mentés és Elvetés gombbal, és rákérdeznek, mielőtt bezárod az ablakot vagy fület váltasz függőben lévő szerkesztéssel.
 
 #### Javítva: gyorsabb indulás Androidon, értesítésből is
 - Az alkalmazás azonnal kéri a szerver oldalát, a betöltőképernyő fölötte látszik, ahelyett hogy előbb egy betöltő oldalt mutatna és csak utána indítaná a kérést. Lassú kapcsolaton nagyjából egy másodperccel gyorsabb.
