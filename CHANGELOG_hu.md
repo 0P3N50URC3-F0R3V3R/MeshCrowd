@@ -3,6 +3,9 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-15
+#### Javítva: ha egy csatornát elolvasol az egyik eszközödön, a többin eltűnik az értesítés
+- A telefonon elolvasott csatorna vagy szál értesítése a gépen megmaradt (csak a DM-ek szinkronizáltak). A szerver mostantól szól a többi bejelentkezett eszközödnek az olvasásról, így a gép is eltünteti. A fordított irány (gépen olvasol, a telefon értesítése eltűnik) eddig is működött.
+
 #### Kiadás: 3.34 (előzetes kiadás)
 - A 2026-12-15-i változások 3.34-ként jelennek meg, Android versionCode 37. A 3.33 marad a stabil kiadás.
 

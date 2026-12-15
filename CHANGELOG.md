@@ -3,6 +3,9 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-15
+#### Fixed: reading a channel on one device now clears the notification on your other devices
+- Reading a channel or thread on the phone left its popup and tray entry on the PC (only DMs synced). The server now tells your other signed-in devices about the read, so the PC dismisses it. The reverse (PC read clears the phone) already worked through the push wake-up.
+
 #### Release: 3.34 (pre-release)
 - Everything below from 2026-12-15 ships as 3.34, Android versionCode 37. 3.33 stays the stable release.
 

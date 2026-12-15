@@ -88,6 +88,8 @@ router.put('/:scopeType/:scopeId', (req, res) => {
     const { viewers } = channelSeen.sync(channel);
     if (viewers) notifyUserIds(viewers, { type: 'channel_read', channelId: channel.id, userId: req.user.id, messageId });
   }
+  // The reader's other devices drop their own popups/badges; DMs already reach them through dm_read.
+  if (!force && !(scopeType === 'dm' && !hidden)) notifyUserIds([req.user.id], { type: 'read_sync', scopeType, scopeId, messageId });
   // A phone that already announced something from this scope should take it down: wake it (coalesced) for a poll.
   const announced = !force && (scopeType === 'thread'
     ? db.prepare("SELECT 1 FROM notifications_outbox WHERE user_id = ? AND kind IS NULL AND scope_type = 'channel' LIMIT 1").get(req.user.id)

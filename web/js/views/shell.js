@@ -262,6 +262,7 @@ export async function mountShell(root) {
     try { setServers((await api.listServers()).servers); } catch { /* the rail just won't show the new server until next refresh */ }
   });
   bus.on('ws:friend_voice', ({ userId, channel }) => setFriendVoice(userId, channel));
+  bus.on('ws:read_sync', ({ scopeType, scopeId, messageId }) => setReadState(scopeType, scopeId, messageId));
   bus.on('ws:dm_read', ({ dmId, userId, messageId }) => applyDmRead(dmId, userId, messageId));
   bus.on('dms:unknownScope', () => refreshDmsSilently());
   bus.on('ws:member_leave', ({ serverId }) => refreshServerDetailSilently(serverId));
