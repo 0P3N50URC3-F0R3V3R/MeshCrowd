@@ -3,6 +3,18 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-15
+#### Release: 3.34 (pre-release)
+- Everything below from 2026-12-15 ships as 3.34, Android versionCode 37. 3.33 stays the stable release.
+
+#### Changed: pull-to-refresh in chats
+- Pulling up at the end of a chat now shows a soft colour smudge under your finger instead of a "Refreshing" popup, and a small translucent spinner while it loads.
+
+#### Fixed: phone kept serving old data after opening from a push notification
+- If the app was started by a notification before the network was ready, it stayed in offline mode until restarted, so pull-to-refresh showed an old copy of the chat. It now leaves that mode as soon as the network is usable and when the app comes back to the front. (Needs the new APK.)
+
+#### Fixed: chat pull-to-refresh on the phone could replace the chat with an old copy
+- After opening a chat from a notification, pulling down to refresh could swap the chat for the messages up to the notification, until the app was restarted. Message lists are now always fetched fresh from the server instead of the phone's HTTP cache.
+
 #### Added: spatial audio in voice calls (off by default)
 - New option in Settings, Voice and Video: place the other people around you on a map and hear each of them from that direction. Use headphones.
 - In a call a map button opens a round map with you in the middle. Drag people anywhere, or use Circle, Grid, Randomize or Reset. Works on PC, in the browser and on the phone (touch), in direct and server-relayed calls.

@@ -404,6 +404,7 @@ export function mountChat(el, params) {
   const enqueue = (fn, recover = true) => {
     queue = queue.then(() => Promise.race([fn(), new Promise((resolve) => setTimeout(resolve, 20000, STALLED))]))
       .then((r) => { if (r === STALLED && recover && !destroyed) refetchLatest(false); }).catch(() => {});
+    return queue;
   };
   if (kind === 'dm') {
     offs.push(bus.on('state:dms', () => {

@@ -10,7 +10,7 @@ class ApiError extends Error {
   }
 }
 
-async function request(method, path, { json, form, query, timeout = method === 'GET' ? 30000 : 0 } = {}) {
+async function request(method, path, { json, form, query, fresh, timeout = method === 'GET' ? 30000 : 0 } = {}) {
   let url = path;
   if (query) {
     const qs = new URLSearchParams();
@@ -22,6 +22,8 @@ async function request(method, path, { json, form, query, timeout = method === '
   }
 
   const opts = { method, credentials: 'include' };
+  // The Android WebView answers from its HTTP cache without asking when it thinks it is offline; a message list must never come from there.
+  if (fresh) opts.cache = 'no-store';
   if (form) {
     opts.body = form;
   } else if (json !== undefined) {
@@ -40,7 +42,7 @@ async function request(method, path, { json, form, query, timeout = method === '
   return body;
 }
 
-const get = (path, query) => request('GET', path, { query });
+const get = (path, query, fresh) => request('GET', path, { query, fresh });
 const post = (path, json) => request('POST', path, { json });
 const patch = (path, json) => request('PATCH', path, { json });
 const del = (path) => request('DELETE', path);
@@ -368,7 +370,7 @@ export const api = {
 
   // messages (channel scope)
   listChannelMessages: (serverId, channelId, { before, after, limit, around } = {}) =>
-    get(`/api/servers/${serverId}/channels/${channelId}/messages`, { before, after, limit, around }),
+    get(`/api/servers/${serverId}/channels/${channelId}/messages`, { before, after, limit, around }, true),
   sendChannelMessage: (serverId, channelId, { content, files, onProgress, replyToMessageId, stickerId, voiceDurationMs, signal, soundId }) =>
     uploadMessage(`/api/servers/${serverId}/channels/${channelId}/messages`, content, files, onProgress, replyToMessageId, stickerId, voiceDurationMs, signal, soundId),
   globalSearch: (q, serverId, { limit } = {}) => get('/api/search', { q, serverId, limit }),
@@ -414,7 +416,7 @@ export const api = {
     return postForm(`/api/servers/${serverId}/channels/${channelId}/threads/${threadId}/icon`, fd);
   },
   listThreadMessages: (serverId, channelId, threadId, { before, after, limit, around } = {}) =>
-    get(`/api/servers/${serverId}/channels/${channelId}/threads/${threadId}/messages`, { before, after, limit, around }),
+    get(`/api/servers/${serverId}/channels/${channelId}/threads/${threadId}/messages`, { before, after, limit, around }, true),
   sendThreadMessage: (serverId, channelId, threadId, { content, files, onProgress, replyToMessageId, stickerId, voiceDurationMs, signal, soundId }) =>
     uploadMessage(`/api/servers/${serverId}/channels/${channelId}/threads/${threadId}/messages`, content, files, onProgress, replyToMessageId, stickerId, voiceDurationMs, signal, soundId),
 
@@ -439,7 +441,7 @@ export const api = {
   openDm: (userId) => post('/api/dms', { userId }),
   openGroupDm: (userIds, name) => post('/api/dms/group', { userIds, name }),
   addDmMembers: (dmId, userIds, name) => post(`/api/dms/${dmId}/members`, { userIds, name }),
-  listDmMessages: (dmId, { before, after, limit, around } = {}) => get(`/api/dms/${dmId}/messages`, { before, after, limit, around }),
+  listDmMessages: (dmId, { before, after, limit, around } = {}) => get(`/api/dms/${dmId}/messages`, { before, after, limit, around }, true),
   listAvailableStickers: () => get('/api/dms/stickers'),
   listDmEmoji: (dmId) => get(`/api/dms/${dmId}/emoji`),
   listAvailableSounds: () => get('/api/dms/sounds'),

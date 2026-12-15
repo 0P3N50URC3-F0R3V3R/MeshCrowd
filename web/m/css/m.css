@@ -380,3 +380,10 @@ button.m-att-file { width: 100%; border: 0; text-align: left; font: inherit; }
 
 /* From shell.css, which the phone does not load; shared dialogs rely on it. */
 .hidden { display: none !important; }
+
+.m-pull { position: fixed; height: 160px; overflow: hidden; pointer-events: none; z-index: 40; transition: opacity .25s; }
+.m-pull-out { opacity: 0; }
+.m-pull-smudge { position: absolute; left: -110px; bottom: -90px; width: 220px; height: 180px; border-radius: 50%; background: radial-gradient(closest-side, var(--brand, #14b8a6), transparent); filter: blur(22px); scale: var(--k, 1) 1; will-change: transform, opacity; transition: opacity .12s; }
+.m-pull-busy .m-pull-smudge { opacity: .3 !important; }
+.m-pull-spin { position: absolute; bottom: 28px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); border-top-color: rgba(255,255,255,.75); animation: m-pull-rot .8s linear infinite; }
+@keyframes m-pull-rot { to { transform: rotate(360deg); } }

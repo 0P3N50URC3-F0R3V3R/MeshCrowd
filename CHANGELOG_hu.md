@@ -3,6 +3,18 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-15
+#### Kiadás: 3.34 (előzetes kiadás)
+- A 2026-12-15-i változások 3.34-ként jelennek meg, Android versionCode 37. A 3.33 marad a stabil kiadás.
+
+#### Módosítva: húzásos frissítés a chatekben
+- A chat aljánál felfelé húzva mostantól színes elmosódás követi az ujjat a "Frissítés" felugró helyett, betöltés közben pedig kis áttetsző körforgó jelenik meg.
+
+#### Javítva: a telefon régi adatot mutatott push értesítésből megnyitás után
+- Ha az értesítés még a hálózat előtt indította az appot, az újraindításig offline módban maradt, ezért a húzásos frissítés a chat régi példányát mutatta. Mostantól a hálózat használhatóvá válásakor és az app előtérbe kerülésekor kilép ebből. (Új APK kell hozzá.)
+
+#### Javítva: a chat lehúzásos frissítése a telefonon régi példányra cserélhette a chatet
+- Értesítésből megnyitott chatben a lehúzásos frissítés az értesítésig tartó üzenetekre cserélhette a chatet az app újraindításáig. Az üzenetlistákat mostantól mindig frissen kéri le a szerverről, nem a telefon HTTP-gyorsítótárából.
+
 #### Új: térbeli hang a hanghívásokban (alapból kikapcsolva)
 - Új beállítás a Beállítások, Hang és videó alatt: a többieket magad körül egy térképen helyezheted el, és mindenkit abból az irányból hallasz. Fejhallgatót érdemes használni.
 - Hívás közben egy térkép gomb kerek térképet nyit, középen te vagy. Az embereket bárhová húzhatod, vagy használhatod a Kör, Rács, Véletlen és Alaphelyzet gombokat. PC-n, böngészőben és telefonon (érintéssel) is működik, közvetlen és szerveren át menő hívásban is.

@@ -323,6 +323,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         NotificationPoller.appVisible = true
+        recoverCacheMode()
         NotificationHelper.cancelMessages(this)
         if (settings.configured) PushControl.syncGoogle(this)
         UpdateManager.schedule(this)
@@ -409,6 +410,12 @@ class MainActivity : AppCompatActivity() {
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
+    // A failed first load (a notification tap wakes the radio late) leaves the cache-first mode on; once the network is
+    // usable again it must not keep answering every request from the cache until the app is restarted.
+    private fun recoverCacheMode() {
+        if (serverFailed && hasNetwork() && !offlineShown) { serverFailed = false; applyCacheMode() }
+    }
+
     private fun applyCacheMode() {
         cacheFirst = OfflineCache.preferCache(hasNetwork(), serverFailed)
         webView.settings.cacheMode = if (cacheFirst) WebSettings.LOAD_CACHE_ELSE_NETWORK else WebSettings.LOAD_DEFAULT
@@ -422,6 +429,7 @@ class MainActivity : AppCompatActivity() {
             private fun changed() = runOnUiThread {
                 if (isDestroyed || !::webView.isInitialized) return@runOnUiThread
                 val wasOffline = cacheFirst
+                recoverCacheMode()
                 applyCacheMode()
                 if (offlineShown && wasOffline && !cacheFirst && settings.configured) loadApp(null)
             }

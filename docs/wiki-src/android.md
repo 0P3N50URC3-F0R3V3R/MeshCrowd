@@ -65,7 +65,7 @@ From the 3.33 server update the phone offers what the desktop right-click menus 
 - **Conversation, friend or member**: favourite, timed mute, profile, call, note, nickname, close, invite to server, remove, ignore, block and report. The profile sheet offers the same.
 - **Checklist**: edit.
 
-Also on the phone: group history cleanup, thread icons, friends' voice activity, custom status, notification settings and About. Pull up past the newest message to fetch anything new from the server.
+Also on the phone: group history cleanup, thread icons, friends' voice activity, custom status, notification settings and About. Pull up past the newest message to fetch anything new from the server: a soft colour smudge follows your finger, then a small spinner shows while it loads.
 
 ![The long press menu of a channel on a phone](../assets/img/m-channel-menu.jpg)
 

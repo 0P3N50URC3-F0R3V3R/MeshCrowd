@@ -65,7 +65,7 @@ A 3.33-as szerverfrissítéstől a telefon is tudja, amit az asztali jobb gombos
 - **Beszélgetés, barát vagy tag**: kedvenc, időzített némítás, profil, hívás, jegyzet, becenév, bezárás, meghívás szerverre, eltávolítás, figyelmen kívül hagyás, letiltás és jelentés. A profillap ugyanezt kínálja.
 - **Ellenőrzőlista**: szerkesztés.
 
-A telefonon elérhető még: csoportos előzmények takarítása, szálikonok, a barátok hangaktivitása, egyéni állapot, értesítési beállítások és a Névjegy. A legújabb üzeneten túlhúzva felfelé lekéri az újdonságokat a szerverről.
+A telefonon elérhető még: csoportos előzmények takarítása, szálikonok, a barátok hangaktivitása, egyéni állapot, értesítési beállítások és a Névjegy. A legújabb üzeneten túlhúzva felfelé lekéri az újdonságokat a szerverről: az ujjadat színes elmosódás követi, betöltés közben pedig kis körforgó látszik.
 
 ![Egy csatorna hosszú nyomásos menüje telefonon](../assets/img/m-channel-menu.jpg)
 
