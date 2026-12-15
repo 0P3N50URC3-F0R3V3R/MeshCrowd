@@ -3,6 +3,9 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-15
+#### Javítva: a munkamenet élettartama értelmetlen értékeket is elfogadott
+- Az admin munkamenet-élettartam mostantól csak egész napokat fogad el 0 (soha nem jár le) és 3650 között. Negatív vagy óriási számot korábban eltárolt, az óriási pedig elronthatta a bejelentkezést.
+
 #### Változás: egységes mentés a beállításoknál
 - Az egyszerű beállítások azonnal érvénybe lépnek, ahogy átállítod őket, a mező mellett rövid "Mentve" jelzéssel: Adatvédelem és biztonság, Letöltések, és az admin Áttekintés (regisztráció, munkamenet élettartama, mellékletek, jegyzetek). A szövegmezők a mezőből kilépve vagy Enterre mentenek, és ha a szerver elutasítja, visszaáll a régi érték egy üzenettel.
 - Azok az űrlapok, amelyek azt érintik, ki mit láthat vagy tehet, vagy összetartoznak (fiók, állapot, szerver áttekintés, üdvözlő üzenet, szerepkörök, hívásbeállítások, biztonság, AI, példány), megtartják a Mentés gombot. Mostantól "Mentetlen módosítások" sávot mutatnak Mentés és Elvetés gombbal, és rákérdeznek, mielőtt bezárod az ablakot vagy fület váltasz függőben lévő szerkesztéssel.

@@ -3,6 +3,9 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-15
+#### Fixed: session lifetime accepted nonsense values
+- The admin session lifetime now only accepts whole days from 0 (never expires) to 3650. A negative or huge number used to be stored, and a huge one could break sign-in.
+
 #### Changed: one way to save settings
 - Simple settings now apply the moment you change them, with a short "Saved" tick next to the field: Privacy and Safety, Downloads, and the admin Overview (registration, session lifetime, attachments, notes). Text fields save when you leave them or press Enter, and go back to the old value with a message if the server refuses.
 - Forms that change who can see or do what, or that belong together (account, status, server overview, welcome message, roles, call settings, security, AI, instance), keep their Save button. They now show an "Unsaved changes" bar with Save and Discard, and ask before you close the dialog or switch tab with edits pending.

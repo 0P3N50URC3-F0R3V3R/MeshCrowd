@@ -127,6 +127,17 @@ test('turning Notes off blocks the API and keeps the data', async () => {
   assert.equal((await call(w.user, 'GET', '/api/notes')).data.notes.length, 1);
 });
 
+test('session lifetime must be a whole number of days from 0 to 3650', async () => {
+  const admin = mkUser('admin');
+  const siteSettings = require('../lib/siteSettings');
+  for (const bad of [-5, 1.5, 4000, 'abc', 1e12]) {
+    assert.equal((await call(admin, 'PATCH', '/api/admin/settings', { sessionTtlDays: bad }, admins())).status, 400, String(bad));
+  }
+  assert.equal((await call(admin, 'PATCH', '/api/admin/settings', { sessionTtlDays: 45 }, admins())).data.sessionTtlDays, 45);
+  assert.equal((await call(admin, 'PATCH', '/api/admin/settings', { sessionTtlDays: 0 }, admins())).data.sessionTtlDays, 0);
+  assert.equal(siteSettings.getSessionTtlDays(), 0);
+});
+
 test('only a site administrator can delete a user\'s notes, files included', async () => {
   const w = world();
   const admin = mkUser('admin');

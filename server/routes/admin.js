@@ -117,8 +117,8 @@ router.get('/settings', (req, res) => {
 router.patch('/settings', requireSitePerm(SITE_PERMISSIONS.SITE_ADMINISTRATOR), (req, res) => {
   if (req.body?.sessionTtlDays !== undefined) {
     const days = Number(req.body.sessionTtlDays);
-    if (!Number.isFinite(days)) return res.status(400).json({ error: 'sessionTtlDays must be a number' });
-    siteSettings.set('session_ttl_days', Math.trunc(days));
+    if (!Number.isInteger(days) || days < 0 || days > 3650) return res.status(400).json({ error: 'sessionTtlDays must be a whole number between 0 and 3650' });
+    siteSettings.set('session_ttl_days', days);
   }
   if (req.body?.maxUploadMb !== undefined) {
     const mb = Number(req.body.maxUploadMb);
