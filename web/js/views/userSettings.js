@@ -17,6 +17,7 @@ import { avatarHtml, BIO_MAX, colorForId, escapeHtml, toast, apiErrorMessage, ba
 import { openAdminPanel } from './admin.js';
 import { confirmModal } from './modal.js';
 import { nextZIndex } from '../zstack.js';
+import { autosave, trackDirty, guardLeave } from '../settingsSaveUi.js';
 import { voicePrefs, keyLabel, PTT_DELAY_MAX_MS, ECHO_DB_MIN, ECHO_DB_MAX } from '../voicePrefs.js';
 import { soundboardPrefs } from '../soundboardPrefs.js';
 import { statusEmojiFieldHtml, bindStatusEmojiField } from './statusEmojiField.js';
@@ -50,6 +51,7 @@ export function openUserSettings(initialTab = 'account') {
   document.body.appendChild(overlay);
 
   function close() {
+    if (!guardLeave()) return;
     overlay.remove();
     document.removeEventListener('keydown', onKey);
   }
@@ -82,15 +84,15 @@ export function openUserSettings(initialTab = 'account') {
       <button class="settings-close" id="sc-close">${icons.x(18)}</button>`;
 
     restoreNavScroll(overlay, navX);
-    overlay.querySelectorAll('[data-tab]').forEach((n) => n.addEventListener('click', () => { tab = n.dataset.tab; render(); }));
+    overlay.querySelectorAll('[data-tab]').forEach((n) => n.addEventListener('click', () => { if (n.dataset.tab !== tab && !guardLeave()) return; tab = n.dataset.tab; render(); }));
     overlay.querySelector('[data-admin]')?.addEventListener('click', () => { close(); openAdminPanel(); });
     overlay.querySelector('[data-logout]').addEventListener('click', doLogout);
     overlay.querySelector('#sc-close').addEventListener('click', close);
     overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) close(); });
 
     const inner = overlay.querySelector('#sc-inner');
-    if (tab === 'account') renderAccount(inner);
-    else if (tab === 'status') renderStatus(inner);
+    if (tab === 'account') { renderAccount(inner); trackDirty(inner, { saveBtn: '#acc-save', onDiscard: () => render() }); }
+    else if (tab === 'status') { renderStatus(inner); trackDirty(inner, { saveBtn: '#status-save', onDiscard: () => render() }); }
     else if (tab === 'notifications') renderNotifications(inner);
     else if (tab === 'voice') renderVoice(inner);
     else if (tab === 'appearance') renderAppearance(inner);
@@ -815,26 +817,21 @@ export function openUserSettings(initialTab = 'account') {
         <div class="hint" style="margin-top:6px">${escapeHtml(t('userSettings.downloadsDefaultHint', { dir: settings.defaultDownloadDir }))}</div>
       </div>
       <div style="display:flex;gap:8px">
-        <button class="btn btn-primary" id="f-dl-save">${t('userSettings.downloadsSaveButton')}</button>
         <button class="btn btn-ghost" id="f-dl-open">${t('userSettings.downloadsOpenFolder')}</button>
       </div>`;
     const dirInput = inner.querySelector('#f-dl-dir');
-    const saveDir = async () => {
-      const r = await window.dismeshClient.setAppSettings({ downloadDir: dirInput.value.trim() });
-      if (r && r.ok === false) toast(t('userSettings.downloadsInvalidPathToast'), { type: 'error' });
-      else toast(t('userSettings.downloadsSavedToast'));
+    const setDl = async (patch) => {
+      const r = await window.dismeshClient.setAppSettings(patch);
+      if (r && r.ok === false) throw new Error(t('userSettings.downloadsInvalidPathToast'));
     };
-    inner.querySelectorAll('input[name="f-dl-mode"]').forEach((r) => r.addEventListener('change', async (e) => {
-      await window.dismeshClient.setAppSettings({ downloadMode: e.target.value });
-      toast(t('userSettings.downloadsSavedToast'));
-    }));
+    autosave([...inner.querySelectorAll('input[name="f-dl-mode"]')], (v) => setDl({ downloadMode: v }));
+    const dirSave = autosave(dirInput, (v) => setDl({ downloadDir: v }));
     inner.querySelector('#f-dl-browse').addEventListener('click', async () => {
       const dir = await window.dismeshClient.selectDownloadDir();
       if (!dir) return;
       dirInput.value = dir;
-      await saveDir();
+      dirSave.flush();
     });
-    inner.querySelector('#f-dl-save').addEventListener('click', saveDir);
     inner.querySelector('#f-dl-open').addEventListener('click', () => window.dismeshClient.openDownloadDir());
   }
 
@@ -1388,7 +1385,6 @@ export function openUserSettings(initialTab = 'account') {
         <input type="checkbox" id="f-discoverable" ${me.discoverable !== false ? 'checked' : ''}>
         <span>${t('userSettings.discoverableCheckbox')}</span>
       </label>
-      <button class="btn btn-primary" id="priv-save">${t('common.save')}</button>
 
       <h2 style="margin-top:32px">${t('passport.changePasswordHeading')}</h2>
       <div id="pw-section"></div>
@@ -1396,17 +1392,14 @@ export function openUserSettings(initialTab = 'account') {
       <h2 style="margin-top:32px">${t('userSettings.twoFactorAuthHeading')}</h2>
       <div id="totp-section"></div>`;
 
-    inner.querySelector('#priv-save').addEventListener('click', async () => {
-      const dmPrivacy = inner.querySelector('#f-dm-privacy').value;
-      const profilePrivacy = inner.querySelector('#f-profile-privacy').value;
-      const discoverable = inner.querySelector('#f-discoverable').checked;
-      try {
-        const res = await api.updateMe({ dmPrivacy, profilePrivacy, discoverable });
-        Object.assign(state.me, res.user);
-        bus.emit('state:me');
-        toast(t('userSettings.privacyUpdatedToast'));
-      } catch (err) { toast(apiErrorMessage(err), { type: 'error' }); }
-    });
+    const savePrivacy = (field) => async (value) => {
+      const res = await api.updateMe({ [field]: value });
+      Object.assign(state.me, res.user);
+      bus.emit('state:me');
+    };
+    autosave(inner.querySelector('#f-dm-privacy'), savePrivacy('dmPrivacy'));
+    autosave(inner.querySelector('#f-profile-privacy'), savePrivacy('profilePrivacy'));
+    autosave(inner.querySelector('#f-discoverable'), savePrivacy('discoverable'));
 
     renderChangePassword(inner.querySelector('#pw-section'));
     renderTotpSection(inner.querySelector('#totp-section'));

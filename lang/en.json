@@ -1,5 +1,9 @@
 {
   "common": {
+    "saved": "Saved",
+    "unsavedChanges": "Unsaved changes",
+    "discard": "Discard",
+    "discardPrompt": "Discard your unsaved changes?",
     "cancel": "Cancel",
     "confirm": "Confirm",
     "close": "Close",

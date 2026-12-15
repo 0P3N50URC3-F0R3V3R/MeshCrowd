@@ -23,6 +23,7 @@ import { renderInsights } from './insights.js';
 import { t } from '../i18n.js';
 import { EVENT_GROUPS } from '../eventText.js';
 import { VOICE_QUALITY_IDS, VOICE_QUALITY_PRESETS, DEFAULT_VOICE_QUALITY } from '../voiceQuality.js';
+import { trackDirty, guardLeave } from '../settingsSaveUi.js';
 
 const SEEN_TYPES = new Set(['public', 'private', 'announcement', 'readonly']);
 const SEEN_LIMITS = [0, 5, 10, 15, 20, 25];
@@ -61,7 +62,8 @@ function buildServerSettings(serverId, opts) {
   overlay.style.zIndex = nextZIndex();
   document.body.appendChild(overlay);
 
-  function close() {
+  function close(force) {
+    if (force !== true && !guardLeave()) return;
     overlay.remove();
     document.removeEventListener('keydown', onKey);
   }
@@ -124,7 +126,7 @@ function buildServerSettings(serverId, opts) {
       <button class="settings-close" id="sc-close">${icons.x(18)}</button>`;
 
     restoreNavScroll(overlay, navX);
-    overlay.querySelectorAll('[data-tab]').forEach((n) => n.addEventListener('click', () => { tab = n.dataset.tab; render(); }));
+    overlay.querySelectorAll('[data-tab]').forEach((n) => n.addEventListener('click', () => { if (n.dataset.tab !== tab && !guardLeave()) return; tab = n.dataset.tab; render(); }));
     overlay.querySelector('#sc-close').addEventListener('click', close);
     overlay.querySelector('[data-leave]').addEventListener('click', () => {
       confirmModal({
@@ -137,7 +139,7 @@ function buildServerSettings(serverId, opts) {
           try {
             if (isOwner) await api.deleteServer(serverId); else await api.leaveServer(serverId);
             bus.emit('ui:serverRemoved', serverId);
-            close();
+            close(true);
           } catch (err) { toast(apiErrorMessage(err, t('admin.actionFailed')), { type: 'error' }); }
         },
       });
@@ -145,7 +147,7 @@ function buildServerSettings(serverId, opts) {
 
     const inner = overlay.querySelector('#sc-inner');
     if (tab === 'overview') renderOverview(inner, d, isOwner);
-    else if (tab === 'welcome') renderWelcome(inner, d);
+    else if (tab === 'welcome') { renderWelcome(inner, d); trackDirty(inner, { saveBtn: '#wl-save', onDiscard: () => render() }); }
     else if (tab === 'emoji') renderEmoji(inner, d);
     else if (tab === 'stickers') renderStickers(inner, d);
     else if (tab === 'soundboard') renderSoundboard(inner, d);
@@ -462,6 +464,13 @@ function buildServerSettings(serverId, opts) {
       } catch (err) { inner.querySelector('#ov-err').textContent = apiErrorMessage(err, t('serverSettings.couldNotUpdateServerError')); }
     });
 
+    trackDirty(inner, {
+      saveBtn: '#ov-save',
+      extra: () => ({ vis: pendingVisibility, bg: pendingIconBg, bgc: pendingIconBgColor || '' }),
+      baseExtra: { vis: d.server.visibility, bg: d.server.icon_bg !== 0, bgc: d.server.icon_bg_color || '' },
+      onDiscard: () => { pendingVisibility = null; pendingIconBg = null; pendingIconBgColor = null; renderOverview(inner, d, isOwner); },
+    });
+
     inner.querySelector('#ov-copy').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(d.server.invite_code || ''); toast(t('serverSettings.inviteCodeCopiedToast')); }
       catch { toast(t('serverSettings.couldNotCopyManual')); }
@@ -674,7 +683,7 @@ function buildServerSettings(serverId, opts) {
         <div class="lr-main"><div class="lr-title">${escapeHtml(r.name)}</div><div class="lr-sub">${count} ${count === 1 ? t('serverRail.memberSingular') : t('serverRail.memberPlural')}</div></div>
       </div>`;
     }).join('');
-    listEl.querySelectorAll('[data-role]').forEach((n) => n.addEventListener('click', () => { selectedRoleId = Number(n.dataset.role); render(); }));
+    listEl.querySelectorAll('[data-role]').forEach((n) => n.addEventListener('click', () => { if (Number(n.dataset.role) !== selectedRoleId && !guardLeave()) return; selectedRoleId = Number(n.dataset.role); render(); }));
     inner.querySelector('#role-new').addEventListener('click', async () => {
       try {
         const res = await api.createRole(serverId, { name: 'new role' });
@@ -686,6 +695,7 @@ function buildServerSettings(serverId, opts) {
     const editorEl = inner.querySelector('#role-editor');
     if (!role) { editorEl.innerHTML = `<div class="empty-state"><p>${t('serverSettings.noRolesYet')}</p></div>`; return; }
     renderRoleEditor(editorEl, d, role);
+    trackDirty(editorEl, { saveBtn: '#r-save', onDiscard: () => renderRoleEditor(editorEl, d, role) });
   }
 
   function renderRoleEditor(editorEl, d, role) {

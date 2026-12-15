@@ -1,5 +1,9 @@
 {
   "common": {
+    "saved": "Mentve",
+    "unsavedChanges": "Mentetlen módosítások",
+    "discard": "Elvetés",
+    "discardPrompt": "Elveted a mentetlen módosításokat?",
     "cancel": "Mégse",
     "confirm": "Megerősítés",
     "close": "Bezárás",

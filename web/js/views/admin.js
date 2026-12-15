@@ -17,6 +17,7 @@ import { renderAdminAi } from './adminAi.js';
 import { t, translateError } from '../i18n.js';
 import { splitCredential } from '../passport/flow.js';
 import { MIN_PASSWORD_LENGTH } from '../e2ee/crypto.mjs';
+import { autosave, trackDirty, guardLeave } from '../settingsSaveUi.js';
 
 const ROLE_COLORS = ['#f04747', '#faa61a', '#43b581', '#3b82f6', '#9b59b6', '#1abc9c', '#e91e63', '#607d8b'];
 
@@ -69,6 +70,7 @@ function buildAdminPanel() {
   }, 10000);
 
   function close() {
+    if (!guardLeave()) return;
     clearInterval(statsTimer);
     overlay.remove();
     document.removeEventListener('keydown', onKey);
@@ -123,7 +125,7 @@ function buildAdminPanel() {
       <button class="settings-close" id="sc-close">${icons.x(18)}</button>`;
 
     restoreNavScroll(overlay, navX);
-    overlay.querySelectorAll('[data-tab]').forEach((n) => n.addEventListener('click', () => { tab = n.dataset.tab; render(); }));
+    overlay.querySelectorAll('[data-tab]').forEach((n) => n.addEventListener('click', () => { if (n.dataset.tab !== tab && !guardLeave()) return; tab = n.dataset.tab; render(); }));
     overlay.querySelector('#sc-close').addEventListener('click', close);
 
     const inner = overlay.querySelector('#sc-inner');
@@ -133,11 +135,11 @@ function buildAdminPanel() {
     else if (tab === 'reports') renderReports(inner);
     else if (tab === 'servers') renderServersTab(inner);
     else if (ASSET_TABS[tab]) renderAssetTab(inner, tab);
-    else if (tab === 'ai') renderAdminAi(inner);
+    else if (tab === 'ai') { renderAdminAi(inner); trackDirty(inner, { onDiscard: () => render() }); }
     else if (tab === 'languages') renderLanguagesTab(inner);
-    else if (tab === 'calls') renderCallsTab(inner);
-    else if (tab === 'instance') renderInstanceTab(inner);
-    else if (tab === 'security') renderSecurityTab(inner);
+    else if (tab === 'calls') { renderCallsTab(inner); trackDirty(inner, { onDiscard: () => render() }); }
+    else if (tab === 'instance') { renderInstanceTab(inner); trackDirty(inner, { onDiscard: () => render() }); }
+    else if (tab === 'security') { renderSecurityTab(inner); trackDirty(inner, { onDiscard: () => render() }); }
     else if (tab === 'prune') renderPruneTab(inner);
     else if (tab === 'federation') renderFederationTab(inner);
   }
@@ -623,8 +625,6 @@ function buildAdminPanel() {
             <span>${t(`admin.registration.${m}`)}<span class="hint" style="display:block">${t(`admin.registration.${m}Hint`)}</span></span>
           </label>`).join('')}
       </div>
-      <div class="error-text" id="ov-reg-err"></div>
-      ${state.me.isSiteAdmin ? `<button class="btn btn-primary" id="ov-reg-save">${t('common.save')}</button>` : ''}
       <div class="divider"></div>
       <h2>${t('admin.sessionSettingsHeading')}</h2>
       <div class="field">
@@ -632,15 +632,12 @@ function buildAdminPanel() {
         <input class="input" id="ov-ttl" type="number" min="0" value="${ttl}" style="max-width:160px">
         <div class="hint">${t('admin.sessionLengthHint')}</div>
       </div>
-      <div class="error-text" id="ov-ttl-err"></div>
-      <button class="btn btn-primary" id="ov-ttl-save">${t('common.save')}</button>
       <div class="divider"></div>
       <h2>${t('notes.defaultName')}</h2>
       <div class="field">
         <label class="checkbox-row"><input type="checkbox" id="ov-notes" ${settings?.notesEnabled !== false ? 'checked' : ''} ${state.me.isSiteAdmin ? '' : 'disabled'}><span>${t('admin.notesEnabledLabel')}</span></label>
         <div class="hint">${t('admin.notesEnabledHint')}</div>
       </div>
-      <div class="error-text" id="ov-notes-err"></div>
       <div class="divider"></div>
       <h2>${t('admin.attachmentSettingsHeading')}</h2>
       <div class="field">
@@ -653,44 +650,30 @@ function buildAdminPanel() {
         <input class="input" id="ov-allowed-ext" placeholder="${t('admin.allowedExtensionsPlaceholder')}" value="${escapeHtml(allowedExt)}">
         <div class="hint">${t('admin.allowedExtensionsHint')}</div>
       </div>
-      <div class="error-text" id="ov-attach-err"></div>
-      <button class="btn btn-primary" id="ov-attach-save">${t('common.save')}</button>`;
+      `;
 
-    inner.querySelector('#ov-reg-save')?.addEventListener('click', async () => {
-      const mode = inner.querySelector('input[name="ov-reg"]:checked')?.value;
-      try {
-        settings = { ...settings, registrationMode: (await api.adminSetRegistration(mode)).mode };
-        toast(t('admin.registration.saved'));
-      } catch (err) { inner.querySelector('#ov-reg-err').textContent = apiErrorMessage(err, t('admin.couldNotSave')); }
+    autosave([...inner.querySelectorAll('input[name="ov-reg"]')], async (mode) => {
+      settings = { ...settings, registrationMode: (await api.adminSetRegistration(mode)).mode };
     });
 
-    inner.querySelector('#ov-notes').addEventListener('change', async (e) => {
-      try {
-        settings = await api.adminUpdateSettings({ notesEnabled: e.target.checked });
-        state.config.notesEnabled = settings.notesEnabled;
-        toast(t('admin.notesEnabledSaved'));
-      } catch (err) { e.target.checked = !e.target.checked; inner.querySelector('#ov-notes-err').textContent = apiErrorMessage(err, t('admin.couldNotSave')); }
+    autosave(inner.querySelector('#ov-notes'), async (on) => {
+      settings = await api.adminUpdateSettings({ notesEnabled: on });
+      state.config.notesEnabled = settings.notesEnabled;
     });
 
-    inner.querySelector('#ov-ttl-save').addEventListener('click', async () => {
-      const days = Number(inner.querySelector('#ov-ttl').value);
-      try {
-        const res = await api.adminUpdateSettings({ sessionTtlDays: days });
-        settings = res;
-        toast(t('admin.sessionSettingsSaved'));
-      } catch (err) { inner.querySelector('#ov-ttl-err').textContent = apiErrorMessage(err, t('admin.couldNotSave')); }
+    autosave(inner.querySelector('#ov-ttl'), async (v) => {
+      settings = await api.adminUpdateSettings({ sessionTtlDays: Number(v) });
     });
 
-    inner.querySelector('#ov-attach-save').addEventListener('click', async () => {
+    const saveAttachments = async () => {
       const mb = Number(inner.querySelector('#ov-max-mb').value);
-      const extensions = inner.querySelector('#ov-allowed-ext').value.split(',').map((s) => s.trim()).filter(Boolean);
-      try {
-        const res = await api.adminUpdateSettings({ maxUploadMb: mb, allowedAttachmentExtensions: extensions });
-        settings = res;
-        state.config.maxUploadMb = res.maxUploadMb;
-        toast(t('admin.attachmentSettingsSaved'));
-      } catch (err) { inner.querySelector('#ov-attach-err').textContent = apiErrorMessage(err, t('admin.couldNotSave')); }
-    });
+      const extensions = inner.querySelector('#ov-allowed-ext').value.split(',').map((x) => x.trim()).filter(Boolean);
+      const res = await api.adminUpdateSettings({ maxUploadMb: mb, allowedAttachmentExtensions: extensions });
+      settings = res;
+      state.config.maxUploadMb = res.maxUploadMb;
+    };
+    autosave(inner.querySelector('#ov-max-mb'), saveAttachments);
+    autosave(inner.querySelector('#ov-allowed-ext'), saveAttachments);
   }
 
   function renderUsers(inner) {
