@@ -561,6 +561,8 @@ export function openUserSettings(initialTab = 'account') {
         ${prefs.echoReduction ? `<label>${t('userSettings.echoReductionDbLabel')}</label>
         <input type="number" class="input" id="f-echo-db" min="${ECHO_DB_MIN}" max="${ECHO_DB_MAX}" step="1" value="${prefs.echoReductionDb}" style="width:120px">` : ''}
         <div class="hint">${t('userSettings.echoReductionHint')}</div>
+        <label class="checkbox-row"><input type="checkbox" id="f-spatial" ${prefs.spatialAudio ? 'checked' : ''}><span>${t('userSettings.spatialAudioLabel')}</span></label>
+        <div class="hint">${t('userSettings.spatialAudioHint')}</div>
       </div>`;
 
     inner.querySelector('#f-input-device').addEventListener('change', (e) => {
@@ -616,6 +618,9 @@ export function openUserSettings(initialTab = 'account') {
     inner.querySelector('#f-echo-reduction').addEventListener('change', (e) => {
       voicePrefs.set({ echoReduction: e.target.checked });
       renderVoice(inner);
+    });
+    inner.querySelector('#f-spatial').addEventListener('change', (e) => {
+      voicePrefs.set({ spatialAudio: e.target.checked });
     });
     inner.querySelector('#f-echo-db')?.addEventListener('change', (e) => {
       const n = Math.round(Number(e.target.value));

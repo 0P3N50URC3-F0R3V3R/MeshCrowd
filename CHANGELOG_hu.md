@@ -3,6 +3,11 @@
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-15
+#### Új: térbeli hang a hanghívásokban (alapból kikapcsolva)
+- Új beállítás a Beállítások, Hang és videó alatt: a többieket magad körül egy térképen helyezheted el, és mindenkit abból az irányból hallasz. Fejhallgatót érdemes használni.
+- Hívás közben egy térkép gomb kerek térképet nyit, középen te vagy. Az embereket bárhová húzhatod, vagy használhatod a Kör, Rács, Véletlen és Alaphelyzet gombokat. PC-n, böngészőben és telefonon (érintéssel) is működik, közvetlen és szerveren át menő hívásban is.
+- A helyek nincsenek elmentve: minden hívás egyenletes körrel indul, és akit nem mozgattál, azt újra elosztja a program, ha valaki csatlakozik vagy kilép.
+
 #### Javítva: a munkamenet élettartama értelmetlen értékeket is elfogadott
 - Az admin munkamenet-élettartam mostantól csak egész napokat fogad el 0 (soha nem jár le) és 3650 között. Negatív vagy óriási számot korábban eltárolt, az óriási pedig elronthatta a bejelentkezést.
 

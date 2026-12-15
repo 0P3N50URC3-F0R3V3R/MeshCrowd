@@ -131,7 +131,15 @@ function createVoiceMount(container, { serverId, channelId, channelName, dmId, d
   let roster = []; // last known participants (public user objects), including self once joined
   // UI-side state per remote participant the engine has reported media or stats for; the engine
   // owns the connections themselves.
-  const peers = new Map(); // userId -> { audioEl, analyser, speaking, volume, quality, path, cameraStream, screenStream }
+  const peers = new Map(); // userId -> { audioEl, stream, spatial, analyser, speaking, volume, quality, path, cameraStream, screenStream }
+
+  // Spatial audio (off by default): loaded on first use so it costs nothing at startup. Positions only live for this call.
+  let spatial = null;
+  let spatialLayout = null;
+  let spatialLoading = null;
+  let spatialPositions = new Map();
+  let spatialPinned = new Set();
+  let spatialMap = null;
   let meterTimer = null;
   let statsTimer = null;
   // The engine is created on the first voice_state that includes me, because only then is the
@@ -325,6 +333,7 @@ function createVoiceMount(container, { serverId, channelId, channelName, dmId, d
                 ? `<button class="btn-icon voice-ctl ${muted ? 'active-danger' : ''}" id="vc-mute" ${prefs.pttEnabled || forceMuted ? 'disabled' : ''} title="${forceMuted ? t('voice.mutedByModeratorTitle') : muted ? t('userBar.unmute') : t('userBar.mute')}">${muted ? icons.micOff(20) : icons.mic(20)}</button>`
                 : `<button class="btn-icon voice-ctl ${raisedHandIds.has(state.me.id) ? 'active' : ''}" id="vc-raise-hand" title="${raisedHandIds.has(state.me.id) ? t('voice.lowerHandTitle') : t('voice.raiseHandTitle')}">${icons.hand(20)}</button>`}
                <button class="btn-icon voice-ctl ${deafened ? 'active-danger' : ''}" id="vc-deafen" title="${deafened ? t('userBar.undeafen') : t('userBar.deafen')}">${deafened ? icons.headphonesOff(20) : icons.headphones(20)}</button>
+               ${prefs.spatialAudio ? `<button class="btn-icon voice-ctl" id="vc-spatial" title="${t('voice.spatialMapButtonTitle')}">${icons.map(20)}</button>` : ''}
                ${!isStage || amSpeaker(state.me.id) ? `
                  <button class="btn-icon voice-ctl ${cameraTrack ? 'active' : ''}" id="vc-camera" title="${cameraTrack ? t('voice.turnOffCameraTitle') : t('voice.turnOnCameraTitle')}">${cameraTrack ? icons.camera(20) : icons.videoOff(20)}</button>
                  ${mobile || window.dismeshClient?.isAndroidWebView ? (cameraTrack ? `<button class="btn-icon voice-ctl" id="vc-flip-camera" title="${t('voice.flipCameraTitle')}">${icons.refresh(20)}</button>` : '') : `<button class="btn-icon voice-ctl ${screenTrack ? 'active' : ''}" id="vc-screenshare" title="${screenTrack ? t('voice.stopScreenShareTitle') : t('voice.shareScreenTitle')}">${icons.monitor(20)}</button>`}` : ''}
@@ -352,6 +361,7 @@ function createVoiceMount(container, { serverId, channelId, channelName, dmId, d
     container.querySelector('#vc-leave')?.addEventListener('click', leave);
     container.querySelector('#vc-mute')?.addEventListener('click', toggleMute);
     container.querySelector('#vc-deafen')?.addEventListener('click', toggleDeafen);
+    container.querySelector('#vc-spatial')?.addEventListener('click', openSpatialMapView);
     container.querySelector('#vc-raise-hand')?.addEventListener('click', () => {
       ws.send({ type: 'stage_raise_hand', channelId, raised: !raisedHandIds.has(state.me.id) });
     });
@@ -504,6 +514,91 @@ function createVoiceMount(container, { serverId, channelId, channelName, dmId, d
     const { outputVolume: master, echoReduction, echoReductionDb } = voicePrefs.get();
     const duck = echoReduction && Date.now() < duckUntil ? 10 ** (-echoReductionDb / 20) : 1;
     peer.audioEl.volume = deafened ? 0 : Math.max(0, Math.min(1, master * duck * (peer.volume ?? 1)));
+    if (peer.spatial) {
+      const id = [...peers].find(([, p]) => p === peer)?.[0];
+      // the gain node has no 0-1 ceiling like audioEl.volume, so the 0-2 master slider works fully
+      spatial?.setVolume(id, deafened ? 0 : Math.max(0, master * duck * (peer.volume ?? 1)));
+    }
+  }
+
+  function ensureSpatial() {
+    if (spatial && spatialLayout) return Promise.resolve(spatial);
+    spatialLoading ||= Promise.all([import('../spatialAudio.js'), import('../spatialLayout.mjs')])
+      .then(([audio, layout]) => { spatialLayout = layout; spatial ||= audio.createSpatialAudio(); return spatial; })
+      .catch(() => null)
+      .finally(() => { spatialLoading = null; });
+    return spatialLoading;
+  }
+
+  function placeSpatial() {
+    if (!spatial || !spatialLayout) return;
+    const ids = roster.filter((u) => u.id !== state.me.id).map((u) => u.id);
+    spatialPositions = spatialLayout.autoPlace(spatialPositions, spatialPinned, ids);
+    spatialPinned = new Set([...spatialPinned].filter((id) => spatialPositions.has(id)));
+    for (const [id, pos] of spatialPositions) spatial.setPosition(id, pos);
+    spatialMap?.refresh();
+  }
+
+  function spatialIds() {
+    return roster.filter((u) => u.id !== state.me.id).map((u) => u.id);
+  }
+
+  function applySpatialLayout(kind) {
+    if (!spatial || !spatialLayout) return;
+    const ids = spatialIds();
+    spatialPinned = new Set();
+    if (kind === 'circle') spatialPositions = spatialLayout.circleLayout(ids);
+    else if (kind === 'grid') spatialPositions = spatialLayout.gridLayout(ids);
+    else if (kind === 'random') spatialPositions = spatialLayout.randomLayout(ids);
+    else spatialPositions = spatialLayout.autoPlace(new Map(), spatialPinned, ids);
+    for (const [id, pos] of spatialPositions) spatial.setPosition(id, pos);
+    spatialMap?.refresh();
+  }
+
+  async function openSpatialMapView() {
+    if (spatialMap) return;
+    const [sp, mod] = await Promise.all([ensureSpatial(), import('./spatialMap.js')]);
+    if (!sp || spatialMap || !call.joined) return;
+    placeSpatial();
+    spatialMap = mod.openSpatialMap({
+      participants: () => roster.filter((u) => u.id !== state.me.id),
+      positions: () => spatialPositions,
+      pinned: () => spatialPinned,
+      speaking: (id) => peers.get(id)?.speaking,
+      onChange: (id, pos) => { spatialPositions.set(id, pos); spatialPinned.add(id); spatial?.setPosition(id, pos); },
+      onLayout: applySpatialLayout,
+      onClose: () => { spatialMap = null; },
+    });
+  }
+
+  async function routeSpatial(userId, peer, stream) {
+    const sp = await ensureSpatial();
+    if (!sp || peers.get(userId) !== peer || peer.stream !== stream || !voicePrefs.get().spatialAudio) return;
+    if (!sp.attach(userId, stream)) return;
+    peer.spatial = true;
+    // Chrome only feeds a remote stream into WebAudio while a media element holds it, so the element stays, muted.
+    peer.audioEl.muted = true;
+    sp.resume();
+    sp.setSink(voicePrefs.get().outputDeviceId);
+    applyOutputVolume(peer);
+    placeSpatial();
+  }
+
+  function syncSpatialSwitch() {
+    if (voicePrefs.get().spatialAudio) {
+      for (const [id, peer] of peers) if (peer.stream && !peer.spatial) routeSpatial(id, peer, peer.stream);
+      return;
+    }
+    if (!spatial && !spatialLoading) return;
+    spatialMap?.close();
+    spatial?.destroy();
+    spatial = null;
+    spatialPositions = new Map();
+    spatialPinned = new Set();
+    for (const peer of peers.values()) {
+      peer.spatial = false;
+      if (peer.audioEl) peer.audioEl.muted = false;
+    }
   }
 
   function applyOutputVolumes() {
@@ -528,8 +623,10 @@ function createVoiceMount(container, { serverId, channelId, channelName, dmId, d
   function onPrefsChanged() {
     if (!call.joined) { render(); return; }
     if (!voicePrefs.get().echoReduction) duckUntil = 0;
+    syncSpatialSwitch();
     applyOutputVolumes();
     for (const peer of peers.values()) if (peer.audioEl) applySinkId(peer.audioEl);
+    spatial?.setSink(voicePrefs.get().outputDeviceId);
     const sig = graphSig(voicePrefs.get());
     if (sig !== lastGraphSig) { lastGraphSig = sig; rebuildInputGraph(); }
     updateSendEnabled();
@@ -627,6 +724,7 @@ function createVoiceMount(container, { serverId, channelId, channelName, dmId, d
   function applyRoster(next) {
     call.engine?.onRoster(next.map((u) => u.id));
     roster = next;
+    placeSpatial();
     const myEntry = next.find((u) => u.id === state.me.id);
     const nowForceMuted = !!myEntry?.mutedByMod;
     if (nowForceMuted !== forceMuted) {
@@ -826,14 +924,18 @@ function createVoiceMount(container, { serverId, channelId, channelName, dmId, d
     // An SFU audio producer can be replaced (mute retry, rejoin), which attaches a second stream.
     peer.audioEl?.remove();
     peer.analyser?.ctx?.close?.().catch(() => {});
+    spatial?.detach(userId);
+    peer.spatial = false;
     const audioEl = document.createElement('audio');
     audioEl.autoplay = true;
     audioEl.srcObject = stream;
     document.body.appendChild(audioEl);
     peer.audioEl = audioEl;
+    peer.stream = stream;
     applyOutputVolume(peer);
     applySinkId(audioEl);
     peer.analyser = createMeter(stream);
+    if (voicePrefs.get().spatialAudio) routeSpatial(userId, peer, stream);
   }
 
   function attachRemoteVideo(userId, media, stream) {
@@ -854,6 +956,7 @@ function createVoiceMount(container, { serverId, channelId, channelName, dmId, d
     if (peer) {
       peer.audioEl?.remove();
       peer.analyser?.ctx?.close?.().catch(() => {});
+      spatial?.detach(userId);
       peers.delete(userId);
     }
     renderGrid();
@@ -955,6 +1058,11 @@ function createVoiceMount(container, { serverId, channelId, channelName, dmId, d
     wbVisible = isStage;
     wbChosen = false;
     for (const id of [...peers.keys()]) closeRemotePeer(id);
+    spatialMap?.close();
+    spatial?.destroy();
+    spatial = null;
+    spatialPositions = new Map();
+    spatialPinned = new Set();
     teardownInputGraph();
     unregisterPtt();
     clearInterval(statsTimer);

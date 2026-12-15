@@ -53,6 +53,8 @@ export const icons = {
   pin: (s) => svg(`<path d="M12 17v5" ${stroke}/><path d="M9 4h6l1 6.5 2 3a1 1 0 0 1-1 1.5H7a1 1 0 0 1-1-1.5l2-3z" ${stroke} stroke-linejoin="round"/>`, s),
   copy: (s) => svg(`<rect x="9" y="9" width="13" height="13" rx="2" ${stroke}/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" ${stroke}/>`, s),
   clock: (s) => svg(`<circle cx="12" cy="12" r="9" ${stroke}/><path d="M12 7v5l3 2" ${stroke}/>`, s),
+  map: (s) => svg(`<path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4z" ${stroke} stroke-linejoin="round"/><path d="M8 2v16M16 6v16" ${stroke}/>`, s),
+  shuffle: (s) => svg(`<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" ${stroke}/>`, s),
   refresh: (s) => svg(`<path d="M21 12a9 9 0 1 1-3-6.7" ${stroke}/><path d="M21 3v6h-6" ${stroke}/>`, s),
   info: (s) => svg(`<circle cx="12" cy="12" r="10" ${stroke}/><path d="M12 16v-5M12 8h.01" ${stroke}/>`, s),
   chevronsLeft: (s) => svg(`<path d="M11 17l-5-5 5-5M18 17l-5-5 5-5" ${stroke}/>`, s),

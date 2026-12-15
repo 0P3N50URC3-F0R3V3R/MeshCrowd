@@ -19,6 +19,7 @@ const DEFAULTS = {
   pttVadAlt: false, // while push-to-talk is on, the mic also opens on voice activity (above vadThreshold)
   echoReduction: false, // lower playback by echoReductionDb while you are speaking
   echoReductionDb: 10, // 1-30
+  spatialAudio: false, // hear other people from the direction chosen on the map (needs headphones); positions are never saved
 };
 
 export const PTT_DELAY_MAX_MS = 2000;

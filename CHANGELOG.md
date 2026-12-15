@@ -3,6 +3,11 @@
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-15
+#### Added: spatial audio in voice calls (off by default)
+- New option in Settings, Voice and Video: place the other people around you on a map and hear each of them from that direction. Use headphones.
+- In a call a map button opens a round map with you in the middle. Drag people anywhere, or use Circle, Grid, Randomize or Reset. Works on PC, in the browser and on the phone (touch), in direct and server-relayed calls.
+- Positions are not saved: everyone starts on an even circle each call, and people you did not move are re-spread when someone joins or leaves.
+
 #### Fixed: session lifetime accepted nonsense values
 - The admin session lifetime now only accepts whole days from 0 (never expires) to 3650. A negative or huge number used to be stored, and a huge one could break sign-in.
 
