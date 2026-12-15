@@ -2,6 +2,16 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-15
+#### Fixed: faster start on Android, also from a notification
+- The app now asks the server for the page right away, with the loading screen drawn on top, instead of showing a loading page first and only then starting the request. About one second faster at a slow connection.
+- Needs a new APK.
+
+#### Added: switch off hardware acceleration (PC clients)
+- New option in Settings, Desktop app, for slower computers or integrated graphics.
+- Works in the Electron and the .NET client. Takes effect after a restart; the option has a "Restart now" button.
+- Needs a new PC client build.
+
 ### 2026-12-12
 #### Fixed: shorter loading screen on the phone
 - Starting the app no longer waits for the list of languages.

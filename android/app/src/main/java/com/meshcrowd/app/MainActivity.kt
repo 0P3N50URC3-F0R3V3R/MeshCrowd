@@ -42,7 +42,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var settings: SettingsStore
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var offlineShown = false
-    private var pendingAppUrl: String? = null
+    private var loadingOverlay: View? = null
+    private var loadingSub: android.widget.TextView? = null
     private var loadedOrigin: String? = null
     private var launchedByShare = false
     private var serverFailed = false
@@ -101,6 +102,7 @@ class MainActivity : AppCompatActivity() {
         // so the tab bar clears the gesture bar and the composer rises above the soft keyboard.
         val container = FrameLayout(this).apply { setBackgroundColor(0xFF1E1F22.toInt()) }
         container.addView(webView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        container.addView(buildLoadingOverlay(), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setContentView(container)
         ViewCompat.setOnApplyWindowInsetsListener(container) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
@@ -128,6 +130,34 @@ class MainActivity : AppCompatActivity() {
         loadApp(intent?.getStringExtra(NotificationHelper.EXTRA_DEEP_LINK) ?: if (sameServer) InviteLink.hash(invite!!) else null)
         if (invite != null && !sameServer) confirmSwitchServer(invite)
     }
+
+    private fun buildLoadingOverlay(): View {
+        val dp = resources.displayMetrics.density
+        val column = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+            setBackgroundColor(0xFF1E1F22.toInt())
+            setPadding((24 * dp).toInt(), (24 * dp).toInt(), (24 * dp).toInt(), (24 * dp).toInt())
+            isClickable = true
+        }
+        column.addView(android.widget.ImageView(this).apply { setImageResource(R.drawable.ic_ghost) },
+            android.widget.LinearLayout.LayoutParams((96 * dp).toInt(), (96 * dp).toInt()).apply { bottomMargin = (28 * dp).toInt() })
+        column.addView(android.widget.TextView(this).apply {
+            text = "MeshCrowd"; textSize = 20f; setTextColor(0xFFF2F3F5.toInt()); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = android.view.Gravity.CENTER
+        })
+        loadingSub = android.widget.TextView(this).apply {
+            textSize = 14f; setTextColor(0xFF949BA4.toInt()); gravity = android.view.Gravity.CENTER
+        }
+        column.addView(loadingSub, android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (6 * dp).toInt() })
+        column.addView(android.widget.ProgressBar(this).apply {
+            isIndeterminate = true
+            indeterminateTintList = android.content.res.ColorStateList.valueOf(0xFF14B8A6.toInt())
+        }, android.widget.LinearLayout.LayoutParams((56 * dp).toInt(), (56 * dp).toInt()).apply { topMargin = (22 * dp).toInt() })
+        loadingOverlay = column
+        return column
+    }
+
+    private fun hideLoadingOverlay() { loadingOverlay?.visibility = View.GONE }
 
     private fun strayPage(): Boolean {
         val url = webView.url ?: return false
@@ -255,10 +285,12 @@ class MainActivity : AppCompatActivity() {
         serverFailed = false
         applyCacheMode()
         // The server picks the mobile UI from the user agent; /m/ is requested directly to skip a redirect.
-        // A local loading screen shows instantly while the (possibly slow) network request is in flight.
-        pendingAppUrl = origin + "/m/" + (deepLink ?: "")
-        val q = "name=" + Uri.encode(settings.serverName ?: "") + "&host=" + Uri.encode(Uri.parse(origin).authority ?: origin)
-        webView.loadUrl("$SPLASH_URL?$q")
+        // The loading screen is a native view over the WebView, so the request starts at once instead of after a
+        // local splash page has loaded; the page's first paint removes it.
+        loadingSub?.text = getString(R.string.loading_server, settings.serverName?.takeIf { it.isNotEmpty() } ?: Uri.parse(origin).authority ?: origin)
+        loadingOverlay?.visibility = View.VISIBLE
+        loadingOverlay?.postDelayed({ hideLoadingOverlay() }, 20_000)
+        webView.loadUrl(origin + "/m/" + (deepLink ?: ""))
         webView.requestFocus()
     }
 
@@ -472,13 +504,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        override fun onPageCommitVisible(view: WebView, url: String) = hideLoadingOverlay()
+
         override fun onPageFinished(view: WebView, url: String) {
-            if (url.startsWith(SPLASH_URL)) {
-                val next = pendingAppUrl ?: return
-                pendingAppUrl = null
-                view.loadUrl(next)
-                return
-            }
+            hideLoadingOverlay()
             CookieManager.getInstance().flush()
         }
     }
@@ -503,6 +532,5 @@ class MainActivity : AppCompatActivity() {
     }
 
     private companion object {
-        const val SPLASH_URL = "file:///android_asset/splash.html"
     }
 }

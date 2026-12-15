@@ -2,6 +2,16 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-15
+#### Javítva: gyorsabb indulás Androidon, értesítésből is
+- Az alkalmazás azonnal kéri a szerver oldalát, a betöltőképernyő fölötte látszik, ahelyett hogy előbb egy betöltő oldalt mutatna és csak utána indítaná a kérést. Lassú kapcsolaton nagyjából egy másodperccel gyorsabb.
+- Új APK kell hozzá.
+
+#### Új: hardveres gyorsítás kikapcsolása (PC kliensek)
+- Új beállítás a Beállítások, Asztali alkalmazás oldalon lassabb gépekhez vagy integrált videókártyához.
+- Az Electron és a .NET kliensben is működik. Újraindítás után lép érvénybe; az opció mellett "Újraindítás most" gomb van.
+- Új PC kliens build kell hozzá.
+
 ### 2026-12-12
 #### Javítva: rövidebb betöltőképernyő a telefonon
 - Az alkalmazás indulása már nem vár a nyelvek listájára.

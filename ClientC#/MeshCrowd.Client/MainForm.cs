@@ -208,11 +208,12 @@ public sealed class MainForm : Form
         _updates.Start();
 
         var options = new CoreWebView2EnvironmentOptions();
+        if (_cfg.GetBool("disableHardwareAcceleration", false)) options.AdditionalBrowserArguments = "--disable-gpu";
         if (_dev)
         {
             string args = Environment.GetEnvironmentVariable("MESHCROWD_BROWSER_ARGS") ?? "";
             if (Environment.GetEnvironmentVariable("MESHCROWD_CDP_PORT") is { Length: > 0 } port) args += $" --remote-debugging-port={port}";
-            options.AdditionalBrowserArguments = args.Trim();
+            options.AdditionalBrowserArguments = ((options.AdditionalBrowserArguments ?? "") + " " + args).Trim();
         }
         var env = await CoreWebView2Environment.CreateAsync(_webViewFolder, Path.Combine(_dataDir, "webview2"), options);
         await _web.EnsureCoreWebView2Async(env);
@@ -613,6 +614,18 @@ public sealed class MainForm : Form
         base.OnFormClosed(e);
     }
 
+    // The new process is started by a helper that waits, because the single-instance mutex is held until this one exits.
+    private void RestartApp()
+    {
+        string exe = Environment.ProcessPath!;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c ping -n 3 127.0.0.1 >nul & start \"\" \"{exe}\"") { CreateNoWindow = true, UseShellExecute = false });
+        }
+        catch { return; }
+        BeginInvoke(Quit);
+    }
+
     public void Quit()
     {
         _quitting = true;
@@ -782,6 +795,7 @@ public sealed class MainForm : Form
             case "dismesh:set-swarm-settings": return SetSwarmSettings(arg as JsonObject);
             case "dismesh:switch-server": return SwitchServer(arg is JsonValue sw && sw.TryGetValue<string>(out var swUrl) ? swUrl : null);
             case "dismesh:get-network-interfaces": return NetworkInterfaces();
+            case "dismesh:restart-app": RestartApp(); return new JsonObject { ["ok"] = true };
             case "dismesh:clear-cache": _ = ClearCacheAsync(); return new JsonObject { ["ok"] = true };
             case "dismesh:updates-get": return _updates?.Get() ?? new JsonObject { ["supported"] = false };
             case "dismesh:updates-set": return _updates?.Set(arg as JsonObject) ?? new JsonObject { ["ok"] = false };
@@ -974,6 +988,7 @@ public sealed class MainForm : Form
         ["trayBadgeColors"] = (_cfg.Data["trayBadgeColors"] as JsonObject)?.DeepClone() ?? new JsonObject(),
         ["trayNumberColor"] = _cfg.GetString("trayNumberColor"),
         ["trayPulse"] = _cfg.GetBool("trayPulse", true),
+        ["disableHardwareAcceleration"] = _cfg.GetBool("disableHardwareAcceleration", false),
     };
 
     private static bool IsHex(string? s) => s is { Length: 7 } && s[0] == '#' && int.TryParse(s.AsSpan(1), System.Globalization.NumberStyles.HexNumber, null, out _);
@@ -982,7 +997,7 @@ public sealed class MainForm : Form
     {
         if (settings is null) return new JsonObject { ["ok"] = false, ["error"] = "invalid settings" };
 
-        string[] keys = ["closeToTray", "startMinimized", "startWithWindows", "trayIconColor", "trayBadgeColors", "handleInviteLinks", "f11Fullscreen", "downloadMode", "downloadDir", "trayRecentCount", "notifyWhenHidden", "notifyWhenUnfocused", "trayNumberColor", "trayPulse"];
+        string[] keys = ["closeToTray", "startMinimized", "startWithWindows", "trayIconColor", "trayBadgeColors", "handleInviteLinks", "f11Fullscreen", "downloadMode", "downloadDir", "trayRecentCount", "notifyWhenHidden", "notifyWhenUnfocused", "trayNumberColor", "trayPulse", "disableHardwareAcceleration"];
         bool Truthy(string k) => settings[k] is JsonValue v && (v.TryGetValue<bool>(out var b) ? b : v.TryGetValue<double>(out var d) ? d != 0 : v.TryGetValue<string>(out var s) && s.Length > 0);
 
         foreach (var key in keys)
@@ -996,6 +1011,7 @@ public sealed class MainForm : Form
                 case "notifyWhenHidden":
                 case "notifyWhenUnfocused":
                 case "trayPulse":
+                case "disableHardwareAcceleration":
                     _cfg.Set(key, Truthy(key));
                     break;
                 case "startWithWindows":

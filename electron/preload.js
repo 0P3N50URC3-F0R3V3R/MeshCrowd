@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('dismeshClient', {
 
   getAppSettings: () => ipcRenderer.invoke('dismesh:get-app-settings'),
   setAppSettings: (settings) => ipcRenderer.invoke('dismesh:set-app-settings', settings),
+  restartApp: () => ipcRenderer.invoke('dismesh:restart-app'),
   clearCache: () => ipcRenderer.invoke('dismesh:clear-cache'),
   pushNotification: (n) => ipcRenderer.send('dismesh:push-notification', n),
   clearNotifications: (keys) => ipcRenderer.send('dismesh:clear-notifications', keys),

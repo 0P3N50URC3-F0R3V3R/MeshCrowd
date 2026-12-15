@@ -43,6 +43,7 @@
     <string name="setup_public_show">Nyilvános szerverlista megjelenítése</string>
     <string name="setup_public_privacy">A trackerek lekérdezése megmutatja nekik az IP-címedet. Alapból kikapcsolva.</string>
     <string name="setup_public_loading">Betöltés…</string>
+    <string name="loading_server">%1$s betöltése…</string>
     <string name="setup_public_empty">Nincs listázott nyilvános szerver.</string>
     <string name="setup_public_unreachable">Egyik tracker sem érhető el.</string>
     <string name="setup_public_trackers">Trackerek</string>

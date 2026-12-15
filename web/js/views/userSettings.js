@@ -646,6 +646,7 @@ export function openUserSettings(initialTab = 'account') {
   async function renderApp(inner) {
     inner.innerHTML = `<h2>${t('userSettings.desktopAppTab')}</h2><div class="panel-loading" style="height:80px"><div class="spinner"></div></div>`;
     const settings = await window.dismeshClient.getAppSettings();
+    const dc0 = window.dismeshClient;
     const badgeColors = settings.trayBadgeColors || {};
     const badgeLabels = { online: t('common.statusOnline'), idle: t('common.statusIdle'), dnd: t('common.statusDnd'), offline: t('userSettings.trayStatusOffline') };
     inner.innerHTML = `
@@ -678,6 +679,11 @@ export function openUserSettings(initialTab = 'account') {
         <input type="checkbox" id="f-notify-unfocused" ${settings.notifyWhenUnfocused ? 'checked' : ''}>
         <span>${t('userSettings.notifyWhenUnfocusedCheckbox')}</span>
       </label>
+      ${dc0.restartApp ? `<label class="checkbox-row">
+        <input type="checkbox" id="f-no-gpu" ${settings.disableHardwareAcceleration ? 'checked' : ''}>
+        <span>${t('userSettings.disableGpuCheckbox')}</span>
+      </label>
+      <div class="hint" id="f-no-gpu-note" style="display:none;margin:-6px 0 8px 28px">${t('userSettings.disableGpuRestartHint')} <button class="btn btn-secondary btn-sm" id="f-no-gpu-restart">${t('userSettings.restartNowButton')}</button></div>` : ''}
       <div class="field" style="margin-top:8px">
         <label>${t('userSettings.trayRecentCountLabel')}</label>
         <input type="number" class="input" id="f-tray-recent" min="0" max="15" step="1" value="${settings.trayRecentCount ?? 5}" style="max-width:120px">
@@ -737,6 +743,11 @@ export function openUserSettings(initialTab = 'account') {
       await window.dismeshClient.setAppSettings({ closeToTray: e.target.checked });
       toast(e.target.checked ? t('userSettings.minimizeToTrayToast') : t('userSettings.quitOnCloseToast'));
     });
+    inner.querySelector('#f-no-gpu')?.addEventListener('change', async (e) => {
+      await window.dismeshClient.setAppSettings({ disableHardwareAcceleration: e.target.checked });
+      inner.querySelector('#f-no-gpu-note').style.display = '';
+    });
+    inner.querySelector('#f-no-gpu-restart')?.addEventListener('click', () => window.dismeshClient.restartApp());
     inner.querySelector('#f-start-minimized').addEventListener('change', async (e) => {
       await window.dismeshClient.setAppSettings({ startMinimized: e.target.checked });
     });

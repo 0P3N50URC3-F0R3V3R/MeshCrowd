@@ -57,6 +57,7 @@ if (!gotSingleInstanceLock) app.quit();
 
 const downloads = require('./downloads');
 let clientConfig = loadClientConfig();
+if (clientConfig.disableHardwareAcceleration) app.disableHardwareAcceleration();
 let mainWindow;
 let pendingInvite = findMcrLink(process.argv); // an mcr:// link that started this process, handled once the window exists
 let tray = null;
@@ -663,6 +664,7 @@ ipcMain.handle('dismesh:get-app-settings', () => ({
   trayBadgeColors: clientConfig.trayBadgeColors || {},
   trayNumberColor: clientConfig.trayNumberColor || null,
   trayPulse: pulseEnabled(),
+  disableHardwareAcceleration: !!clientConfig.disableHardwareAcceleration,
 }));
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -671,7 +673,7 @@ const TRAY_BADGE_STATES = ['online', 'idle', 'dnd', 'offline'];
 // Whitelist of keys the renderer is allowed to touch here — anything else in the payload is
 // silently dropped rather than merged into clientConfig, so a new settings key can't be added to
 // this object without an explicit decision about whether the renderer should control it.
-const APP_SETTINGS_KEYS = ['closeToTray', 'startMinimized', 'startWithWindows', 'trayIconColor', 'trayBadgeColors', 'handleInviteLinks', 'f11Fullscreen', 'downloadMode', 'downloadDir', 'trayRecentCount', 'notifyWhenHidden', 'notifyWhenUnfocused', 'trayNumberColor', 'trayPulse'];
+const APP_SETTINGS_KEYS = ['closeToTray', 'startMinimized', 'startWithWindows', 'trayIconColor', 'trayBadgeColors', 'handleInviteLinks', 'f11Fullscreen', 'downloadMode', 'downloadDir', 'trayRecentCount', 'notifyWhenHidden', 'notifyWhenUnfocused', 'trayNumberColor', 'trayPulse', 'disableHardwareAcceleration'];
 
 ipcMain.handle('dismesh:set-app-settings', (event, settings) => {
   if (!settings || typeof settings !== 'object') return { ok: false, error: 'invalid settings' };
@@ -716,6 +718,7 @@ ipcMain.handle('dismesh:set-app-settings', (event, settings) => {
     }
     if (key === 'trayNumberColor' && (settings.trayNumberColor === null || HEX_COLOR_RE.test(settings.trayNumberColor))) clientConfig.trayNumberColor = settings.trayNumberColor;
     if (key === 'trayPulse') clientConfig.trayPulse = !!settings.trayPulse;
+    if (key === 'disableHardwareAcceleration') clientConfig.disableHardwareAcceleration = !!settings.disableHardwareAcceleration;
     if (key === 'trayBadgeColors' && typeof settings.trayBadgeColors === 'object') {
       const cleaned = {};
       for (const state of TRAY_BADGE_STATES) {
@@ -982,6 +985,12 @@ ipcMain.handle('dismesh:updates-check', async () => {
   const res = await updateService.checkNow(true);
   if (res.candidate) lastCandidate = res.candidate;
   return { status: res.status, candidate: res.candidate ? { version: res.candidate.version, prerelease: res.candidate.prerelease } : undefined };
+});
+ipcMain.handle('dismesh:restart-app', () => {
+  app.isQuitting = true;
+  app.relaunch();
+  app.quit();
+  return { ok: true };
 });
 ipcMain.handle('dismesh:updates-apply', () => { applyUpdate(lastCandidate); return { ok: !!lastCandidate }; });
 
