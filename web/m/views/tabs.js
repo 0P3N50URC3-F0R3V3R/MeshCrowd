@@ -1,7 +1,7 @@
 import { bus } from '../../js/bus.js';
 import { icons } from '../../js/icons.js';
 import { t } from '../../js/i18n.js';
-import { state, isUnread, isChannelMuted, getUnreadDmCount } from '../../js/state.js';
+import { channelIsUnread, state, isChannelMuted, getUnreadDmCount } from '../../js/state.js';
 import { getPref, setPref } from '../lib/prefs.js';
 import { resolveStartView } from '../lib/startPlace.mjs';
 import { mountServersTab } from './serversTab.js';
@@ -24,7 +24,7 @@ function badgeFor(id) {
   }
   if (id === 'servers') {
     let n = 0;
-    for (const d of state.serverDetail.values()) for (const c of d.channels) if (isUnread('channel', c.id, c.last_message_id) && !isChannelMuted(d.server.id, c.id)) n++;
+    for (const d of state.serverDetail.values()) for (const c of d.channels) if (channelIsUnread(c) && !isChannelMuted(d.server.id, c.id)) n++;
     return n;
   }
   if (id === 'notifications') {

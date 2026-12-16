@@ -4,8 +4,8 @@ import { icons } from '../../js/icons.js';
 import { t } from '../../js/i18n.js';
 import { avatarHtml, escapeHtml, serverIconHtml, toast } from '../../js/utils.js';
 import { notesName, notesIconHtml } from '../../js/notesLabel.js';
-import {
-  state, getKnownUser, isUnread, isChannelMuted, serverPrefFor, setServers, removeServer, setReadState, forumHasUnreadPosts,
+import { channelIsUnread,
+  state, getKnownUser, isChannelMuted, serverPrefFor, setServers, removeServer, setReadState,
 } from '../../js/state.js';
 import { nav } from '../router.js';
 import { ensureServerDetail, refreshServerDetailSilently } from '../data.js';
@@ -34,7 +34,7 @@ const phoneServers = () => state.servers.filter((s) => s.site_mobile !== 0);
 
 const serverUnread = (id) => {
   const d = state.serverDetail.get(id);
-  return !!d && d.channels.some((c) => isUnread('channel', c.id, c.last_message_id) && !isChannelMuted(id, c.id));
+  return !!d && d.channels.some((c) => channelIsUnread(c) && !isChannelMuted(id, c.id));
 };
 
 export async function copyText(text) {
@@ -116,7 +116,7 @@ export function mountServersTab(host) {
   }
 
   function chanRow(c) {
-    const unread = isUnread('channel', c.id, c.last_message_id) || (c.type === 'forum' && forumHasUnreadPosts(c.id));
+    const unread = channelIsUnread(c);
     const muted = isChannelMuted(sid, c.id);
     const on = unread && !muted;
     return `<button class="m-row m-chan${on ? ' unread' : ''}${muted ? ' muted' : ''}" data-cid="${c.id}">
@@ -165,7 +165,7 @@ export function mountServersTab(host) {
     const cats = detail.categories || [];
     const pref = serverPrefFor(sid);
     const channels = detail.channels.filter((c) => (!pref.hideMutedChannels || !isChannelMuted(sid, c.id))
-      && (pref.showAllChannels !== false || isUnread('channel', c.id, c.last_message_id)));
+      && (pref.showAllChannels !== false || channelIsUnread(c)));
     const manage = canManageChannels(detail);
     const groups = [
       { id: null, name: t('m.channels'), channels: channels.filter((c) => !c.category_id) },
@@ -257,7 +257,7 @@ export function mountServersTab(host) {
     const move = (categoryId, beforeId) => moveChannel(serverId, d.channels, c.id, categoryId, beforeId, repaintPane);
     const targets = [{ id: null, name: t('m.channels') }, ...(d.categories || [])].filter((cat) => cat.id !== (c.category_id || null));
     await presentMenu([
-      { label: t('m.markRead'), icon: icons.check, onClick: () => { if (c.last_message_id) { setReadState('channel', c.id, c.last_message_id); api.markRead('channel', c.id, c.last_message_id).catch(() => {}); } } },
+      { label: t('m.markRead'), icon: icons.check, onClick: () => { if (c.last_message_id) { setReadState('channel', c.id, c.last_message_id); api.markRead('channel', c.id, c.last_message_id).catch(() => {}); } for (const [threadId, th] of [...state.threadsUnread]) { if (th.channelId !== c.id) continue; setReadState('thread', threadId, th.lastId); api.markRead('thread', threadId, th.lastId).catch(() => {}); } } },
       { label: t('m.notifLevel'), icon: icons.bell, onClick: () => pickChannelLevel(c.id, `#${c.name}`) },
       channelMuteItem(c),
       manage && { label: t('sidebar.channelSettingsMenuItem'), icon: icons.gear, onClick: () => openServerSettings(serverId, { tab: 'channels', focusChannelId: c.id }) },
@@ -352,7 +352,7 @@ export function mountServersTab(host) {
     bus.on('state:servers', redrawAll),
     bus.on('state:serverVoice', redrawChannels),
     bus.on('state:channelActivity', () => { redrawRail(); redrawChannels(); }),
-    bus.on('state:threads', redrawChannels),
+    bus.on('state:threads', () => { redrawRail(); redrawChannels(); }),
     bus.on('state:readState', () => { redrawRail(); redrawChannels(); }),
     bus.on('state:serverDetail', (id) => { redrawRail(); if (id === sid) redrawChannels(); }),
     bus.on('state:notificationPrefs', redrawChannels),

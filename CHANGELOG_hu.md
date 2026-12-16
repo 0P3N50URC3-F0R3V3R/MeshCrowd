@@ -2,6 +2,14 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-16
+
+#### Javítva: a szálba érkező válasz is olvasatlanná teszi a csatornát és a szervert, az olvasatlan csatornák pöttyöt kapnak
+- Szálba érkező válasznál szólt a hang, de a csatornán és a szerveren nem látszott semmi. Mostantól jelölve vannak, és a szerver "Megjelölés olvasottként" menüpontja a szálválaszokat is elintézi. Az olvasatlan csatornák a vastag szöveg mellett pöttyöt is kapnak a bal szélen.
+
+#### Javítva: nem volt olvasatlan jelzés a még meg nem nyitott szervereken (gépi kliens és böngésző)
+- Egy másik szerveren érkező új üzenetnél szólt a hang, de a szerveren nem jelent meg pötty, amíg az indítás óta egyszer meg nem nyitottad. A többi szervered csatornalistája mostantól indítás után a háttérben betöltődik, így a pötty azonnal látszik.
+
 ### 2026-12-15
 #### Javítva: ha egy csatornát elolvasol az egyik eszközödön, a többin eltűnik az értesítés
 - A telefonon elolvasott csatorna vagy szál értesítése a gépen megmaradt (csak a DM-ek szinkronizáltak). A szerver mostantól szól a többi bejelentkezett eszközödnek az olvasásról, így a gép is eltünteti. A fordított irány (gépen olvasol, a telefon értesítése eltűnik) eddig is működött.

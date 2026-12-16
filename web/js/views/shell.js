@@ -143,6 +143,7 @@ export async function mountShell(root) {
   // position in that order isn't something to rely on.
   const scheduleUnreadBadge = () => queueMicrotask(pushUnreadBadge);
   bus.on('state:readState', scheduleUnreadBadge);
+  bus.on('state:threads', scheduleUnreadBadge);
   bus.on('state:dms', scheduleUnreadBadge);
   bus.on('state:friends', scheduleUnreadBadge);
   bus.on('state:serverDetail', scheduleUnreadBadge);
@@ -484,6 +485,23 @@ export async function mountShell(root) {
     } catch { /* likely lost access — ignore */ }
   }
 
+  const voiceBootstrapped = new Set();
+  // The rail can only mark a server whose channel list is known, so the ones not opened yet are
+  // fetched one by one in the background.
+  let loadingServers = false;
+  async function loadUnopenedServers() {
+    if (loadingServers) return;
+    loadingServers = true;
+    for (const { id, kind } of [...state.servers]) {
+      if (kind === 'site' || getServerDetail(id)) continue;
+      try {
+        const detail = await api.getServer(id);
+        if (!getServerDetail(id)) setServerDetail(id, detail);
+      } catch { /* the rail dot waits until the server is opened */ }
+    }
+    loadingServers = false;
+  }
+
   async function refreshFriendsSilently() {
     try { setFriends(await api.friends()); } catch { /* ignore */ }
   }
@@ -505,7 +523,10 @@ export async function mountShell(root) {
       setFriends(friendsRes);
       refreshRemoteServers();
       api.config().then((c) => Object.assign(state.config, c)).catch(() => {});
-      if (state.view.type === 'server') await refreshServerDetailSilently(state.view.serverId);
+      const active = state.view.type === 'server' ? state.view.serverId : null;
+      if (active) await refreshServerDetailSilently(active);
+      for (const id of [...state.serverDetail.keys()]) if (id !== active) await refreshServerDetailSilently(id);
+      loadUnopenedServers();
     } catch { /* best-effort */ }
   }
 
@@ -536,9 +557,12 @@ export async function mountShell(root) {
       if (!detail) {
         try { detail = await api.getServer(view.serverId); setServerDetail(view.serverId, detail); }
         catch { toast(t('shell.couldNotOpenServer'), { type: 'error' }); return navigate({ type: 'home' }); }
-        // One-time bootstrap of "who's already in voice" for this server — live join/leave
-        // updates arrive after this over the always-on ws:voice_state listener below.
-        if (detail.server.kind !== 'site') api.serverVoiceActivity(view.serverId).then((res) => setServerVoiceBulk(res.activity)).catch(() => {});
+      }
+      // One-time bootstrap of "who's already in voice" for this server — live join/leave
+      // updates arrive after this over the always-on ws:voice_state listener below.
+      if (detail.server.kind !== 'site' && !voiceBootstrapped.has(view.serverId)) {
+        voiceBootstrapped.add(view.serverId);
+        api.serverVoiceActivity(view.serverId).then((res) => setServerVoiceBulk(res.activity)).catch(() => voiceBootstrapped.delete(view.serverId));
       }
       if (detail.onboarding && !screeningShown.has(view.serverId)) {
         screeningShown.add(view.serverId);
@@ -1452,7 +1476,10 @@ export async function mountShell(root) {
     const serverId = pickStartServer(Number(localStorage.getItem('dismesh:lastServer')), resolveLayout(), state.servers);
     if (serverId) startView = { type: 'server', serverId };
   }
-  navigate(startView);
+  navigate(startView).finally(() => {
+    loadUnopenedServers();
+    bus.on('state:servers', loadUnopenedServers);
+  });
 
   // Links produced by "Copy message link" (#msg=channel:server:channel:message, #msg=thread:server:channel:thread:message,
   // #msg=dm:dm:message) and "Share profile" (#user=id). The hash is consumed so a refresh does not replay it.

@@ -2,6 +2,14 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-16
+
+#### Fixed: thread replies now mark the channel and server unread, and unread channels have a dot
+- A reply in a thread played the sound but the channel and server showed nothing. They are now marked, and "Mark as read" on a server clears thread replies too. Unread channels also get a dot at the left edge, not only bold text.
+
+#### Fixed: no unread dot for a server you had not opened yet (PC and browser)
+- A new message in another server played the sound but left no dot on that server until you had opened it once after starting the client. The channel lists of your other servers are now loaded in the background after start, so the dot appears right away.
+
 ### 2026-12-15
 #### Fixed: reading a channel on one device now clears the notification on your other devices
 - Reading a channel or thread on the phone left its popup and tray entry on the PC (only DMs synced). The server now tells your other signed-in devices about the read, so the PC dismisses it. The reverse (PC read clears the phone) already worked through the push wake-up.

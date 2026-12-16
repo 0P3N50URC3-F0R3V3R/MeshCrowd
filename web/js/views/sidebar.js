@@ -1,7 +1,7 @@
 import { bus } from '../bus.js';
 import { holdWhilePressed } from '../pressGuard.mjs';
 import { api } from '../api.js';
-import { state, presenceFor, isUnread, removeDm, serverPrefFor, isChannelMuted, dmPrefFor, setDmPref, nameFor, isScopeMuted, setReadState, getKnownUser, forumHasUnreadPosts } from '../state.js';
+import { channelIsUnread, state, presenceFor, isUnread, removeDm, serverPrefFor, isChannelMuted, dmPrefFor, setDmPref, nameFor, isScopeMuted, setReadState, getKnownUser } from '../state.js';
 import { icons } from '../icons.js';
 import { avatarHtml, statusEmojiBadge, escapeHtml, toast, apiErrorMessage } from '../utils.js';
 import { has, PERMISSIONS, memberPermissionBits } from '../permissions.js';
@@ -316,7 +316,7 @@ export function mountChannelSidebar(container, detail) {
     return channels.filter((ch) => {
       if (ch.id === activeId) return true;
       if (pref.hideMutedChannels && isChannelMuted(server.id, ch.id)) return false;
-      if (!pref.showAllChannels && !isUnread('channel', ch.id, ch.last_message_id)) return false;
+      if (!pref.showAllChannels && !channelIsUnread(ch)) return false;
       return true;
     });
   }
@@ -350,7 +350,7 @@ export function mountChannelSidebar(container, detail) {
 
   function channelUnread(ch) {
     if (state.view.type === 'server' && state.view.channelId === ch.id) return false;
-    return isUnread('channel', ch.id, ch.last_message_id) || (ch.type === 'forum' && forumHasUnreadPosts(ch.id));
+    return channelIsUnread(ch);
   }
 
   function renderChannelRow(ch) {

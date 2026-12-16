@@ -266,6 +266,7 @@
 .sidebar-section-label.drag-over { outline: 2px solid var(--brand); outline-offset: -2px; }
 
 .channel-item {
+  position: relative;
   display: flex; align-items: center; gap: 6px;
   margin: 1px 8px;
   padding: 6px 8px;
@@ -286,6 +287,7 @@
 .channel-item .ch-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .channel-item.unread:not(.active) { color: var(--text-primary); }
 .channel-item.unread:not(.active) .ch-name { font-weight: 600; }
+.channel-item.unread:not(.active)::before { content: ''; position: absolute; left: -7px; top: 50%; width: 6px; height: 8px; margin-top: -4px; border-radius: 0 4px 4px 0; background: var(--text-primary); }
 .channel-item.drag-over { outline: 2px solid var(--brand); outline-offset: -2px; }
 .channel-item .ch-gear {
   opacity: 0; color: var(--text-muted); width: 16px; height: 16px;

@@ -1,7 +1,7 @@
 import { bus } from '../bus.js';
 import { holdWhilePressed } from '../pressGuard.mjs';
 import { api } from '../api.js';
-import { state, getServerDetail, isUnread, getUnreadDmCount, upsertServer, setReadState, setServerLayout, serverPrefFor, setServerPref, isServerMuted } from '../state.js';
+import { channelIsUnread, state, getServerDetail, isUnread, getUnreadDmCount, upsertServer, setReadState, setServerLayout, serverPrefFor, setServerPref, isServerMuted } from '../state.js';
 import { icons, FOLDER_BUILTIN_ICONS } from '../icons.js';
 import { serverIconHtml, escapeHtml, apiErrorMessage, toast } from '../utils.js';
 import { openModal, openContextMenu } from './modal.js';
@@ -160,6 +160,10 @@ function deleteFolder(folderId) {
 // channel individually.
 async function markServerRead(serverId) {
   const channels = getServerDetail(serverId)?.channels || [];
+  for (const [threadId, th] of [...state.threadsUnread]) {
+    if (!channels.some((ch) => ch.id === th.channelId)) continue;
+    try { await api.markRead('thread', threadId, th.lastId); setReadState('thread', threadId, th.lastId); } catch { /* best-effort */ }
+  }
   for (const ch of channels) {
     if (!ch.last_message_id || !isUnread('channel', ch.id, ch.last_message_id)) continue;
     try { await api.markRead('channel', ch.id, ch.last_message_id); setReadState('channel', ch.id, ch.last_message_id); } catch { /* best-effort */ }
@@ -454,17 +458,15 @@ export function mountServerRail(container) {
   const offServers = bus.on('state:servers', render);
   const offView = bus.on('state:view', render);
   const offRead = bus.on('state:readState', render);
+  const offThreads = bus.on('state:threads', render);
   const offDms = bus.on('state:dms', render);
   const offDetail = bus.on('state:serverDetail', render);
   const offLayout = bus.on('state:serverLayout', render);
   const offRemote = bus.on('state:remoteServers', render);
-  // Only servers whose channel list has been loaded this session (i.e. visited at least once)
-  // can be checked for unread — there's no cheap way to know about the rest without fetching
-  // every joined server's channels up front just for a rail dot.
   const offMsg = bus.on('ws:message_create', ({ message }) => { if (message.scopeType === 'channel') render(); });
 
   function serverUnread(id) {
-    return (getServerDetail(id)?.channels || []).some((ch) => isUnread('channel', ch.id, ch.last_message_id));
+    return (getServerDetail(id)?.channels || []).some(channelIsUnread);
   }
 
   function renderServerItem(s, { insideFolder = false } = {}) {
@@ -885,7 +887,7 @@ export function mountServerRail(container) {
   }
 
   function destroy() {
-    offServers(); offView(); offRead(); offDms(); offDetail(); offLayout(); offRemote(); offMsg(); hideTooltip();
+    offServers(); offView(); offRead(); offThreads(); offDms(); offDetail(); offLayout(); offRemote(); offMsg(); hideTooltip();
   }
 
   return { destroy };

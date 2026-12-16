@@ -36,3 +36,12 @@ test('a closed (hidden) conversation never keeps the badge on', () => {
   setDmPref({ dmId: 10, pinned: false, favorite: false, hidden: true });
   assert.equal(getUnreadDmCount(), 1);
 });
+
+test('a thread reply or forum post marks its channel in the global count', () => {
+  state.dms = [];
+  state.serverDetail = new Map([[1, { channels: [{ id: 3 }, { id: 4 }, { id: 5 }] }]]);
+  setReadStateBulk([], [], [{ threadId: 7, channelId: 3, lastMessageId: 2 }, { threadId: 8, channelId: 4, lastMessageId: 3, forum: true }]);
+  assert.equal(getGlobalUnreadCount(), 2);
+  setReadState('thread', 7, 2);
+  assert.equal(getGlobalUnreadCount(), 1);
+});

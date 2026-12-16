@@ -334,6 +334,10 @@ export function forumHasUnreadPosts(channelId) {
   for (const th of state.threadsUnread.values()) if (th.channelId === channelId && th.forum) return true;
   return false;
 }
+// What marks a channel unread everywhere: its own messages, a thread reply or a forum post.
+export function channelIsUnread(ch) {
+  return isUnread('channel', ch.id, ch.last_message_id) || channelHasUnreadThreads(ch.id) || forumHasUnreadPosts(ch.id);
+}
 function isForumChannel(channelId) {
   for (const d of state.serverDetail.values()) {
     const ch = d.channels?.find((c) => c.id === channelId);
@@ -422,14 +426,13 @@ export function applyDmRead(dmId, userId, messageId) {
   bus.emit('state:dms');
 }
 
-// Feeds the tray/favicon badge (see shell.js pushUnreadBadge). Approximate in the same way the
-// server-rail unread dot already is (serverRail.js): a channel only counts once its server's
-// detail has been fetched this session (no upfront fetch-every-joined-server just for a badge).
+// Feeds the tray/favicon badge (see shell.js pushUnreadBadge). A channel only counts once its
+// server's detail has been fetched (the desktop shell fetches them all after start).
 export function getGlobalUnreadCount() {
   let count = getUnreadDmCount();
   for (const detail of state.serverDetail.values()) {
     for (const ch of detail.channels) {
-      if (isUnread('channel', ch.id, ch.last_message_id)) count++;
+      if (channelIsUnread(ch)) count++;
     }
   }
   count += state.friends.pending.filter((f) => f.direction === 'incoming').length;

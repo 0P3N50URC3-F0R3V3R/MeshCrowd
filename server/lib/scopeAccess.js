@@ -24,7 +24,8 @@ function resolveScope(scopeType, scopeId) {
     if (!thread) return null;
     const channel = db.prepare('SELECT * FROM channels WHERE id = ?').get(thread.channel_id);
     if (!channel) return null;
-    return { channel, thread, broadcast: (p) => broadcastToChannel(channel, p) };
+    // Clients need the parent channel to mark it unread.
+    return { channel, thread, broadcast: (p) => broadcastToChannel(channel, p.type === 'message_create' ? { ...p, channelId: channel.id } : p) };
   }
   if (scopeType === 'dm') {
     const dm = db.prepare('SELECT * FROM dm_channels WHERE id = ?').get(scopeId);
