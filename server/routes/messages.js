@@ -19,6 +19,7 @@ const { serializeRemoteMessage, relayRemoteChannelEvent } = require('../lib/remo
 const { readContent } = require('../lib/messageLimits');
 const { notifyPin } = require('../lib/notifications');
 const { PROTECT, flagsForScope } = require('../lib/protection');
+const { unlinkCover } = require('../lib/audioMeta');
 
 const router = express.Router();
 
@@ -152,6 +153,7 @@ function deleteAttachmentFiles(messageId) {
     const rel = a.file_path.replace(/^\/uploads\//, '');
     const abs = path.join(DATA_DIR, rel);
     fs.unlink(abs, () => {}); // best-effort; a missing file shouldn't block the delete
+    unlinkCover(abs);
   }
   db.prepare('DELETE FROM attachments WHERE message_id = ?').run(messageId);
 }

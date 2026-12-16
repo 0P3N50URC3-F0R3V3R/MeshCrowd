@@ -36,6 +36,7 @@ import { openScheduleModal } from './scheduled.js';
 import { openSoundboardPicker } from './soundboardPicker.js';
 import { playSoundboardAudio } from '../soundboardPrefs.js';
 import { canRecordVoice, openRecorderBar, voiceMessageHtml, wireVoicePlayers } from '../voiceMessage.js';
+import { audioCardHtml, isPlayerAudio, wireAudioPlayers } from '../audioCard.js';
 import { emojiFor, emojiForReaction } from '../dmEmoji.mjs';
 import { setHtmlKeepingMedia } from '../keepMedia.mjs';
 import { channelSeen } from '../channelSeen.js';
@@ -117,6 +118,9 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   const scrollEl = container.querySelector('#msg-scroll');
   const listEl = container.querySelector('#msg-list');
   wireVoicePlayers(listEl);
+  wireAudioPlayers(listEl, `${scope.kind}:${scope.kind === 'dm' ? scope.dmId : scope.kind === 'thread' ? scope.threadId : scope.channelId}`, (messageId) => bus.emit('ui:navigate', {
+    type: scope.kind === 'dm' ? 'dm' : 'server', serverId: scope.serverId, channelId: scope.channelId, threadId: scope.threadId, dmId: scope.dmId, jumpToMessageId: messageId,
+  }));
   const typingEl = container.querySelector('#typing-indicator');
   const composerWrap = container.querySelector('#composer-wrap');
   const unreadBannerEl = container.querySelector('#unread-banner');
@@ -632,7 +636,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     if (m.poll) parts.push(renderPoll(m));
     if (m.checklist) parts.push(checklistHtml(m.checklist, state.me.id, undefined, m.content));
     if (m.attachments && m.attachments.length) {
-      parts.push(`<div class="attachments">${m.attachments.map(renderAttachment).join('')}</div>`);
+      parts.push(`<div class="attachments">${m.attachments.map((a) => renderAttachment(a, m.id)).join('')}</div>`);
     }
     if (m.embed) {
       parts.push(renderEmbed(m.embed));
@@ -716,7 +720,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     </div>`;
   }
 
-  function renderAttachment(a) {
+  function renderAttachment(a, messageId) {
     const noDownload = canDownload(protectFlags(), true) ? '' : ' controlsList="nodownload" disablePictureInPicture';
     if (isImageMime(a.mimeType)) {
       const isGif = /^image\/gif$/i.test(a.mimeType || '');
@@ -732,6 +736,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
       </div>`;
     }
     if (a.voiceMs && (a.mimeType || '').startsWith('audio/')) return voiceMessageHtml(a);
+    if (isPlayerAudio(a)) return audioCardHtml(a, { messageId, canDownload: canDownload(protectFlags(), true) });
     if ((a.mimeType || '').startsWith('audio/')) return `<div class="attachment-audio"><audio src="${escapeHtml(a.url)}" controls preload="none"${noDownload}></audio></div>`;
     if (isVideoMime(a.mimeType)) {
       // Native <video controls> — plays inline directly from this instance's own /uploads (no

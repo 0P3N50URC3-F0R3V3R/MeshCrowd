@@ -26,6 +26,7 @@ const { maybeFetchAndAttachEmbed } = require('../lib/linkPreview');
 const { serializeRemoteMessage, relayRemoteChannelEvent } = require('../lib/remoteChannelEvents');
 const { readContent } = require('../lib/messageLimits');
 const { afterResponse } = require('../lib/deferred');
+const { scanMessage, unlinkCover } = require('../lib/audioMeta');
 
 const router = express.Router({ mergeParams: true });
 const config = loadConfig();
@@ -88,7 +89,9 @@ router.post('/wipe', (req, res) => {
   const rows = db.prepare('SELECT id FROM messages WHERE scope_type = ? AND scope_id = ? ORDER BY id DESC LIMIT ?').all('channel', req.channel.id, count);
   for (const { id } of rows) {
     for (const a of db.prepare('SELECT file_path FROM attachments WHERE message_id = ?').all(id)) {
-      fs.unlink(path.join(DATA_DIR, a.file_path.replace(/^\/uploads\//, '')), () => {});
+      const abs = path.join(DATA_DIR, a.file_path.replace(/^\/uploads\//, ''));
+      fs.unlink(abs, () => {});
+      unlinkCover(abs);
     }
     db.prepare('DELETE FROM attachments WHERE message_id = ?').run(id);
     db.prepare('DELETE FROM messages WHERE id = ?').run(id);
@@ -98,7 +101,7 @@ router.post('/wipe', (req, res) => {
   res.json({ deleted: rows.length });
 });
 
-router.post('/', requireChannelPerm(PERMISSIONS.SEND_MESSAGES), blockIfRestricted, upload.array('files', 5), (req, res) => {
+router.post('/', requireChannelPerm(PERMISSIONS.SEND_MESSAGES), blockIfRestricted, upload.array('files', 5), (req, res, next) => {
   if (req.files?.length && rejectOversizedFiles(req, res)) return;
   const read = readContent(req.body?.content);
   if (read.status) { voiceMessages.discardFiles(req.files); return res.status(read.status).json(read.body); }
@@ -147,22 +150,25 @@ router.post('/', requireChannelPerm(PERMISSIONS.SEND_MESSAGES), blockIfRestricte
       .run(info.lastInsertRowid, rel, f.originalname, voiceMs ? voiceMessages.cleanMime(f.mimetype) : f.mimetype, f.size, voiceMs);
   }
 
-  const message = serializeMessage(db.prepare('SELECT * FROM messages WHERE id = ?').get(info.lastInsertRowid));
-  broadcastToChannel(req.channel, { type: 'message_create', message });
-  relayRemoteChannelEvent(req.channel, 'message_create', { message: serializeRemoteMessage(db.prepare('SELECT * FROM messages WHERE id = ?').get(message.id)) });
-  maybeFetchAndAttachEmbed(message, (payload) => broadcastToChannel(req.channel, payload)).catch(() => {});
+  const respond = () => {
+    const message = serializeMessage(db.prepare('SELECT * FROM messages WHERE id = ?').get(info.lastInsertRowid));
+    broadcastToChannel(req.channel, { type: 'message_create', message });
+    relayRemoteChannelEvent(req.channel, 'message_create', { message: serializeRemoteMessage(db.prepare('SELECT * FROM messages WHERE id = ?').get(message.id)) });
+    maybeFetchAndAttachEmbed(message, (payload) => broadcastToChannel(req.channel, payload)).catch(() => {});
 
-  res.status(201).json({ message });
+    res.status(201).json({ message });
 
-  afterResponse('channel-message', () => {
-    const candidateUsers = db.prepare(
-      `SELECT u.id, u.username FROM server_members sm JOIN users u ON u.id = sm.user_id WHERE sm.server_id = ?`
-    ).all(req.channel.server_id);
-    const roles = db.prepare('SELECT id, name FROM roles WHERE server_id = ?').all(req.channel.server_id);
-    const mentions = parseMentions(content, { candidateUsers, roles });
-    notifyChannelMessage(req.channel, message, mentions);
-    return onMessageCreated(message);
-  });
+    afterResponse('channel-message', () => {
+      const candidateUsers = db.prepare(
+        `SELECT u.id, u.username FROM server_members sm JOIN users u ON u.id = sm.user_id WHERE sm.server_id = ?`
+      ).all(req.channel.server_id);
+      const roles = db.prepare('SELECT id, name FROM roles WHERE server_id = ?').all(req.channel.server_id);
+      const mentions = parseMentions(content, { candidateUsers, roles });
+      notifyChannelMessage(req.channel, message, mentions);
+      return onMessageCreated(message);
+    });
+  };
+  scanMessage(info.lastInsertRowid).then(respond).catch(next);
 });
 
 module.exports = router;

@@ -4,6 +4,11 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 
 ### 2026-12-16
 
+#### Added: music player for shared songs
+- MP3, OGG, WAV and FLAC files now show a small player with cover art, title and artist, seek bar and volume. Works in channels, threads, forum posts and DMs, on desktop and phone.
+- The song keeps playing when you switch channels, in a mini player. Turn this off under Voice & video settings.
+- Older uploads get their covers and titles too, filled in by the server in the background.
+
 #### Fixed: phone pull-to-refresh glow could stay stuck on screen
 - The colour glow could stay at the bottom edge after pulling up. Leftover glow is now cleared, also when the chat redraws during the pull.
 

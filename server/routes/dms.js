@@ -28,6 +28,7 @@ const { readContent } = require('../lib/messageLimits');
 const { emojiForDm } = require('../lib/stickers');
 const { assetsForUser, userCanUse } = require('../lib/assets');
 const { afterResponse } = require('../lib/deferred');
+const { scanMessage } = require('../lib/audioMeta');
 
 const router = express.Router();
 const config = loadConfig();
@@ -377,7 +378,7 @@ const storage = sealedDiskStorage({
 });
 const upload = liveUpload({ storage });
 
-router.post('/:dmId/messages', loadDm, upload.array('files', 5), (req, res) => {
+router.post('/:dmId/messages', loadDm, upload.array('files', 5), (req, res, next) => {
   if (req.files?.length && rejectOversizedFiles(req, res)) return;
   if (!req.dm.is_group) {
     const otherRow = db.prepare(
@@ -424,15 +425,18 @@ router.post('/:dmId/messages', loadDm, upload.array('files', 5), (req, res) => {
       .run(info.lastInsertRowid, rel, seal(sanitizeFilename(f.originalname)), voiceMs ? voiceMessages.cleanMime(f.mimetype) : f.mimetype, f.size, voiceMs);
   }
 
-  const message = serializeMessage(db.prepare('SELECT * FROM messages WHERE id = ?').get(info.lastInsertRowid));
-  broadcastToDm(req.dm.id, { type: 'message_create', message });
-  relayDmMessageCreate(req.dm, req.user, message, req.files);
-  maybeFetchAndAttachEmbed(message, (payload) => broadcastToDm(req.dm.id, payload)).catch(() => {});
-  res.status(201).json({ message });
-  afterResponse('dm-message', () => {
-    notifyDmMessage(req.dm, message);
-    return onMessageCreated(message);
-  });
+  const respond = () => {
+    const message = serializeMessage(db.prepare('SELECT * FROM messages WHERE id = ?').get(info.lastInsertRowid));
+    broadcastToDm(req.dm.id, { type: 'message_create', message });
+    relayDmMessageCreate(req.dm, req.user, message, req.files);
+    maybeFetchAndAttachEmbed(message, (payload) => broadcastToDm(req.dm.id, payload)).catch(() => {});
+    res.status(201).json({ message });
+    afterResponse('dm-message', () => {
+      notifyDmMessage(req.dm, message);
+      return onMessageCreated(message);
+    });
+  };
+  scanMessage(info.lastInsertRowid).then(respond).catch(next);
 });
 
 // Group creator only — never available on a 1:1 DM (its only lever is leave, above), and never

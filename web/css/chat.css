@@ -752,6 +752,38 @@
 .voice-rec-send { background: var(--brand); color: #fff; border-radius: 50%; }
 @keyframes voice-rec-pulse { 50% { opacity: 0.3; } }
 
+/* ---------------- music player ---------------- */
+.mp-card {
+  display: flex; gap: 10px; width: 360px; max-width: 100%; box-sizing: border-box; padding: 10px;
+  border-radius: 8px; background: var(--bg-active); border: 1px solid rgba(127, 127, 127, 0.3);
+}
+.mp-cover { width: 76px; height: 76px; flex-shrink: 0; border-radius: 4px; overflow: hidden; display: grid; place-items: center; background: rgba(0, 0, 0, 0.3); color: var(--text-muted); }
+.mp-cover img { width: 100%; height: 100%; object-fit: cover; }
+.mp-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mp-title, .mp-artist { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mp-title { font-weight: 600; }
+.mp-artist { font-size: 12px; color: var(--text-muted); min-height: 15px; }
+.mp-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mp-btn { width: 28px; height: 28px; flex-shrink: 0; padding: 0; border: 0; border-radius: 4px; cursor: pointer; display: grid; place-items: center; background: rgba(127, 127, 127, 0.25); color: inherit; }
+.mp-btn.mp-play { background: var(--brand); color: #fff; }
+.mp-btn:disabled { opacity: 0.4; cursor: default; }
+.mp-card input[type="range"], .mp-mini input[type="range"] { accent-color: var(--brand); min-width: 0; }
+.mp-seek { flex: 1; }
+.mp-time { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mp-volume-row { color: var(--text-muted); }
+.mp-volume { width: 90px; }
+.mp-mini {
+  position: fixed; top: 96px; right: 12px; z-index: 40; width: 320px; max-width: calc(100vw - 24px); box-sizing: border-box;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px;
+  border-radius: 8px; background: var(--bg-active); border: 1px solid rgba(127, 127, 127, 0.4); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+.mp-mini[hidden] { display: none; }
+.mp-mini .mp-cover { width: 34px; height: 34px; }
+.mp-mini-title { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; }
+.mp-mini-title b, .mp-mini-title small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
+.mp-mini-title small { color: var(--text-muted); }
+.mp-mini .mp-seek { flex-basis: 100%; margin: 0; }
+
 /* ---------------- role icons, age gate, slash command answers ---------------- */
 .role-icon { display: inline-block; width: 16px; height: 16px; margin-left: 4px; border-radius: 4px; object-fit: cover; vertical-align: -3px; }
 .role-icon-emoji { width: auto; height: auto; font-size: 14px; line-height: 16px; vertical-align: baseline; }

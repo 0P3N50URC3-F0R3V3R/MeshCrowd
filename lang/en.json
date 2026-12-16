@@ -1,4 +1,17 @@
 {
+  "player": {
+    "play": "Play",
+    "pause": "Pause",
+    "stop": "Stop",
+    "seek": "Seek",
+    "volume": "Volume",
+    "previous": "Previous song",
+    "next": "Next song",
+    "close": "Close player",
+    "unsupported": "This device cannot play this format",
+    "keepLabel": "Keep music playing when I switch channels",
+    "keepHint": "A small player stays on screen while the song plays. Turn this off to stop the music when you leave the channel."
+  },
   "common": {
     "saved": "Saved",
     "unsavedChanges": "Unsaved changes",

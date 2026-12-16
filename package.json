@@ -30,6 +30,7 @@
     "libsodium-wrappers-sumo": "^0.8.4",
     "mediasoup": "3.32",
     "multer": "^2.0.0",
+    "music-metadata": "^13.6.0",
     "qrcode": "^1.5.4",
     "selfsigned": "^5.5.0",
     "sqlite": "^5.1.1",

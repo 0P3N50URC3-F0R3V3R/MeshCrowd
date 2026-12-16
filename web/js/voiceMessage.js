@@ -94,6 +94,16 @@ export function voiceMessageHtml(att) {
 
 let audio = null;
 let active = null;
+let playHook = null;
+
+// The music player and voice messages never sound together.
+export const onVoicePlay = (fn) => { playHook = fn; };
+export function stopVoicePlayback() {
+  if (!audio || audio.paused) return;
+  audio.pause();
+  active?.classList.remove('playing');
+  if (active) active.querySelector('.voice-play').innerHTML = icons.play(16);
+}
 
 function reset(el) {
   if (!el) return;
@@ -119,6 +129,7 @@ function toggle(el) {
     audio.addEventListener('ended', () => { reset(el); active = null; });
     audio.addEventListener('error', () => { reset(el); active = null; });
   }
+  playHook?.();
   audio.play().then(() => { el.classList.add('playing'); el.querySelector('.voice-play').innerHTML = icons.pause(16); }).catch(() => reset(el));
 }
 

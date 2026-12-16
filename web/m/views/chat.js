@@ -38,6 +38,7 @@ import { MAX_TEXT_FILE_BYTES, textByteLength, textToFile, isMessageTooLong, adop
 import { openProfileSheet } from './profileSheet.js';
 import { openScheduleModal } from '../../js/views/scheduled.js';
 import { wireVoicePlayers } from '../../js/voiceMessage.js';
+import { wireAudioPlayers } from '../../js/audioCard.js';
 import { isAgeGateError, renderAgeGate } from '../../js/ageGate.js';
 import { EMOJI_SHORTCODES } from '../../js/emojiShortcodes.js';
 import { usageOf, parseInvocation, missingRequired } from '../../js/slashCommands.js';
@@ -114,6 +115,7 @@ export function mountChat(el, params) {
     <div id="m-composer-host"></div>`;
   const msgsEl = el.querySelector('#m-msgs');
   wireVoicePlayers(msgsEl);
+  wireAudioPlayers(msgsEl, scopeKey, (messageId) => nav.push('chat', { ...params, jumpToMessageId: messageId }));
   if (androidBridge() && getPref('chatStyle', 'plain') === 'bubbles') msgsEl.classList.add('m-bubbles');
   const jumpEl = el.querySelector('#m-jump');
   const unreadBannerEl = el.querySelector('#m-unread-banner');

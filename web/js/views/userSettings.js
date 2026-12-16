@@ -23,6 +23,7 @@ import { soundboardPrefs } from '../soundboardPrefs.js';
 import { statusEmojiFieldHtml, bindStatusEmojiField } from './statusEmojiField.js';
 import { startMicMeter } from '../micMeter.js';
 import { notifySound, CUSTOM_MAX_BYTES, CUSTOM_MAX_SECONDS } from '../notifySound.js';
+import { keepPlaying, setKeepPlaying } from '../audioCard.js';
 import { COLOR_FIELDS, GRADIENT_FIELDS, SIDEBAR_GRADIENT_FIELDS, FONT_LABELS, CHAT_FONT_LABELS, CHAT_SIZE_MIN, CHAT_SIZE_MAX, PRESETS, DEFAULT_THEME, generateCss, parseCss, applyTheme } from '../theme.js';
 import { t } from '../i18n.js';
 import { unreadPrefs as unreadPrefsOf } from '../unreadLine.mjs';
@@ -527,6 +528,10 @@ export function openUserSettings(initialTab = 'account') {
         <input type="range" id="f-sb-volume" min="0" max="100" value="${Math.round(sbPrefs.volume * 100)}" style="accent-color:var(--brand)">
         <div class="hint">${t('userSettings.soundboardHint')}</div>
       </div>
+      <div class="field">
+        <label class="checkbox-row"><input type="checkbox" id="f-music-keep" ${keepPlaying() ? 'checked' : ''}><span>${t('player.keepLabel')}</span></label>
+        <div class="hint">${t('player.keepHint')}</div>
+      </div>
       <div class="divider"></div>
       <div class="field">
         <label>${t('userSettings.inputModeLabel')}</label>
@@ -592,6 +597,7 @@ export function openUserSettings(initialTab = 'account') {
       inner.querySelector('#output-vol-val').textContent = e.target.value;
       voicePrefs.set({ outputVolume: Number(e.target.value) / 100 });
     });
+    inner.querySelector('#f-music-keep').addEventListener('change', (e) => setKeepPlaying(e.target.checked));
     inner.querySelector('#f-sb-mute').addEventListener('change', (e) => soundboardPrefs.set({ muted: e.target.checked }));
     inner.querySelector('#f-sb-volume').addEventListener('input', (e) => {
       inner.querySelector('#sb-vol-val').textContent = e.target.value;

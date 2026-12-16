@@ -12,6 +12,7 @@ import { shouldCompact } from '../lib/messageList.mjs';
 import { pollHtml } from './pollCard.js';
 import { checklistHtml } from './checklistCard.js';
 import { voiceMessageHtml } from '../../js/voiceMessage.js';
+import { audioCardHtml, isPlayerAudio } from '../../js/audioCard.js';
 import { canDownload } from '../../js/protection.mjs';
 
 function replyHtml(r) {
@@ -26,6 +27,7 @@ function attachmentsHtml(msg, flags = 0) {
   for (const a of msg.attachments || []) {
     const url = escapeHtml(a.url);
     if (a.voiceMs && (a.mimeType || '').startsWith('audio/')) { out.push(voiceMessageHtml(a)); continue; }
+    if (isPlayerAudio(a)) { out.push(audioCardHtml(a, { messageId: msg.id, canDownload: canDownload(flags, true) })); continue; }
     if (isImageMime(a.mimeType)) out.push(`<img class="m-att-img" data-viewer="${url}" src="${url}" alt="${escapeHtml(a.fileName)}" loading="lazy">`);
     else if (isVideoMime(a.mimeType)) out.push(`<video class="m-att-video" src="${url}" poster="${url}.poster.jpg" controls preload="none" playsinline${noDownload}></video>`);
     else if ((a.mimeType || '').startsWith('audio/')) out.push(`<audio class="m-att-audio" src="${url}" controls preload="none"${noDownload}></audio>`);

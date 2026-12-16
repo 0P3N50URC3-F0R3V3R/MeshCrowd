@@ -1,4 +1,17 @@
 {
+  "player": {
+    "play": "Lejátszás",
+    "pause": "Szünet",
+    "stop": "Leállítás",
+    "seek": "Tekerés",
+    "volume": "Hangerő",
+    "previous": "Előző szám",
+    "next": "Következő szám",
+    "close": "Lejátszó bezárása",
+    "unsupported": "Ez az eszköz nem tudja lejátszani ezt a formátumot",
+    "keepLabel": "Csatornaváltáskor is szóljon tovább a zene",
+    "keepHint": "A dal egy kis lejátszóban megy tovább. Kikapcsolva a zene leáll, ha elhagyod a csatornát."
+  },
   "common": {
     "saved": "Mentve",
     "unsavedChanges": "Mentetlen módosítások",

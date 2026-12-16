@@ -7,6 +7,7 @@ const { db, DATA_DIR } = require('../db');
 const { open } = require('../lib/atRest');
 const { isSealedFile, plainSize, readSealedRange } = require('../lib/fileSeal');
 const { canViewMessage } = require('../lib/userMeta');
+const { COVER_SUFFIX } = require('../lib/audioMeta');
 
 // DM attachments are sealed on disk, so they are served here (decrypted, with Range support for
 // audio/video) instead of by the static handler, and only to members of the conversation - or to
@@ -36,7 +37,14 @@ router.get('/dm-:dmId/:file', (req, res) => {
   const dmId = Number(req.params.dmId);
   const { file } = req.params;
   if (!Number.isInteger(dmId) || !FILE_RE.test(file) || file.startsWith('.')) return res.status(404).end();
-  const row = db.prepare('SELECT * FROM attachments WHERE file_path = ?').get(`/uploads/attachments/dm-${dmId}/${file}`);
+  // A cover is served under its song's row, so it gets exactly the song's membership check.
+  const find = (name) => db.prepare('SELECT * FROM attachments WHERE file_path = ?').get(`/uploads/attachments/dm-${dmId}/${name}`);
+  let row = find(file);
+  // The exact row wins: a file may itself be called something.cover.jpg.
+  if (!row && file.endsWith(COVER_SUFFIX)) {
+    const song = find(file.slice(0, -COVER_SUFFIX.length));
+    row = song?.audio_cover ? { ...song, mime_type: 'image/jpeg', file_name: null } : null;
+  }
   if (!row || !mayView(req.user, dmId, row.message_id)) return res.status(404).end();
   const disk = path.join(DATA_DIR, 'attachments', `dm-${dmId}`, file);
   if (!fs.existsSync(disk)) return res.status(404).end();

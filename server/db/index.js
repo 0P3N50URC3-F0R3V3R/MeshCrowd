@@ -147,6 +147,11 @@ const COLUMN_MIGRATIONS = [
   { table: 'channels', column: 'seen_limit', ddl: 'ALTER TABLE channels ADD COLUMN seen_limit INTEGER NOT NULL DEFAULT 0' },
   { table: 'channels', column: 'seen_since_id', ddl: 'ALTER TABLE channels ADD COLUMN seen_since_id INTEGER' },
   { table: 'channels', column: 'created_by', ddl: 'ALTER TABLE channels ADD COLUMN created_by INTEGER' },
+  { table: 'attachments', column: 'audio_title', ddl: 'ALTER TABLE attachments ADD COLUMN audio_title TEXT' },
+  { table: 'attachments', column: 'audio_artist', ddl: 'ALTER TABLE attachments ADD COLUMN audio_artist TEXT' },
+  { table: 'attachments', column: 'audio_ms', ddl: 'ALTER TABLE attachments ADD COLUMN audio_ms INTEGER' },
+  { table: 'attachments', column: 'audio_cover', ddl: 'ALTER TABLE attachments ADD COLUMN audio_cover INTEGER NOT NULL DEFAULT 0' },
+  { table: 'attachments', column: 'audio_scanned', ddl: 'ALTER TABLE attachments ADD COLUMN audio_scanned INTEGER NOT NULL DEFAULT 0' },
 ];
 for (const { table, column, ddl } of COLUMN_MIGRATIONS) {
   const cols = db.prepare(`PRAGMA table_info(${table})`).all();

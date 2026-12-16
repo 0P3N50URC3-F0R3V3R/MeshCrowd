@@ -29,6 +29,17 @@ startPruneWorker();
 require('./lib/reminders').startReminderWorker();
 require('./lib/scheduledMessages').startWorker();
 require('./lib/serverDeletion').startWorker();
+require('./lib/audioMeta').startAudioWorker((row) => {
+  const message = require('./lib/messages').serializeMessage(row);
+  const hub = require('./socket/hub');
+  const payload = { type: 'message_update', message };
+  if (row.scope_type === 'dm') return hub.broadcastToDm(row.scope_id, payload);
+  const sql = row.scope_type === 'thread'
+    ? 'SELECT c.* FROM channels c JOIN threads t ON t.channel_id = c.id WHERE t.id = ?'
+    : 'SELECT * FROM channels WHERE id = ?';
+  const channel = db.prepare(sql).get(row.scope_id);
+  if (channel) hub.broadcastToChannel(channel, payload);
+});
 
 // Both of these otherwise crash the process with only a stack trace flying past in the terminal
 // (unrecoverable by the time anyone can scroll back) — data/logs/ keeps a copy to read/copy later.

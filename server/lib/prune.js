@@ -5,6 +5,7 @@ const path = require('node:path');
 const { db, DATA_DIR, WEBHOOK_SYSTEM_USER_ID } = require('../db');
 const { serializeMessage } = require('./messages');
 const { broadcastToChannel, broadcastToDm } = require('../socket/hub');
+const { unlinkCover } = require('./audioMeta');
 
 const GRACE_PERIOD_MS = 24 * 60 * 60 * 1000;
 const WORKER_INTERVAL_MS = 60 * 1000;
@@ -55,6 +56,7 @@ function previewPrune(pairs, cutoffAt, purgeAttachments) {
 function unlinkAttachmentFile(filePath) {
   const rel = filePath.replace(/^\/uploads\//, '');
   try { fs.unlinkSync(path.join(DATA_DIR, rel)); } catch { /* already gone — fine */ }
+  unlinkCover(path.join(DATA_DIR, rel));
 }
 
 // Deletes the matching messages (cascades attachments/reactions rows + the messages_fts index

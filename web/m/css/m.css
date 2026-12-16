@@ -387,3 +387,4 @@ button.m-att-file { width: 100%; border: 0; text-align: left; font: inherit; }
 .m-pull-busy .m-pull-smudge { opacity: .3 !important; }
 .m-pull-spin { position: absolute; bottom: 28px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); border-top-color: rgba(255,255,255,.75); animation: m-pull-rot .8s linear infinite; }
 @keyframes m-pull-rot { to { transform: rotate(360deg); } }
+.mp-mini { top: calc(env(safe-area-inset-top, 0px) + 64px); }

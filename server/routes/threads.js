@@ -27,6 +27,7 @@ const { maybeFetchAndAttachEmbed } = require('../lib/linkPreview');
 const { wipeScope } = require('../lib/prune');
 const { readContent } = require('../lib/messageLimits');
 const { afterResponse } = require('../lib/deferred');
+const { scanMessage } = require('../lib/audioMeta');
 
 const router = express.Router({ mergeParams: true });
 const config = loadConfig();
@@ -265,7 +266,7 @@ const storage = multer.diskStorage({
 });
 const upload = liveUpload({ storage });
 
-router.post('/:threadId/messages', loadThread, requireChannelPerm(PERMISSIONS.SEND_MESSAGES), blockIfTimedOut, upload.array('files', 5), (req, res) => {
+router.post('/:threadId/messages', loadThread, requireChannelPerm(PERMISSIONS.SEND_MESSAGES), blockIfTimedOut, upload.array('files', 5), (req, res, next) => {
   if (req.files?.length && rejectOversizedFiles(req, res)) return;
   if (req.thread.archived) return res.status(403).json({ error: 'this thread is archived' });
   const read = readContent(req.body?.content);
@@ -315,21 +316,24 @@ router.post('/:threadId/messages', loadThread, requireChannelPerm(PERMISSIONS.SE
       .run(info.lastInsertRowid, rel, f.originalname, voiceMs ? voiceMessages.cleanMime(f.mimetype) : f.mimetype, f.size, voiceMs);
   }
 
-  const message = serializeMessage(db.prepare('SELECT * FROM messages WHERE id = ?').get(info.lastInsertRowid));
-  broadcastToChannel(req.channel, { type: 'message_create', message, channelId: req.channel.id });
-  maybeFetchAndAttachEmbed(message, (payload) => broadcastToChannel(req.channel, payload)).catch(() => {});
+  const respond = () => {
+    const message = serializeMessage(db.prepare('SELECT * FROM messages WHERE id = ?').get(info.lastInsertRowid));
+    broadcastToChannel(req.channel, { type: 'message_create', message, channelId: req.channel.id });
+    maybeFetchAndAttachEmbed(message, (payload) => broadcastToChannel(req.channel, payload)).catch(() => {});
 
-  res.status(201).json({ message });
+    res.status(201).json({ message });
 
-  afterResponse('thread-message', () => {
-    const candidateUsers = db.prepare(
-      `SELECT u.id, u.username FROM server_members sm JOIN users u ON u.id = sm.user_id WHERE sm.server_id = ?`
-    ).all(req.channel.server_id);
-    const roles = db.prepare('SELECT id, name FROM roles WHERE server_id = ?').all(req.channel.server_id);
-    const mentions = parseMentions(content, { candidateUsers, roles });
-    notifyChannelMessage(req.channel, message, mentions);
-    return onMessageCreated(message);
-  });
+    afterResponse('thread-message', () => {
+      const candidateUsers = db.prepare(
+        `SELECT u.id, u.username FROM server_members sm JOIN users u ON u.id = sm.user_id WHERE sm.server_id = ?`
+      ).all(req.channel.server_id);
+      const roles = db.prepare('SELECT id, name FROM roles WHERE server_id = ?').all(req.channel.server_id);
+      const mentions = parseMentions(content, { candidateUsers, roles });
+      notifyChannelMessage(req.channel, message, mentions);
+      return onMessageCreated(message);
+    });
+  };
+  scanMessage(info.lastInsertRowid).then(respond).catch(next);
 });
 
 module.exports = router;

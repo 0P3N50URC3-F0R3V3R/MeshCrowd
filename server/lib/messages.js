@@ -3,6 +3,7 @@
 const { db } = require('../db');
 const { toPublicUser } = require('./publicUser');
 const { open } = require('./atRest');
+const { audioInfo } = require('./audioMeta');
 const { PERMISSIONS, SITE_PERMISSIONS, has, hasSite } = require('./permissions');
 const { getChannelPermissionBits } = require('./channelAccess');
 
@@ -75,7 +76,7 @@ function getForwardedFrom(id) {
   if (!row) return null;
   const author = db.prepare('SELECT * FROM users WHERE id = ?').get(row.author_id);
   const attachments = db.prepare('SELECT * FROM attachments WHERE message_id = ?').all(row.id).map((a) => ({
-    id: a.id, url: a.file_path, fileName: open(a.file_name), mimeType: a.mime_type, sizeBytes: a.size_bytes,
+    id: a.id, url: a.file_path, fileName: open(a.file_name), mimeType: a.mime_type, sizeBytes: a.size_bytes, audio: audioInfo(a),
   }));
   return { id: row.id, author: toPublicUser(author, {}), content: open(row.content), createdAt: row.created_at, attachments, sticker: getSticker(row.sticker_id), origin: forwardOrigin(row) };
 }
@@ -122,6 +123,7 @@ function serializeMessage(row) {
     mimeType: a.mime_type,
     sizeBytes: a.size_bytes,
     voiceMs: a.voice_ms || null,
+    audio: audioInfo(a),
   }));
   return {
     id: row.id,
