@@ -65,7 +65,7 @@ public sealed class SupervisorPage : Page
         var scroll = new ScrollPanel { Dock = DockStyle.Fill };
         scroll.Padding = new Padding(24, 12, 24, 20);
         var cards = new FlowLayoutPanel { AutoSize = true, WrapContents = true, Location = new Point(24, 16), BackColor = Theme.Bg2, MaximumSize = new Size(1200, 0) };
-        _sRestarts = new StatCard("Restarts", "Supervisor relaunches since the launcher started (restart command, daily restart, memory limit).");
+                _sRestarts = new StatCard("Restarts", "Supervisor relaunches since the launcher started (restart command, daily restart, memory limit).");
         _sCrashes = new StatCard("Crashes", "Unexpected exits since the launcher started.");
         _sWatch = new StatCard("Watchdog restarts", "Times the watchdog killed a server that stopped answering.");
         _sUp24 = new StatCard("Running, 24h", "Share of the last 24 hours the launcher saw the server running. Time the launcher itself was closed counts as down.");
@@ -81,6 +81,14 @@ public sealed class SupervisorPage : Page
         edit.Location = new Point(24, 498); snap.Location = new Point(edit.Right + 8, 498);
         scroll.Controls.AddRange([cards, polTitle, polCard, edit, snap]);
         scroll.AutoScrollMinSize = new Size(0, 560);
+        scroll.Resize += (_, _) => cards.MaximumSize = new Size(Math.Max(500, scroll.ClientSize.Width - 34), 0);
+        cards.SizeChanged += (_, _) =>
+        {
+            polTitle.Top = cards.Bottom + 2;
+            polCard.Top = cards.Bottom + 24;
+            edit.Top = snap.Top = cards.Bottom + 230;
+            scroll.AutoScrollMinSize = new Size(0, cards.Bottom - scroll.AutoScrollPosition.Y + 292);
+        };
         _overview.Controls.Add(scroll);
     }
 

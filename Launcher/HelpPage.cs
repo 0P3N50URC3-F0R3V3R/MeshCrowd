@@ -33,7 +33,7 @@ public sealed class HelpPage : Page
         H("Prompts");
         P("Some commands ask questions (are you sure, passwords). The launcher shows them as dialogs. Destructive commands in the Commands tab ask once more before running.");
         H("Files the launcher uses");
-        Code("Launcher.exe                       this program\ndata\\config.json                   server configuration (edited by the Config tab)\ndata\\launcher\\launcher.json        launcher settings\ndata\\launcher\\events.jsonl         event history\ndata\\launcher\\reports\\             crash reports and snapshots\ndata\\launcher\\config-backups\\      automatic copies made before every config save");
+        Code("Launcher.exe                       this program\ndata\\config.json                   server configuration (edited by the Config tab)\ndata\\launcher\\launcher.json        launcher settings\ndata\\launcher\\window.json          window position and size\ndata\\launcher\\events.jsonl         event history\ndata\\launcher\\reports\\             crash reports and snapshots\ndata\\launcher\\config-backups\\      automatic copies made before every config save");
         H("Keyboard");
         P("Ctrl+1 to Ctrl+9   jump to a tab\nConsole: Enter sends, Up/Down history, Tab completes a command, Esc clears the line\nTray icon: left click shows the window, right click opens the menu");
         H("Troubleshooting");

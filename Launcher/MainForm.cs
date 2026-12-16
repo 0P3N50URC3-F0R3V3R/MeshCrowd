@@ -81,6 +81,7 @@ public sealed class MainForm : Form
     private readonly System.Windows.Forms.Timer _clock = new() { Interval = 1000 };
     private Page? _current;
     private bool _exiting;
+    private bool _wasShown, _maximized;
 
     public MainForm()
     {
@@ -90,9 +91,10 @@ public sealed class MainForm : Form
         BackColor = Theme.Bg2;
         ForeColor = Theme.Text;
         Font = Theme.Ui;
-        MinimumSize = new Size(1040, 660);
+        MinimumSize = new Size(1180, 660);
         Size = new Size(1320, 840);
-        StartPosition = FormStartPosition.CenterScreen;
+        WindowPlacement.Restore(this);
+        _maximized = WindowState == FormWindowState.Maximized;
         KeyPreview = true;
         DoubleBuffered = true;
         HandleCreated += (_, _) => Theme.DarkCaption(Handle);
@@ -163,6 +165,14 @@ public sealed class MainForm : Form
         _clock.Tick += (_, _) => _statusPanel.Invalidate();
         _clock.Start();
         Resize += (_, _) => App.Host.UiVisible = Visible && WindowState != FormWindowState.Minimized;
+        Resize += (_, _) =>
+        {
+            if (WindowState == FormWindowState.Minimized || _maximized == (WindowState == FormWindowState.Maximized)) return;
+            _maximized = !_maximized;
+            SavePlacement();
+        };
+        ResizeEnd += (_, _) => SavePlacement();
+        Shown += (_, _) => _wasShown = true;
         VisibleChanged += (_, _) => App.Host.UiVisible = Visible && WindowState != FormWindowState.Minimized;
         KeyDown += (_, e) =>
         {
@@ -313,7 +323,7 @@ public sealed class MainForm : Form
     public void ShowFromTray()
     {
         Show();
-        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        if (WindowState == FormWindowState.Minimized) WindowState = _maximized ? FormWindowState.Maximized : FormWindowState.Normal;
         Activate();
         BringToFront();
         App.Host.UiVisible = true;
@@ -348,8 +358,14 @@ public sealed class MainForm : Form
         Application.Exit();
     }
 
+    private void SavePlacement()
+    {
+        if (_wasShown) WindowPlacement.Save(WindowState == FormWindowState.Normal ? Bounds : RestoreBounds, _maximized);
+    }
+
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
+        SavePlacement();
         if (!_exiting && e.CloseReason == CloseReason.UserClosing)
         {
             e.Cancel = true;

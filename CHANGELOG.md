@@ -4,6 +4,12 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 
 ### 2026-12-16
 
+#### Added: Launcher remembers its window
+- Position, size and maximized state come back on the next start (stored in `data\launcher\window.json`).
+
+#### Changed: Launcher window always opens on screen
+- Its size is limited to the screen, so it does not open partly below the taskbar. The minimum width is now 1180, which stops the Console, Config and Logs toolbars from being clipped, and the Supervisor cards wrap to fit.
+
 #### Added: music player for shared songs
 - MP3, OGG, WAV and FLAC files now show a small player with cover art, title and artist, seek bar and volume. Works in channels, threads, forum posts and DMs, on desktop and phone.
 - The song keeps playing when you switch channels, in a mini player. Turn this off under Voice & video settings.

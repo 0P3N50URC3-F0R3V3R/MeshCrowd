@@ -56,7 +56,8 @@ public sealed class LogsPage : Page
         {
             int x = 24, y = 11;
             _level.Location = new Point(x, y); x += _level.Width + 8;
-            _filter.Location = new Point(x, y); x += _filter.Width + 12;
+            _filter.Location = new Point(x, y);
+            _filter.Width = Math.Clamp(_bar.Width - x - _follow.Width - followLbl.Width - exp.Width - 58, 100, 260); x += _filter.Width + 12;
             _follow.Location = new Point(x, y + 4); x += _follow.Width + 6;
             followLbl.Location = new Point(x, y + 4); x += followLbl.Width + 8;
             exp.Location = new Point(x, y); x += exp.Width + 8;
