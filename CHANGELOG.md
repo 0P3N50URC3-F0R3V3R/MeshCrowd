@@ -4,6 +4,9 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 
 ### 2026-12-16
 
+#### Fixed: phone pull-to-refresh glow could stay stuck on screen
+- The colour glow could stay at the bottom edge after pulling up. Leftover glow is now cleared, also when the chat redraws during the pull.
+
 #### Fixed: thread replies now mark the channel and server unread, and unread channels have a dot
 - A reply in a thread played the sound but the channel and server showed nothing. They are now marked, and "Mark as read" on a server clears thread replies too. Unread channels also get a dot at the left edge, not only bold text.
 

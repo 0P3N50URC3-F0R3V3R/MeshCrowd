@@ -36,9 +36,16 @@ export function wirePullRefresh(scroller, onRefresh, { enabled = () => true, thr
   };
 
   scroller.addEventListener('touchstart', (e) => {
+    if (!busy) drop();
     pull = !busy && enabled() && atEnd() && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, max: 0, lastX: e.touches[0].clientX } : null;
+    // A repaint may detach the touched node mid-pull; its events then stop bubbling to the scroller.
+    if (pull) {
+      e.target.addEventListener('touchmove', move, { passive: true });
+      e.target.addEventListener('touchend', end, { passive: true });
+      e.target.addEventListener('touchcancel', end, { passive: true });
+    }
   }, { passive: true });
-  scroller.addEventListener('touchmove', (e) => {
+  const move = (e) => {
     if (!pull) return;
     if (!atEnd()) { pull = null; drop(); return; }
     const dy = pull.y - e.touches[0].clientY;
@@ -46,8 +53,11 @@ export function wirePullRefresh(scroller, onRefresh, { enabled = () => true, thr
     pull.max = Math.max(pull.max, dy);
     pull.lastX = e.touches[0].clientX;
     if (dy > 4) paintPull(pull.lastX, dy);
-  }, { passive: true });
-  const end = () => {
+  };
+  const end = (e) => {
+    e.currentTarget.removeEventListener('touchmove', move);
+    e.currentTarget.removeEventListener('touchend', end);
+    e.currentTarget.removeEventListener('touchcancel', end);
     const done = pull && pull.max >= threshold;
     const x = pull?.lastX;
     pull = null;
@@ -65,6 +75,4 @@ export function wirePullRefresh(scroller, onRefresh, { enabled = () => true, thr
       setTimeout(() => { busy = false; if (layer === el) { el.classList.add('m-pull-out'); layer = null; setTimeout(() => el.remove(), 250); } }, Math.max(0, 600 - (Date.now() - started)));
     });
   };
-  scroller.addEventListener('touchend', end, { passive: true });
-  scroller.addEventListener('touchcancel', end, { passive: true });
 }
