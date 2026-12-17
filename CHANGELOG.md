@@ -2,6 +2,14 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-17
+
+#### Fixed: phone showed already read messages as new again
+- After opening the app from a notification and marking the messages as read, the red line and banner came back on the next start. The start-up copy kept on the phone now remembers what you have read.
+
+#### Changed: no pinch zoom on the phone interface
+- Pinching no longer zooms the lists, chats and menus. The image viewer keeps its own zoom.
+
 ### 2026-12-16
 
 #### Added: Launcher remembers its window

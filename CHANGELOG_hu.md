@@ -2,6 +2,14 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-17
+
+#### Javítva: a telefon a már elolvasott üzeneteket újra újnak mutatta
+- Ha az alkalmazást értesítésből nyitottad meg és olvasottnak jelölted az üzeneteket, a következő indításkor visszajött a piros vonal és a sáv. A telefonon tárolt indulási másolat mostantól megjegyzi, mit olvastál el.
+
+#### Változás: a telefonos felület nem nagyítható csippentéssel
+- A listák, csevegések és menük nem nagyíthatók csippentéssel. A képnéző saját nagyítása megmarad.
+
 ### 2026-12-16
 
 #### Javítva: a szálba érkező válasz is olvasatlanná teszi a csatornát és a szervert, az olvasatlan csatornák pöttyöt kapnak

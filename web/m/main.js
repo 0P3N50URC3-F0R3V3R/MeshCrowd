@@ -1,6 +1,6 @@
 import { api } from '../js/api.js';
 import { bus } from '../js/bus.js';
-import { setMe, state, setServers, removeServer } from '../js/state.js';
+import { setMe, state, setServers, removeServer, setReadState } from '../js/state.js';
 import { initI18n, applyStaticI18n, t } from '../js/i18n.js';
 import '../js/animatedImages.js';
 import '../js/autoRefocus.js';
@@ -24,6 +24,7 @@ import { initShare } from './components/sharePicker.js';
 import { initCallSession } from './lib/callSession.js';
 import { getPref, setPref } from './lib/prefs.js';
 import { resolveStartView, restorablePlace, canRestore } from './lib/startPlace.mjs';
+import { withReadPointers } from './lib/snapshotReads.mjs';
 import { installReauthGate } from './lib/reauth.js';
 import { androidBridge } from './lib/androidBridge.js';
 import './views/index.js';
@@ -39,9 +40,31 @@ function rememberServerName() {
   try { window.MeshCrowdAndroid?.setServerName?.(name); } catch { /* not in the app */ }
 }
 
+let saved = null;
+const readHere = new Map();
+
 function saveSnapshot(user, data) {
-  if (user && data) writeSnapshot({ user, data, savedAt: Date.now() });
+  if (!user || !data) return;
+  saved = { user, data: withReadPointers(data, readHere), savedAt: Date.now() };
+  writeSnapshot(saved);
 }
+
+// The next launch draws from the snapshot before the server answers: without the pointers read since it
+// was taken, messages already read would get the "new" line again.
+// Written at most once a second (a busy open chat reads constantly), and at once when the app is left.
+let readWrite = null;
+function flushReads() {
+  if (!readWrite) return;
+  clearTimeout(readWrite);
+  readWrite = null;
+  if (saved) saveSnapshot(saved.user, saved.data);
+}
+bus.on('state:readState', (key) => {
+  readHere.set(key, state.readState.get(key));
+  readWrite ||= setTimeout(flushReads, 1000);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushReads(); });
+addEventListener('pagehide', flushReads);
 
 // After the cached screen is up: confirm the session and swap in fresh data. Going offline keeps the
 // cached view; a dead session clears it and returns to sign-in.
@@ -51,6 +74,8 @@ async function revalidate(mePromise, dataPromise) {
     setMe(user);
     const data = await dataPromise;
     applyAll(data);
+    // The answer may predate reads made while it was under way.
+    for (const [key, id] of readHere) { const [type, scopeId] = key.split(':'); setReadState(type, Number(scopeId), id); }
     rememberServerName();
     saveSnapshot(user, data);
   } catch (err) {
@@ -79,6 +104,7 @@ async function boot() {
   let revalidating = false;
   if (snapshot) {
     user = snapshot.user;
+    saved = snapshot;
     await initI18n(user);
     applyStaticI18n();
     setMe(user);
@@ -211,6 +237,7 @@ function registerServiceWorker() {
 // The cached start-up data still holds the old profile choice.
 bus.on('ui:landingView', () => {
   setPref('startView', null);
+  saved = null;
   clearSnapshot();
 });
 
@@ -218,6 +245,7 @@ let reloading = false;
 bus.on('m:unauthorized', async () => {
   if (reloading) return;
   reloading = true;
+  saved = null;
   await clearSnapshot();
   location.reload();
 });
