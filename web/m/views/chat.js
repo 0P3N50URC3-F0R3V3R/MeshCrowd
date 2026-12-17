@@ -322,6 +322,12 @@ export function mountChat(el, params) {
     const keepPlace = paintedFromCache && userScrolled;
     if (paintedFromCache) { messages = []; paintedFromCache = false; }
     if (!unreadUpToSet) { unreadUpTo = list.reduce((mx, m) => Math.max(mx, m.id), 0); unreadUpToSet = true; }
+    // Read on another device since this one last heard: not new any more. Only on the first load, later answers
+    // also count this chat's own reads.
+    if (firstLoad && unreadAfterId && res.lastReadMessageId > unreadAfterId) {
+      unreadAfterId = res.lastReadMessageId;
+      setReadState(scopeType, scopeId, unreadAfterId);
+    }
     isLatest = !params.jumpToMessageId || windowReachesLatest(list, params.jumpToMessageId, PAGE);
     messages = mergeMessages(isLatest ? messages : [], list, deleted);
     atStart = list.length < PAGE && !params.jumpToMessageId;
@@ -475,9 +481,12 @@ export function mountChat(el, params) {
     el.querySelector('#m-info')?.classList.toggle('m-pin-dot', pinUnseen(kind, kind === 'dm' ? params.dmId : kind === 'thread' ? params.threadId : params.channelId));
   };
   offs.push(bus.on('state:threads', paintHeaderDots), bus.on('state:pins', paintHeaderDots));
+  let serverRead = 0;
   const refetchLatest = (recover = true) => enqueue(async () => {
+    serverRead = 0;
     if (!isLatest) return;
     const res = await scope.list({ limit: PAGE });
+    serverRead = res.lastReadMessageId || 0;
     const sig = (list) => list.map((m) => `${m.id}:${m.editedAt || ''}:${(m.content || '').length}:${JSON.stringify(m.reactions || '').length}`).join();
     const before = sig(messages);
     const newest = messages[messages.length - 1]?.id;
@@ -501,8 +510,13 @@ export function mountChat(el, params) {
       const upToId = messages[messages.length - 1].id;
       const windows = offlineWindows();
       const eligible = unreadEligible({ upToId, always: prefs.unreadAlways === 'on', windows });
-      if (firstUnreadIndex(messages, seen, (m) => m.author.id === state.me.id, eligible) < 0) return;
-      unreadAfterId = seen; unreadUpTo = upToId; offlineAtOpen = windows; bannerDismissed = false;
+      const from = seen && Math.max(seen, serverRead);
+      if (firstUnreadIndex(messages, from, (m) => m.author.id === state.me.id, eligible) < 0) {
+        // What the line still announced has since been read on another device.
+        if (unreadAfterId && serverRead > seen && serverRead > unreadAfterId) { unreadAfterId = serverRead; paint(); }
+        return;
+      }
+      unreadAfterId = from; unreadUpTo = upToId; offlineAtOpen = windows; bannerDismissed = false;
       paint();
       if (!scrollToFirstUnread()) scrollBottom();
       markReadSoon();

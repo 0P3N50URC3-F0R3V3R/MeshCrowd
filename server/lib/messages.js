@@ -211,4 +211,10 @@ function listMessages(scopeType, scopeId, { before, after, limit = 50, around } 
   return rows.map(serializeMessage);
 }
 
-module.exports = { serializeMessage, listMessages, canEditOthersMessage };
+// Sent along with a chat's messages: the reader may have read further on another device than this one knows.
+function readPointer(userId, scopeType, scopeId) {
+  return db.prepare('SELECT last_read_message_id AS id FROM read_state WHERE user_id = ? AND scope_type = ? AND scope_id = ?')
+    .get(userId, scopeType, scopeId)?.id || 0;
+}
+
+module.exports = { serializeMessage, listMessages, canEditOthersMessage, readPointer };

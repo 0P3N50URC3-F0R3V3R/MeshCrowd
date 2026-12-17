@@ -10,7 +10,7 @@ const multer = require('multer');
 const { db, DATA_DIR } = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { toPublicUser } = require('../lib/publicUser');
-const { listMessages, serializeMessage } = require('../lib/messages');
+const { listMessages, serializeMessage, readPointer } = require('../lib/messages');
 const { areFriends, isBlocked } = require('../lib/friends');
 const { broadcastToDm, notifyUser, notifyUserIds } = require('../socket/hub');
 const { notifyDmMessage } = require('../lib/notifications');
@@ -361,7 +361,7 @@ router.get('/:dmId/emoji', loadDm, (req, res) => {
 
 router.get('/:dmId/messages', loadDm, (req, res) => {
   const messages = listMessages('dm', req.dm.id, { before: req.query.before, after: req.query.after, limit: req.query.limit, around: req.query.around });
-  res.json({ messages });
+  res.json({ messages, lastReadMessageId: readPointer(req.user.id, 'dm', req.dm.id) });
 });
 
 router.get('/:dmId/search', loadDm, (req, res) => {

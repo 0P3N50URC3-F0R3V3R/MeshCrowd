@@ -66,3 +66,12 @@ test('read state is isolated per user and per scope', () => {
   assert.equal(db.prepare('SELECT last_read_message_id FROM read_state WHERE user_id = ? AND scope_type = ? AND scope_id = ?').get(userB, 'channel', 7).last_read_message_id, 2);
   assert.equal(db.prepare('SELECT last_read_message_id FROM read_state WHERE user_id = ? AND scope_type = ? AND scope_id = ?').get(userA, 'dm', 7).last_read_message_id, 99);
 });
+
+test('the pointer sent with a message list is the reader\'s own, or 0', () => {
+  const { readPointer } = require('../lib/messages');
+  const userId = makeUser('rs_user_pointer');
+  assert.equal(readPointer(userId, 'channel', 7), 0);
+  markRead(userId, 'channel', 7, 12);
+  assert.equal(readPointer(userId, 'channel', 7), 12);
+  assert.equal(readPointer(userId, 'dm', 7), 0);
+});

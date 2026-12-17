@@ -4,6 +4,9 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 
 ### 2026-12-17
 
+#### Javítva: a telefon a más eszközön már elolvasott üzeneteket is jelezte
+- Ha a gépen olvastál el valamit, a telefonos alkalmazás megnyitásakor megjelenhetett az „új üzenet” sáv, sokszor látható piros vonal nélkül. A szerver mostantól megmondja a telefonnak, meddig olvastál.
+
 #### Javítva: a telefon a már elolvasott üzeneteket újra újnak mutatta
 - Ha az alkalmazást értesítésből nyitottad meg és olvasottnak jelölted az üzeneteket, a következő indításkor visszajött a piros vonal és a sáv. A telefonon tárolt indulási másolat mostantól megjegyzi, mit olvastál el.
 

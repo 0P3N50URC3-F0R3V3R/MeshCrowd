@@ -11,7 +11,7 @@ const { requireAuth } = require('../middleware/auth');
 const fs = require('node:fs');
 const { PERMISSIONS, SITE_PERMISSIONS, has, hasSite } = require('../lib/permissions');
 const { getChannelPermissionBits } = require('../lib/channelAccess');
-const { listMessages, serializeMessage } = require('../lib/messages');
+const { listMessages, serializeMessage, readPointer } = require('../lib/messages');
 const { broadcastToChannel } = require('../socket/hub');
 const { parseMentions, notifyChannelMessage } = require('../lib/notifications');
 const { onMessageCreated } = require('../lib/bots/events');
@@ -66,7 +66,7 @@ router.get('/', requireChannelPerm(PERMISSIONS.VIEW_CHANNEL), (req, res) => {
   const gate = nsfwBlock(req.channel, req.user.id);
   if (gate) return res.status(gate.status).json(gate.body);
   const messages = listMessages('channel', req.channel.id, { before: req.query.before, after: req.query.after, limit: req.query.limit, around: req.query.around });
-  res.json({ messages });
+  res.json({ messages, lastReadMessageId: readPointer(req.user.id, 'channel', req.channel.id) });
 });
 
 function blockIfRestricted(req, res, next) {
