@@ -4,6 +4,9 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 
 ### 2026-12-17
 
+#### Változás: a húzásnál megjelenő szín elengedéskor eltűnik
+- A színfolt nem marad kint a frissítés alatt, csak a forgó kör.
+
 #### Javítva: a telefon a más eszközön már elolvasott üzeneteket is jelezte
 - Ha a gépen olvastál el valamit, a telefonos alkalmazás megnyitásakor megjelenhetett az „új üzenet” sáv, sokszor látható piros vonal nélkül. A szerver mostantól megmondja a telefonnak, meddig olvastál.
 

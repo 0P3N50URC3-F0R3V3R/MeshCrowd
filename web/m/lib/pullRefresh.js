@@ -1,8 +1,8 @@
 import { ws } from '../../js/ws.js';
 
 // Pulling up past the end of a scroller (nothing further to scroll to) asks the server for newer content.
-// A soft colour smudge rises from the bottom edge under the finger while pulling; once released past the
-// threshold a small translucent spinner sits where the pull ended until the refresh settles.
+// A soft colour smudge rises from the bottom edge under the finger while pulling and fades on release; past
+// the threshold a small translucent spinner then sits where the pull ended until the refresh settles.
 export function wirePullRefresh(scroller, onRefresh, { enabled = () => true, threshold = 70 } = {}) {
   const atEnd = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 2;
   let pull = null;

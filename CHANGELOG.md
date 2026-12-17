@@ -4,6 +4,9 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 
 ### 2026-12-17
 
+#### Changed: pull-to-refresh colour goes away when you let go
+- The glow no longer stays while the refresh runs; only the spinner does.
+
 #### Fixed: phone announced messages already read on another device
 - After reading on the computer, opening the phone app could show the "new messages" banner, often with the red line out of sight. The server now tells the phone how far you have read.
 
