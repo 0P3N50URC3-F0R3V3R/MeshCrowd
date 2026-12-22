@@ -75,7 +75,6 @@ public sealed class UpdateGlue : IDisposable
         return new JsonObject
         {
             ["status"] = res.Status,
-            ["retryAt"] = res.RetryAt?.ToUnixTimeMilliseconds(),
             ["candidate"] = res.Candidate == null ? null : new JsonObject { ["version"] = res.Candidate.Version, ["prerelease"] = res.Candidate.Prerelease },
         };
     }

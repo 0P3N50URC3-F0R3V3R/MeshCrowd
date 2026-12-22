@@ -81,7 +81,7 @@ public sealed class SettingsPage : Page
             var (status, candidate) = await UpdateGlue.CheckNowAsync();
             if (status == "available" && candidate != null) UpdateGlue.ShowPrompt(candidate);
             else if (status == "up-to-date") Dlg.Info(this, "Updates", $"You are up to date (server {UpdateGlue.Version}).");
-            else if (status == "rate-limited" && UpdateGlue.RetryAt is { } at) Dlg.Info(this, "Updates", $"GitHub's hourly limit for update checks on this network is used up. Try again after {at.ToLocalTime():HH:mm}.");
+            else if (status == "rate-limited" && UpdateGlue.RetryAt is { } at) Dlg.Info(this, "Updates", $"GitHub is limiting update checks from this network right now. Try again after {at.ToLocalTime():HH:mm}.");
             else Dlg.Info(this, "Updates", "Could not check for updates right now. Try again later.");
         }
         finally { _upd.Enabled = true; }

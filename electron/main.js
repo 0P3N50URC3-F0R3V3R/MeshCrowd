@@ -984,7 +984,7 @@ ipcMain.handle('dismesh:updates-check', async () => {
   if (!updateService) return { status: 'error' };
   const res = await updateService.checkNow(true);
   if (res.candidate) lastCandidate = res.candidate;
-  return { status: res.status, retryAt: res.retryAt, candidate: res.candidate ? { version: res.candidate.version, prerelease: res.candidate.prerelease } : undefined };
+  return { status: res.status, candidate: res.candidate ? { version: res.candidate.version, prerelease: res.candidate.prerelease } : undefined };
 });
 ipcMain.handle('dismesh:restart-app', () => {
   app.isQuitting = true;

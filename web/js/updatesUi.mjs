@@ -26,7 +26,6 @@ export async function renderUpdatesSection(container, adapter, t, escapeHtml = (
     try {
       const res = await adapter.check();
       if (res.status === 'available') { result.textContent = t('updates.available', { version: res.candidate.version }); install.hidden = false; }
-      else if (res.status === 'rate-limited' && res.retryAt) result.textContent = t('updates.rateLimited', { time: new Date(res.retryAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
       else result.textContent = res.status === 'up-to-date' ? t('updates.upToDate') : t('updates.checkFailed');
     } catch { result.textContent = t('updates.checkFailed'); }
     check.disabled = false;

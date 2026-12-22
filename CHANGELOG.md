@@ -5,7 +5,7 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 ### 2026-12-22
 
 #### Fixed: update check says when GitHub's limit reopens
-- When the hourly limit GitHub gives unauthenticated update checks (60 per network) is used up, the Launcher, the desktop clients and the updater now say "try again after HH:mm" instead of "Could not check for updates", and stop asking until then. Needs the new Launcher.exe and client builds.
+- When GitHub limits update checks from your network (60 per hour), the Launcher now says "try again after HH:mm" instead of "Could not check for updates". Every updater also stops asking until then. Only the Launcher shows the message; the clients keep their short generic one.
 
 #### Added: `account unread <user>` console command
 - Lists everything that counts towards an account's unread badge: DMs, channels, threads, pending friend requests and new pins, with the message ids and read positions.
