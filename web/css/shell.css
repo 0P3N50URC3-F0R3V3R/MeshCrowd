@@ -516,3 +516,12 @@
 }
 .remote-author-domain { color: var(--text-faint); }
 .channel-item .ch-muted { display: inline-flex; color: var(--text-muted); margin-left: 4px; flex-shrink: 0; }
+
+/* Red count for friend requests still waiting for an answer (home sidebar, friends tabs) */
+.nav-count {
+  margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
+  border-radius: 9px; background: var(--danger, #ed4245); color: #fff;
+  font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; flex: none;
+}
+.friends-tab { white-space: nowrap; }
+.friends-tab .nav-count { margin-left: 6px; display: inline-block; vertical-align: middle; }

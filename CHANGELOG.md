@@ -4,6 +4,9 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 
 ### 2026-12-22
 
+#### Added: red counter for unanswered friend requests
+- Incoming friend requests now show a red number on the Friends entry, on the "Pending" tab and on the home icon until you accept or decline them (the phone already had one).
+
 #### Added: visual theme editor
 - Settings > Appearance > "Open visual editor" shows a dummy chat window that updates while you pick colours, gradients and the font. Click a part of the preview to jump to its colour. Nothing is saved until you press Apply; the old pickers stay as they were.
 

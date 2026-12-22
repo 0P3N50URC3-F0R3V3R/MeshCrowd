@@ -544,6 +544,8 @@ export function openDmContextMenu(x, y, dm) {
   ]);
 }
 
+const incomingRequests = () => state.friends.pending.filter((f) => f.direction === 'incoming').length;
+
 export function mountHomeSidebar(container) {
   const render = holdWhilePressed(container, draw);
   render();
@@ -551,6 +553,7 @@ export function mountHomeSidebar(container) {
   const offPresence = bus.on('state:presence', render);
   const offView = bus.on('state:view', render);
   const offRead = bus.on('state:readState', render);
+  const offFriends = bus.on('state:friends', render);
   const offAnn = bus.on('state:annotations', render);
   const offNotif = bus.on('state:notificationPrefs', render);
 
@@ -569,6 +572,7 @@ export function mountHomeSidebar(container) {
           <div class="nav-item ${activeIsFriends ? 'active' : ''}" id="nav-friends">
             <span class="nav-icon">${icons.users(20)}</span>
             <span class="label">${t('sidebar.friendsNavLabel')}</span>
+            ${incomingRequests() > 0 ? `<span class="nav-count" title="${escapeHtml(t('friends.tabPending'))}">${incomingRequests()}</span>` : ''}
           </div>
         </div>
         <div class="sidebar-section-label">
@@ -638,7 +642,7 @@ export function mountHomeSidebar(container) {
       </div>`;
   }
 
-  function destroy() { render.cancel(); offDms(); offPresence(); offView(); offRead(); offAnn(); offNotif(); }
+  function destroy() { render.cancel(); offDms(); offPresence(); offView(); offRead(); offFriends(); offAnn(); offNotif(); }
   return { destroy };
 }
 

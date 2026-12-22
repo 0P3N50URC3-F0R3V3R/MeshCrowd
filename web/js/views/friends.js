@@ -52,11 +52,12 @@ export function mountFriends(container, initialTab) {
   refresh();
 
   function render() {
+    const incoming = state.friends.pending.filter((f) => f.direction === 'incoming').length;
     container.innerHTML = `
       <div class="friends-header">
         <span class="ft-icon">${icons.users(22)}</span>
         <div class="friends-tabs">
-          ${tabs().map((tb) => `<button class="friends-tab ${tb.cta ? 'cta' : ''} ${tab === tb.id ? 'active' : ''}" data-tab="${tb.id}">${escapeHtml(tb.label)}</button>`).join('')}
+          ${tabs().map((tb) => `<button class="friends-tab ${tb.cta ? 'cta' : ''} ${tab === tb.id ? 'active' : ''}" data-tab="${tb.id}">${escapeHtml(tb.label)}${tb.id === 'pending' && incoming ? `<span class="nav-count">${incoming}</span>` : ''}</button>`).join('')}
         </div>
       </div>
       <div class="friends-body" id="friends-body"></div>`;

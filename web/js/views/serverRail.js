@@ -463,6 +463,7 @@ export function mountServerRail(container) {
   const offDetail = bus.on('state:serverDetail', render);
   const offLayout = bus.on('state:serverLayout', render);
   const offRemote = bus.on('state:remoteServers', render);
+  const offFriends = bus.on('state:friends', render);
   const offMsg = bus.on('ws:message_create', ({ message }) => { if (message.scopeType === 'channel') render(); });
 
   function serverUnread(id) {
@@ -521,7 +522,7 @@ export function mountServerRail(container) {
   function draw() {
     const activeType = state.view.type;
     const layout = resolveLayout();
-    const dmUnread = getUnreadDmCount();
+    const dmUnread = getUnreadDmCount() + state.friends.pending.filter((f) => f.direction === 'incoming').length;
     container.innerHTML = `
       <div class="rail-item home ${activeType === 'home' || activeType === 'friends' ? 'active' : ''} ${dmUnread > 0 ? 'unread' : ''}" data-action="home">
         <div class="rail-pill"></div>
@@ -887,7 +888,7 @@ export function mountServerRail(container) {
   }
 
   function destroy() {
-    offServers(); offView(); offRead(); offThreads(); offDms(); offDetail(); offLayout(); offRemote(); offMsg(); hideTooltip();
+    offServers(); offView(); offRead(); offThreads(); offDms(); offDetail(); offLayout(); offRemote(); offFriends(); offMsg(); hideTooltip();
   }
 
   return { destroy };
