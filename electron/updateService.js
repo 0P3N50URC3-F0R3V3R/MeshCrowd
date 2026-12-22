@@ -34,6 +34,9 @@ function createUpdateService(opts) {
       if (etag && cachedReleases) headers['If-None-Match'] = etag;
       const res = await fetchImpl(`${apiBase}/repos/${repo}/releases?per_page=30`, { headers, signal: ctl.signal });
       if (res.status === 304 && cachedReleases) return cachedReleases;
+      if ((res.status === 403 || res.status === 429) && res.headers.get('x-ratelimit-remaining') === '0' && Number(res.headers.get('x-ratelimit-reset'))) {
+        throw Object.assign(new Error('rate limited'), { retryAt: Number(res.headers.get('x-ratelimit-reset')) * 1000 });
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const body = await res.json();
       if (!Array.isArray(body)) throw new Error('unexpected body');
@@ -43,7 +46,9 @@ function createUpdateService(opts) {
     } finally { clearTimeout(kill); }
   }
 
+  let limitedUntil = 0;
   async function runCheck(manual) {
+    if (limitedUntil > now()) return { status: 'rate-limited', retryAt: limitedUntil };
     try {
       const releases = await fetchReleases();
       const state = readState();
@@ -61,7 +66,8 @@ function createUpdateService(opts) {
         if (!prompted.has(key)) { prompted.add(key); try { onPrompt(candidate); } catch { /* host problem, not ours */ } }
       }
       return { status: 'available', candidate };
-    } catch {
+    } catch (e) {
+      if (e && e.retryAt) { limitedUntil = e.retryAt; return { status: 'rate-limited', retryAt: e.retryAt }; }
       return { status: 'error' };
     }
   }

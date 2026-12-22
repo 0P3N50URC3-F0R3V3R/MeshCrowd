@@ -50,6 +50,15 @@ test('network failure is a silent error', async () => {
   assert.equal(prompts.length, 0);
 });
 
+test('an exhausted rate limit reports when to retry and makes no further request', async () => {
+  const reset = 5000;
+  const { svc, calls } = setup({ fetchImpl: async () => json(403, {}, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(reset) }) });
+  const first = await svc.checkNow();
+  assert.deepEqual([first.status, first.retryAt], ['rate-limited', reset * 1000]);
+  assert.equal((await svc.checkNow()).status, 'rate-limited');
+  assert.equal(calls.length, 1);
+});
+
 test('403 and 429 are errors without throwing', async () => {
   for (const code of [403, 429]) {
     const { svc } = setup({ fetchImpl: async () => json(code, null) });

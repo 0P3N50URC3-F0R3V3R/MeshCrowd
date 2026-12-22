@@ -130,6 +130,7 @@
     "upToDate": "You are up to date.",
     "available": "Version {version} is available.",
     "checkFailed": "Could not check for updates right now.",
+    "rateLimited": "GitHub's hourly limit for update checks on this network is used up. Try again after {time}.",
     "install": "Update now"
   },
   "userSettings": {

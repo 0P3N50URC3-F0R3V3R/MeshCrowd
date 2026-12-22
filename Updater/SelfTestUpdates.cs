@@ -110,6 +110,14 @@ public static partial class SelfTest
             foreach (var code in new[] { HttpStatusCode.Forbidden, HttpStatusCode.TooManyRequests })
             { using var s = Svc(new Stub((_, _) => Task.FromResult(Json(code, "<html>"))), new State(), [], Temp()); Check(Wait(s.CheckNowAsync()).Status == "error", code.ToString()); }
         });
+        T("service: an exhausted rate limit says when to try again and spends no further call", () =>
+        {
+            var calls = 0;
+            using var s = Svc(new Stub((_, _) => { calls++; var r = Json(HttpStatusCode.Forbidden, "{}"); r.Headers.Add("x-ratelimit-remaining", "0"); r.Headers.Add("x-ratelimit-reset", DateTimeOffset.UtcNow.AddMinutes(10).ToUnixTimeSeconds().ToString()); return Task.FromResult(r); }), new State(), [], Temp());
+            var first = Wait(s.CheckNowAsync());
+            var second = Wait(s.CheckNowAsync());
+            Check(first.Status == "rate-limited" && first.RetryAt != null && second.Status == "rate-limited" && calls == 1, "limited");
+        });
         T("service: a request that never answers settles within the timeout", () =>
         {
             using var s = Svc(new Stub(async (_, ct) => { await Task.Delay(Timeout.Infinite, ct); return null!; }), new State(), [], Temp());

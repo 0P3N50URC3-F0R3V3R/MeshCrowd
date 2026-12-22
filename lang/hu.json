@@ -130,6 +130,7 @@
     "upToDate": "A legfrissebb verziót használod.",
     "available": "Elérhető a(z) {version} verzió.",
     "checkFailed": "Most nem sikerült frissítést keresni.",
+    "rateLimited": "A GitHub óránkénti frissítés-ellenőrzési korlátja ezen a hálózaton elfogyott. Próbáld újra ekkor: {time}.",
     "install": "Frissítés most"
   },
   "userSettings": {

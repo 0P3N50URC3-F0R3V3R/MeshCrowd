@@ -23,7 +23,10 @@ public sealed record UpdateOptions(string Version, Regex AssetPattern, string Re
     public Func<double> Random { get; init; } = () => System.Random.Shared.NextDouble();
 }
 
-public sealed record CheckResult(string Status, Candidate? Candidate);
+public sealed record CheckResult(string Status, Candidate? Candidate, DateTimeOffset? RetryAt = null);
+
+// GitHub allows 60 unauthenticated calls an hour per address; once they are spent it says when the window reopens.
+public sealed class RateLimitedException(DateTimeOffset resetAt) : Exception("rate limited") { public DateTimeOffset ResetAt { get; } = resetAt; }
 
 public sealed class UpdateException(string code) : Exception(code) { public string Code { get; } = code; }
 
@@ -35,6 +38,7 @@ public sealed class UpdateService(HttpClient http, UpdateOptions opt, IUpdateSta
     private Task<CheckResult>? _inflight;
     private string? _etag;
     private List<GhRelease>? _cached;
+    private DateTimeOffset? _limitedUntil;
     private CancellationTokenSource? _loop;
 
     public Task<CheckResult> CheckNowAsync(bool manual = false, CancellationToken ct = default)
@@ -48,6 +52,7 @@ public sealed class UpdateService(HttpClient http, UpdateOptions opt, IUpdateSta
 
     private async Task<CheckResult> RunCheck(bool manual, CancellationToken ct)
     {
+        if (_limitedUntil is { } until && opt.Now() < until) return new("rate-limited", null, until);
         try
         {
             var releases = await FetchReleases(ct).ConfigureAwait(false);
@@ -67,6 +72,7 @@ public sealed class UpdateService(HttpClient http, UpdateOptions opt, IUpdateSta
             }
             return new("available", candidate);
         }
+        catch (RateLimitedException e) { _limitedUntil = e.ResetAt; return new("rate-limited", null, e.ResetAt); }
         catch { return new("error", null); }
     }
 
@@ -80,6 +86,9 @@ public sealed class UpdateService(HttpClient http, UpdateOptions opt, IUpdateSta
         if (_etag != null && _cached != null) req.Headers.TryAddWithoutValidation("If-None-Match", _etag);
         using var res = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false);
         if ((int)res.StatusCode == 304 && _cached != null) return _cached;
+        if ((int)res.StatusCode is 403 or 429 && res.Headers.TryGetValues("x-ratelimit-remaining", out var left) && left.FirstOrDefault() == "0"
+            && res.Headers.TryGetValues("x-ratelimit-reset", out var reset) && long.TryParse(reset.FirstOrDefault(), out var unix))
+            throw new RateLimitedException(DateTimeOffset.FromUnixTimeSeconds(unix));
         if (!res.IsSuccessStatusCode) throw new HttpRequestException($"HTTP {(int)res.StatusCode}");
         var body = JsonNode.Parse(await res.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false));
         if (body is not JsonArray) throw new FormatException("unexpected body");

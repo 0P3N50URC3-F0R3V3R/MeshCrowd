@@ -52,11 +52,14 @@ public static class UpdateGlue
         App.Settings.Changed += () => { if (App.Settings.Bool("updateChecks")) _service.Start(); else _service.Stop(); };
     }
 
+    public static DateTimeOffset? RetryAt { get; private set; }
+
     public static async Task<(string Status, Candidate? Candidate)> CheckNowAsync()
     {
         if (_service == null) return ("error", null);
         var r = await _service.CheckNowAsync(true).ConfigureAwait(false);
         if (r.Candidate != null) _last = r.Candidate;
+        RetryAt = r.RetryAt;
         return (r.Status, r.Candidate);
     }
 
