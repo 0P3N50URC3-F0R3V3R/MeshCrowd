@@ -2,6 +2,17 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-22
+
+#### Added: visual theme editor
+- Settings > Appearance > "Open visual editor" shows a dummy chat window that updates while you pick colours, gradients and the font. Click a part of the preview to jump to its colour. Nothing is saved until you press Apply; the old pickers stay as they were.
+
+#### Fixed: notifications for deleted messages
+- The phone no longer announces a message that was deleted before it was read, and a notification already shown for it is taken down on the next poll (this also clears old ones). The web and desktop client drop the activity entry and refresh the unread dot of a deleted thread reply.
+
+#### Changed: no "download client" button in the apps
+- The download button on the server rail is hidden in the desktop client, Electron client and Android app.
+
 ### 2026-12-17
 
 #### Changed: pull-to-refresh colour goes away when you let go
