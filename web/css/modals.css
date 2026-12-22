@@ -520,3 +520,40 @@
   .ng-spacer { display: none; }
   .ng-warn { flex-direction: column; align-items: stretch; }
 }
+
+/* Theme editor with live dummy-GUI preview (web/js/views/themeEditor.js) */
+.modal.wide:has(.te-layout) { width: min(1100px, calc(100vw - 32px)); }
+.te-layout { display: grid; grid-template-columns: 300px 1fr; gap: 16px; max-height: 72vh; }
+.te-controls { overflow-y: auto; padding-right: 8px; }
+.te-row-sel { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+.te-preview { overflow: auto; }
+.te-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.te-mock { display: grid; grid-template-columns: 56px 170px 1fr; height: 460px; min-width: 560px; border-radius: 8px; overflow: hidden; font-family: var(--font-stack); font-size: 13px; color: var(--text-primary); border: 1px solid var(--border-subtle); }
+.te-mock [data-field] { cursor: pointer; }
+.te-mock .te-sel { outline: 2px dashed #ff4fd8; outline-offset: -2px; }
+.te-rail { background: var(--bg-rail); background-image: var(--sidebar-gradient, none); display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 10px; }
+.te-srv { width: 36px; height: 36px; border-radius: 50%; background: var(--bg-primary); }
+.te-srv-active { background: var(--brand); border-radius: 12px; }
+.te-side { background: var(--bg-sidebar); background-image: var(--sidebar-gradient, var(--bg-gradient, none)); padding: 10px 8px; display: flex; flex-direction: column; gap: 2px; }
+.te-side-title { font-weight: 700; padding: 4px 6px 10px; }
+.te-ch { padding: 5px 8px; border-radius: 4px; color: var(--text-secondary); }
+.te-ch-active { background: var(--bg-active); color: var(--text-primary); }
+.te-ch-unread { color: var(--text-primary); font-weight: 600; }
+.te-ch-label { font-size: 11px; text-transform: uppercase; color: var(--text-muted); padding: 10px 8px 2px; }
+.te-main { background: var(--bg-primary); background-image: var(--bg-gradient, none); position: relative; display: flex; flex-direction: column; }
+.te-top { padding: 10px 14px; font-weight: 700; border-bottom: 1px solid var(--border-subtle); }
+.te-msgs { padding: 10px 14px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.te-msg { display: flex; gap: 10px; }
+.te-av { width: 34px; height: 34px; border-radius: 50%; flex: none; }
+.te-name { font-weight: 600; }
+.te-text { color: var(--text-secondary); }
+.te-msg:hover { background: var(--bg-message-hover); }
+.te-pop { position: absolute; right: 14px; bottom: 64px; width: 190px; background: var(--bg-floating); border-radius: 8px; padding: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.te-pop-title { font-weight: 700; margin-bottom: 6px; }
+.te-pop-row { padding: 4px 6px; border-radius: 4px; color: var(--text-secondary); }
+.te-pop-sel { background: var(--bg-hover); color: var(--text-primary); }
+.te-pop-btns { display: flex; gap: 6px; margin-top: 8px; }
+.te-btn { padding: 4px 10px; border-radius: 4px; background: var(--bg-active); color: var(--text-primary); }
+.te-btn-primary { background: var(--brand); color: #fff; }
+.te-input { margin: 0 14px 14px; padding: 10px 12px; border-radius: 8px; background: var(--bg-input); color: var(--text-muted); }
+.te-controls .hint { margin: 4px 0 12px; }

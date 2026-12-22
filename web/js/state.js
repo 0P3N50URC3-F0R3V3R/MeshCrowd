@@ -456,6 +456,13 @@ export function pushActivity(item) {
   bus.emit('state:activity');
 }
 
+export function dropActivityForMessage(messageId) {
+  const kept = state.activityFeed.filter((a) => a.messageId !== messageId);
+  if (kept.length === state.activityFeed.length) return;
+  state.activityFeed.splice(0, state.activityFeed.length, ...kept);
+  bus.emit('state:activity');
+}
+
 export function clearActivity() {
   state.activityFeed.length = 0;
   bus.emit('state:activity');

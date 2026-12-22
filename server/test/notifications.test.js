@@ -173,6 +173,24 @@ test('pollOutbox skips messages already read on another device but still advance
   assert.equal(latestId, notifications[0].id);
 });
 
+test('pollOutbox drops a deleted message and tells the phone to take its notification down', () => {
+  const authorId = makeUser('author_del');
+  const otherId = makeUser('other_del');
+  const dmId = db.prepare('INSERT INTO dm_channels (is_group, created_by) VALUES (0, ?)').run(authorId).lastInsertRowid;
+  db.prepare('INSERT INTO dm_members (dm_channel_id, user_id) VALUES (?, ?), (?, ?)').run(dmId, authorId, dmId, otherId);
+  const dm = db.prepare('SELECT * FROM dm_channels WHERE id = ?').get(dmId);
+  const ins = (c) => db.prepare("INSERT INTO messages (scope_type, scope_id, author_id, content) VALUES ('dm', ?, ?, ?)").run(dmId, authorId, c).lastInsertRowid;
+  const keep = Number(ins('stays'));
+  const gone = Number(ins('will be deleted'));
+  notifyDmMessage(dm, { id: keep, scopeType: 'dm', scopeId: dmId, author: { id: authorId }, content: 'stays' });
+  notifyDmMessage(dm, { id: gone, scopeType: 'dm', scopeId: dmId, author: { id: authorId }, content: 'will be deleted' });
+  db.prepare('DELETE FROM messages WHERE id = ?').run(gone);
+
+  const res = pollOutbox(otherId, 0);
+  assert.deepEqual(res.notifications.map((n) => n.message.content), ['stays']);
+  assert.deepEqual(res.read, [{ scopeType: 'dm', scopeId: Number(dmId), lastReadMessageId: gone }]);
+});
+
 test('pollOutbox reports read positions so the phone can dismiss what it already showed', () => {
   const authorId = makeUser('author9x');
   const otherId = makeUser('other9x');

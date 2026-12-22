@@ -24,6 +24,7 @@ import { statusEmojiFieldHtml, bindStatusEmojiField } from './statusEmojiField.j
 import { startMicMeter } from '../micMeter.js';
 import { notifySound, CUSTOM_MAX_BYTES, CUSTOM_MAX_SECONDS } from '../notifySound.js';
 import { keepPlaying, setKeepPlaying } from '../audioCard.js';
+import { openThemeEditor } from './themeEditor.js';
 import { COLOR_FIELDS, GRADIENT_FIELDS, SIDEBAR_GRADIENT_FIELDS, FONT_LABELS, CHAT_FONT_LABELS, CHAT_SIZE_MIN, CHAT_SIZE_MAX, PRESETS, DEFAULT_THEME, generateCss, parseCss, applyTheme } from '../theme.js';
 import { t } from '../i18n.js';
 import { unreadPrefs as unreadPrefsOf } from '../unreadLine.mjs';
@@ -929,6 +930,7 @@ export function openUserSettings(initialTab = 'account') {
         <div class="divider"></div>
         <div class="field">
           <label>${t('userSettings.presetsLabel')}</label>
+          <button type="button" class="btn btn-secondary" id="f-theme-editor" style="align-self:flex-start;margin-bottom:8px">${t('userSettings.themeEditorOpen')}</button>
           <div class="theme-preset-grid">
             ${PRESETS.map((p) => `
               <button type="button" class="theme-preset-btn" data-preset="${escapeHtml(p.name)}">
@@ -1106,6 +1108,10 @@ export function openUserSettings(initialTab = 'account') {
       inner.querySelectorAll('[data-preset]').forEach((btn) => btn.addEventListener('click', () => {
         pending = { ...PRESETS.find((p) => p.name === btn.dataset.preset).theme, chatFont: pending.chatFont, chatSize: pending.chatSize };
         save(); paint();
+      }));
+      inner.querySelector('#f-theme-editor').addEventListener('click', () => openThemeEditor({
+        theme: pending,
+        onSave: async (next) => { pending = { ...next, chatFont: pending.chatFont, chatSize: pending.chatSize }; await save(); paint(); },
       }));
       inner.querySelector('#f-copy').addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(generateCss(pending)); toast(t('userSettings.themeCssCopiedToast')); }

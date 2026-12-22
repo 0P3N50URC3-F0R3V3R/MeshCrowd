@@ -211,6 +211,10 @@ router.delete('/:id', requireAuth, (req, res) => {
     if (channel) broadcastToChannel(channel, { type: 'thread_update', channelId: channel.id, thread: require('./threads').shapeThread(thread) });
   }
   relayMessageMutation(message, 'message_delete', {});
+  // A phone that already announced it should take the notification down: wake it (coalesced) for a poll.
+  if (message.scope_type !== 'thread') {
+    for (const { user_id } of db.prepare('SELECT DISTINCT user_id FROM notifications_outbox WHERE scope_type = ? AND scope_id = ?').all(message.scope_type, message.scope_id)) require('../lib/pushEndpoints').wake(user_id);
+  }
   res.json({ ok: true });
 });
 

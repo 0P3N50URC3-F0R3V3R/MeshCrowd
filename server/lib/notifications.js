@@ -44,6 +44,24 @@ function recordOutbox(userId, { scopeType, scopeId, serverId = null, serverName 
   require('./pushEndpoints').wake(userId);
 }
 
+// Outbox rows whose message has since been deleted, as {scopeType, scopeId, messageId} in the scope the phone
+// announced them under (a thread reply is announced under its channel but read in its own thread).
+function goneMessages(userId) {
+  const rows = db.prepare('SELECT scope_type, scope_id, message_json FROM notifications_outbox WHERE user_id = ?').all(userId);
+  const seen = rows.map((r) => ({ scopeType: r.scope_type, scopeId: r.scope_id, message: JSON.parse(open(r.message_json)) })).filter((r) => r.message && r.message.id);
+  if (!seen.length) return [];
+  // Only ids the server has already handed out can be gone: anything above the counter is simply not stored yet.
+  const issued = db.prepare("SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'messages'), 0) AS seq").get().seq;
+  const ids = [...new Set(seen.map((r) => r.message.id).filter((id) => id <= issued))];
+  if (!ids.length) return [];
+  const exists = new Set(db.prepare(`SELECT id FROM messages WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids).map((r) => r.id));
+  return seen.filter((r) => r.message.id <= issued && !exists.has(r.message.id)).map((r) => (
+    r.message.scopeType === 'thread'
+      ? { scopeType: 'thread', scopeId: r.message.scopeId, messageId: r.message.id }
+      : { scopeType: r.scopeType, scopeId: r.scopeId, messageId: r.message.id }
+  ));
+}
+
 // Cursor-based catch-up read: everything newer than `sinceId` for this user, oldest first,
 // capped per call. `latestId` lets the caller advance its cursor even if it received fewer than
 // `limit` rows (so an empty page still moves the cursor to "caught up", not stuck at 0 forever).
@@ -53,24 +71,33 @@ function pollOutbox(userId, sinceId = 0, limit = 50) {
   ).all(userId, sinceId, limit);
   const readRows = db.prepare('SELECT scope_type, scope_id, last_read_message_id FROM read_state WHERE user_id = ? ORDER BY updated_at DESC').all(userId);
   const readUpTo = new Map(readRows.map((r) => [`${r.scope_type}:${r.scope_id}`, r.last_read_message_id]));
-  const notifications = rows.map((r) => ({
+  const keyOf = (n) => (n.message.scopeType === 'thread' ? `thread:${n.message.scopeId}` : `${n.scopeType}:${n.scopeId}`);
+  const gone = goneMessages(userId);
+  const all = rows.map((r) => ({
     id: r.id, scopeType: r.scope_type, scopeId: r.scope_id, serverId: r.server_id, serverName: r.server_name,
     channelName: r.channel_name, message: JSON.parse(open(r.message_json)), mentioned: !!r.mentioned, createdAt: r.created_at,
     ...(r.kind ? { kind: r.kind, ...JSON.parse(r.extra_json || '{}') } : {}),
-  })).filter((n) => {
+  }));
+  const notifications = all.filter((n) => {
+    // A deleted message can never be opened again, so announcing it only leaves a notification nobody can clear.
+    if (gone.some((g) => g.messageId === n.message.id)) return false;
     // Already read on another device (read_state advances from any client): announcing it now is stale.
     // Pin/thread events point at older messages, so their message id says nothing about being read.
     if (n.kind) return true;
-    // A thread reply is announced under its channel but its read position is the thread's own.
-    const key = n.message.scopeType === 'thread' ? `thread:${n.message.scopeId}` : `${n.scopeType}:${n.scopeId}`;
-    const readTo = readUpTo.get(key);
+    const readTo = readUpTo.get(keyOf(n));
     return !(readTo && n.message.id <= readTo);
   });
   const maxRow = db.prepare('SELECT MAX(id) AS maxId FROM notifications_outbox WHERE user_id = ?').get(userId);
   // The app treats a cursor of 0 as a first run and stays silent, so someone with no rows yet needs one too.
   const latestId = maxRow.maxId || sinceId || db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM notifications_outbox').get().id;
-  // Lets the phone take down notifications it already posted for things read elsewhere since.
+  // Lets the phone take down notifications it already posted for things read elsewhere since. A message deleted
+  // after the phone announced it counts as settled too: its scope is reported as read up to that message.
   const read = readRows.slice(0, READ_SYNC_LIMIT).map((r) => ({ scopeType: r.scope_type, scopeId: r.scope_id, lastReadMessageId: r.last_read_message_id }));
+  for (const g of gone) {
+    const entry = read.find((r) => r.scopeType === g.scopeType && r.scopeId === g.scopeId);
+    if (entry) entry.lastReadMessageId = Math.max(entry.lastReadMessageId, g.messageId);
+    else read.push({ scopeType: g.scopeType, scopeId: g.scopeId, lastReadMessageId: g.messageId });
+  }
   return { notifications: notifications.map(protectNotification), latestId, read };
 }
 

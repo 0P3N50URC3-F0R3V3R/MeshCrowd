@@ -538,10 +538,10 @@ export function mountServerRail(container) {
       <div class="rail-item discover" data-action="discover">
         <div class="rail-icon">${icons.compass(24)}</div>
       </div>
-      <div class="rail-sep"></div>
+      ${window.dismeshClient ? '' : `<div class="rail-sep"></div>
       <div class="rail-item download" data-action="download">
         <div class="rail-icon">${icons.download(22)}</div>
-      </div>
+      </div>`}
     `;
 
     container.querySelector('[data-action="home"]').addEventListener('click', () => {
@@ -549,7 +549,7 @@ export function mountServerRail(container) {
     });
     container.querySelector('[data-action="create"]').addEventListener('click', () => openCreateJoinModal('create'));
     container.querySelector('[data-action="discover"]').addEventListener('click', () => openCreateJoinModal('discover'));
-    container.querySelector('[data-action="download"]').addEventListener('click', openDownloadModal);
+    container.querySelector('[data-action="download"]')?.addEventListener('click', openDownloadModal);
 
     container.querySelectorAll('[data-server]').forEach((node) => {
       const serverId = Number(node.dataset.server);
@@ -601,8 +601,8 @@ export function mountServerRail(container) {
     container.querySelector('[data-action="create"]').addEventListener('mouseleave', hideTooltip);
     container.querySelector('[data-action="discover"]').addEventListener('mouseenter', (e) => showTooltip(e.currentTarget, t('serverRail.discoverServersTooltip')));
     container.querySelector('[data-action="discover"]').addEventListener('mouseleave', hideTooltip);
-    container.querySelector('[data-action="download"]').addEventListener('mouseenter', (e) => showTooltip(e.currentTarget, t('serverRail.downloadClientTooltip')));
-    container.querySelector('[data-action="download"]').addEventListener('mouseleave', hideTooltip);
+    container.querySelector('[data-action="download"]')?.addEventListener('mouseenter', (e) => showTooltip(e.currentTarget, t('serverRail.downloadClientTooltip')));
+    container.querySelector('[data-action="download"]')?.addEventListener('mouseleave', hideTooltip);
   }
 
   // --- drag and drop: drop a server on another server to fold them together, on a folder to

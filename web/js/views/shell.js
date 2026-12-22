@@ -7,7 +7,7 @@ import {
   state, setServers, setDms, setFriends, setView, channelToOpen, upsertPresence,
   setServerDetail, getServerDetail, upsertServer, removeServer, upsertDmPreview, upsertDm, updateDm, removeDm,
   setWsConnected, setNotificationPrefs, setServerPrefs, setUserAnnotations, setDmPrefs, setDmPref, dmPrefFor, setBookmarkIds, nameFor, notificationPrefFor, setNotificationPref, setReadStateBulk, setReadState, isSelf,
-  setFriendVoice, pushActivity, setServerLayout, shouldPlayNotifySound,
+  setFriendVoice, pushActivity, dropActivityForMessage, setServerLayout, shouldPlayNotifySound,
   setServerVoiceBulk, applyServerVoiceState, getGlobalUnreadCount, applyDmRead, noteChannelMessage, isUnread, pinUnseen, channelHasUnreadThreads,
 } from '../state.js';
 import { keysToClear, notifyKey } from '../notifyClear.mjs';
@@ -164,6 +164,13 @@ export async function mountShell(root) {
   // A deleted message that was a channel's/DM's newest one leaves last_message_id pointing at an
   // id nobody can ever read, so the unread badge sticks until the server recomputes it.
   bus.on('ws:message_delete', async ({ messageId, scopeType, scopeId }) => {
+    dropActivityForMessage(messageId);
+    if (scopeType === 'thread') {
+      if (state.threadsUnread.get(scopeId)?.lastId === messageId) {
+        try { const r = await api.getReadState(); setReadStateBulk(r.state, r.pinsUnseen, r.threadsUnread); } catch { /* next resync */ }
+      }
+      return;
+    }
     if (scopeType === 'dm') {
       if (state.dms.find((d) => d.id === scopeId)?.lastMessage?.id === messageId) refreshDmsSilently();
       return;
@@ -310,6 +317,7 @@ export async function mountShell(root) {
     } : {};
     trackNotification(notifyKey(payload), null);
     pushActivity({
+      messageId: payload.message.id,
       kind: notice ? payload.kind : payload.scopeType === 'dm' ? 'dm' : (payload.mentioned ? 'mention' : 'channel'),
       title, body,
       scopeType: payload.scopeType, scopeId: payload.scopeId, serverId: payload.serverId, ...target,
