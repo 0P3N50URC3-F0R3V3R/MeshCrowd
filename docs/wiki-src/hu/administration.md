@@ -96,7 +96,7 @@ A konzol egy szöveges felület annak, aki a szervert üzemelteti. Elindul a sze
 
 | Parancs | Mit csinál |
 |---|---|
-| `account list/info/create/passwd/delete/disable/enable/roles/grant/revoke/roleperm` | Fiókok és oldalszintű rangok kezelése (a `roleperm` a konzoljogosultságot adja a rangnak vagy veszi el tőle, csak a szerver ablakában) |
+| `account list/info/unread/create/passwd/delete/disable/enable/roles/grant/revoke/roleperm` | Fiókok és oldalszintű rangok kezelése (az `unread` felsorol mindent, ami egy fiók olvasatlan-jelzésébe számít; a `roleperm` a konzoljogosultságot adja a rangnak vagy veszi el tőle, csak a szerver ablakában) |
 | `ban`, `unban`, `kick` | Fiók letiltása vagy visszaengedése, felhasználó lekapcsolása |
 | `ipban`, `ipunban` | IP-cím, tartomány vagy CIDR tiltása, kívánság szerint néhány percre |
 | `config list/get/set/reset/path` | A `data/config.json` olvasása és módosítása ellenőrzéssel |

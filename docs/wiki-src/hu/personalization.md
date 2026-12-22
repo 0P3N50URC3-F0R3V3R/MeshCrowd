@@ -23,6 +23,7 @@ Válaszd az **Online**, **Tétlen**, **Ne zavarjanak** vagy **Láthatatlan** leh
 
 Minden tag a saját kinézetét választja a **Beállítások, Megjelenés** alatt. Indulj egy előbeállításból és igazítsd a színeket (minden színfeliratnak van súgója, amely megmondja, mit színez), vagy építs sajátot:
 
+- **Vizuális szerkesztő**: a **Vizuális szerkesztő megnyitása** gomb egy mintacsevegő-ablakot mutat (sáv, oldalsáv, üzenetek, felugró panel, üzenetmező), amely közben frissül, ahogy színeket, átmenetet és betűtípust választasz. Az előnézet egy részére kattintva annak a színéhez ugrasz. Semmi sem mentődik, amíg a **Téma alkalmazása** gombot meg nem nyomod; az alatta lévő egyszerű színválasztók a régi módon működnek.
 - **Előbeállítások**: MeshCrowd Dark, MeshCrowd Light, Midnight Purple, Forest, Sunset és High Contrast.
 - **Színek** a márkaszínhez, a sávhoz, az oldalsávhoz, a csevegés hátteréhez és a szöveghez.
 - **Betűtípusok**: alapértelmezett, talpas, egytávolságos és még néhány.

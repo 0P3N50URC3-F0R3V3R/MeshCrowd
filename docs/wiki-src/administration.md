@@ -98,7 +98,7 @@ The console is a text interface for the person who runs the server. It starts in
 
 | Command | Does |
 |---|---|
-| `account list/info/create/passwd/delete/disable/enable/roles/grant/revoke/roleperm` | Manage accounts and site roles (`roleperm` adds or removes the console permission on a role, server window only) |
+| `account list/info/unread/create/passwd/delete/disable/enable/roles/grant/revoke/roleperm` | Manage accounts and site roles (`unread` lists everything that counts towards an account's unread badge; `roleperm` adds or removes the console permission on a role, server window only) |
 | `ban`, `unban`, `kick` | Disable or re-enable an account, or disconnect a user |
 | `ipban`, `ipunban` | Ban an IP, range or CIDR, optionally for some minutes |
 | `config list/get/set/reset/path` | Read and change `data/config.json` with validation |

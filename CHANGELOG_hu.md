@@ -2,6 +2,26 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-22
+
+#### Új: vizuális téma szerkesztő
+- Beállítások > Megjelenés > „Vizuális szerkesztő megnyitása”: egy mintacsevegő-ablak frissül közben, ahogy színeket, átmenetet és betűtípust választasz. Az előnézet egy részére kattintva annak a színéhez ugrasz. Semmi sem mentődik, amíg az Alkalmaz gombot meg nem nyomod; a régi választók változatlanok.
+
+#### Új: piros számláló a megválaszolatlan barátkéréseknél
+- A bejövő barátkérések piros számot mutatnak a Barátok felirat mellett, a „Függőben” lapon és a kezdőlap ikonján, amíg el nem fogadod vagy el nem utasítod (a telefonon már volt).
+
+#### Javítva: értesítések törölt üzenetekről
+- A telefon már nem jelez olyan üzenetet, amit olvasatlanul töröltek, és a már kiírt értesítést a következő lekérdezéskor leveszi (a régieket is). A webes és az asztali kliens eltávolítja a törölt üzenet tevékenységbejegyzését, és frissíti a törölt szálüzenet olvasatlan pontját.
+
+#### Változás: nincs „kliens letöltése” gomb az alkalmazásokban
+- A szerversáv letöltés gombja el van rejtve az asztali kliensben, az Electron kliensben és az Android alkalmazásban.
+
+#### Új: `account unread <felhasználó>` konzolparancs
+- Felsorol mindent, ami egy fiók olvasatlan-jelzésébe számít: privát üzeneteket, csatornákat, szálakat, függő barátkéréseket és új kitűzéseket, az üzenetazonosítókkal és olvasási pozíciókkal.
+
+#### Javítva: a frissítés-ellenőrzés megmondja, mikor nyílik újra a GitHub korlátja
+- Ha a GitHub korlátozza a hálózatodról érkező frissítés-ellenőrzéseket (óránként 60), a Launcher mostantól azt mondja, „próbáld újra ekkor: HH:mm”, az általános hibaüzenet helyett. Minden frissítő addig nem kérdez újra. Csak a Launcher mutatja az üzenetet; a kliensek a rövid, általános üzenetet adják.
+
 ### 2026-12-17
 
 #### Változás: a húzásnál megjelenő szín elengedéskor eltűnik
