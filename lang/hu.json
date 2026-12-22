@@ -300,7 +300,7 @@
     "trayRecentCountLabel": "Tálcamenüben mutatott értesítések (0-15)",
     "trayRecentCountHint": "Hány legutóbbi értesítést listáz a tálcaikon jobb gombos menüje. Egyre kattintva megnyílik, és kikerül a listából. 0 elrejti a listát.",
     "trayIconHeading": "Tálcaikon",
-    "trayIconHint": "Testreszabhatod a tálcaikon alapszínét és az egyes státuszokhoz tartozó olvasatlan-jelvény színeit. Azonnal érvénybe lép.",
+    "trayIconHint": "Testreszabhatod a tálcaikon színeit. A státuszszínek csak olvasatlan üzenetnél látszanak, az aktuális státuszodnak megfelelő színnel; a többi módosítás azonnal látszik.",
     "baseIconColorLabel": "Alap ikonszín",
     "resetButton": "Visszaállítás",
     "unreadBadgeColorsLabel": "Olvasatlan jelvény színei",

@@ -439,7 +439,8 @@ export async function mountShell(root) {
     const count = getGlobalUnreadCount();
     const status = state.me?.status || 'online';
     updateFaviconBadge({ count, status });
-    window.dismeshClient?.setTrayBadge({ count, status });
+    // The tray colour settings (both desktop clients) store the invisible colour as "offline".
+    window.dismeshClient?.setTrayBadge({ count, status: status === 'invisible' ? 'offline' : status });
     dismissSeenNotifications(count);
   }
 

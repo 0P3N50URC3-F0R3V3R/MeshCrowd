@@ -4,6 +4,9 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 
 ### 2026-12-22
 
+#### Javítás: az asztali tálcaikon „Nem elérhető” színe sosem jelent meg
+- A „Nem elérhető” állapothoz választott szín mostantól érvényesül az olvasatlant jelző tálcaikonon, ha láthatatlan vagy. A beállítás leírása azt is elmondja, mikor látszanak a státuszszínek.
+
 #### Új: vizuális téma szerkesztő
 - Beállítások > Megjelenés > „Vizuális szerkesztő megnyitása”: egy mintacsevegő-ablak frissül közben, ahogy színeket, átmenetet és betűtípust választasz. Az előnézet egy részére kattintva annak a színéhez ugrasz. Semmi sem mentődik, amíg az Alkalmaz gombot meg nem nyomod; a régi választók változatlanok.
 

@@ -300,7 +300,7 @@
     "trayRecentCountLabel": "Notifications shown in the tray menu (0-15)",
     "trayRecentCountHint": "How many recent notifications the tray right-click menu lists. Clicking one opens it and removes it from the list. 0 hides the list.",
     "trayIconHeading": "Tray Icon",
-    "trayIconHint": "Customize the tray icon's base color and its per-status unread-badge colors. Takes effect immediately.",
+    "trayIconHint": "Customize the tray icon's colors. The status colors show only while you have unread messages, using the one for your current status; other changes are visible right away.",
     "baseIconColorLabel": "Base Icon Color",
     "resetButton": "Reset",
     "unreadBadgeColorsLabel": "Unread Badge Colors",

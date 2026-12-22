@@ -4,6 +4,9 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 
 ### 2026-12-22
 
+#### Fixed: desktop tray "Offline" colour was never used
+- The colour picked for the Offline state now applies to the unread tray icon while you are invisible. The settings hint also says when the status colours show.
+
 #### Fixed: update check says when GitHub's limit reopens
 - When GitHub limits update checks from your network (60 per hour), the Launcher now says "try again after HH:mm" instead of "Could not check for updates". Every updater also stops asking until then. Only the Launcher shows the message; the clients keep their short generic one.
 
