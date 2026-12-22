@@ -4,6 +4,9 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 
 ### 2026-12-22
 
+#### Added: `account unread <user>` console command
+- Lists everything that counts towards an account's unread badge: DMs, channels, threads, pending friend requests and new pins, with the message ids and read positions.
+
 #### Added: red counter for unanswered friend requests
 - Incoming friend requests now show a red number on the Friends entry, on the "Pending" tab and on the home icon until you accept or decline them (the phone already had one).
 

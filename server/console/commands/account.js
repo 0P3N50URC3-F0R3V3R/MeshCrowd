@@ -55,6 +55,40 @@ module.exports = function register(registry) {
   });
 
   registry.register({
+    name: 'account unread',
+    area: 'account',
+    summary: 'List everything that counts towards an account\'s unread badge',
+    usage: 'account unread <user>',
+    examples: ['account unread alice'],
+    run(args) {
+      const u = findUser(args[0]);
+      const { unreadThreads } = require('../../lib/threadUnread');
+      const { unseenPins } = require('../../lib/pinSeen');
+      const { getChannelPermissionBits } = require('../../lib/channelAccess');
+      const { has, PERMISSIONS } = require('../../lib/permissions');
+      const lines = [];
+      const last = (type, id) => db.prepare('SELECT MAX(id) AS id FROM messages WHERE scope_type = ? AND scope_id = ?').get(type, id).id;
+      const pointer = (type, id) => db.prepare('SELECT last_read_message_id AS r FROM read_state WHERE user_id = ? AND scope_type = ? AND scope_id = ?').get(u.id, type, id)?.r || 0;
+      for (const { dm_channel_id: id } of db.prepare('SELECT dm_channel_id FROM dm_members WHERE user_id = ?').all(u.id)) {
+        const hidden = db.prepare('SELECT hidden FROM dm_prefs WHERE user_id = ? AND dm_id = ?').get(u.id, id)?.hidden;
+        const l = last('dm', id);
+        if (l && pointer('dm', id) < l) lines.push(`dm ${id}: newest message ${l}, read up to ${pointer('dm', id)}${hidden ? ' [conversation hidden, not counted]' : ''}`);
+      }
+      for (const ch of db.prepare('SELECT c.* FROM channels c JOIN server_members sm ON sm.server_id = c.server_id AND sm.user_id = ?').all(u.id)) {
+        if (!has(getChannelPermissionBits(ch, u.id), PERMISSIONS.VIEW_CHANNEL)) continue;
+        const l = last('channel', ch.id);
+        if (l && pointer('channel', ch.id) < l) lines.push(`channel ${ch.id} (#${ch.name}, server ${ch.server_id}): newest message ${l}, read up to ${pointer('channel', ch.id)}`);
+      }
+      for (const th of unreadThreads(u.id)) lines.push(`thread ${th.threadId} in channel ${th.channelId}${th.forum ? ' (forum post)' : ''}: newest message ${th.lastMessageId}`);
+      for (const f of db.prepare("SELECT f.*, x.username AS other FROM friendships f JOIN users x ON x.id = CASE WHEN f.user_a = ? THEN f.user_b ELSE f.user_a END WHERE f.status = 'pending' AND f.requested_by != ? AND (f.user_a = ? OR f.user_b = ?)").all(u.id, u.id, u.id, u.id)) {
+        lines.push(`friend request from ${f.other}, waiting since ${f.created_at}`);
+      }
+      for (const p of unseenPins(u.id)) lines.push(`new pin in ${p.scopeType} ${p.scopeId} (${p.latest}), not counted in the badge`);
+      return lines.length ? lines.join('\n') : 'nothing unread';
+    },
+  });
+
+  registry.register({
     name: 'account info',
     area: 'account',
     summary: 'Show details of an account',
