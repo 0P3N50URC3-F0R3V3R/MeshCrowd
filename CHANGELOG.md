@@ -2,6 +2,11 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-23
+
+#### Fixed: visual theme editor button shown on phones
+- The phone interface no longer offers the visual theme editor, which does not fit a phone screen. Presets and colour pickers stay.
+
 ### 2026-12-22
 
 #### Fixed: desktop tray "Offline" colour was never used

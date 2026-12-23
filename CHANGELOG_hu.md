@@ -2,6 +2,11 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-23
+
+#### Javítás: a vizuális témaszerkesztő gombja megjelent telefonon
+- A telefonos felület már nem kínálja a vizuális témaszerkesztőt, mert nem fér el a telefon képernyőjén. Az előre beállított témák és a színválasztók megmaradtak.
+
 ### 2026-12-22
 
 #### Javítás: az asztali tálcaikon „Nem elérhető” színe sosem jelent meg

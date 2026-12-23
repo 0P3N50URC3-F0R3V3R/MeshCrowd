@@ -276,6 +276,7 @@ button.m-att-file { width: 100%; border: 0; text-align: left; font: inherit; }
 .settings-content .list-row .lr-actions { flex: 1 1 100%; flex-wrap: wrap; flex-shrink: 1; }
 .settings-content .list-row .lr-actions .btn { flex: 1 1 auto; }
 .theme-preset-grid { grid-template-columns: repeat(2, 1fr); }
+#f-theme-editor { display: none; }
 .ss-split { flex-direction: column !important; gap: 12px !important; }
 .ss-split-side { width: auto !important; }
 .settings-content [style*="display:flex"] { flex-wrap: wrap; }
