@@ -7,6 +7,10 @@ A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a 
 #### Javítás: az asztali tálcaikon „Nem elérhető” színe sosem jelent meg
 - A „Nem elérhető” állapothoz választott szín mostantól érvényesül az olvasatlant jelző tálcaikonon, ha láthatatlan vagy. A beállítás leírása azt is elmondja, mikor látszanak a státuszszínek.
 
+#### Változás: megújult a projekt weboldala és wikije
+- Új képernyőképek és bemutatóvideók (asztali és telefonos, angolul és magyarul) feliratokkal és háttérzenével, kitalált demóközösséggel; az arcok mesterséges intelligenciával készültek, a források a `docs/assets/CREDITS.md` fájlban vannak.
+- A funkciók, a kezdőlap és a galéria bemutatja a zenelejátszót, a térbeli hangot, a vizuális témaszerkesztőt és a barátjelölés-számlálót; a wiki zenelejátszó-szakaszt kapott. A magyar oldalak a magyar felületet mutatják.
+
 #### Új: vizuális téma szerkesztő
 - Beállítások > Megjelenés > „Vizuális szerkesztő megnyitása”: egy mintacsevegő-ablak frissül közben, ahogy színeket, átmenetet és betűtípust választasz. Az előnézet egy részére kattintva annak a színéhez ugrasz. Semmi sem mentődik, amíg az Alkalmaz gombot meg nem nyomod; a régi választók változatlanok.
 

@@ -60,8 +60,14 @@
           <li><b>Search</b> across message text (SQLite FTS5), usernames, channel names and attachment names.</li>
           <li>Up to five attachments per message, optional image resizing before upload and a play/pause button on GIFs.</li>
           <li><b>Autocomplete</b> for @mentions, #channels, emoji shortcodes and slash commands.</li>
+          <li><b>Built-in music player</b>: MP3, OGG, WAV and FLAC uploads show cover art, title, seek bar and volume. The song keeps playing in a mini player while you switch channels.</li>
+          <li><b>Friend request counter</b>: unanswered requests show a red number until you accept or decline them.</li>
         </ul>
         <figure class="shot"><div class="window"><img src="assets/img/chat-dev.jpg" alt="The dev-talk channel with role icons and colored names" loading="lazy"></div><figcaption>Role colors and icons keep a busy channel readable.</figcaption></figure>
+      </div>
+      <div class="grid c2" style="margin-top:20px">
+        <figure class="shot"><div class="window"><img src="assets/img/music-player.jpg" alt="The music player in a channel" loading="lazy"></div><figcaption>Shared songs play right in the chat.</figcaption></figure>
+        <figure class="shot"><div class="window"><img src="assets/img/checklist.jpg" alt="A checklist with ticked and open items" loading="lazy"></div><figcaption>A shared checklist in a channel.</figcaption></figure>
       </div>
     </section>
 
@@ -71,6 +77,8 @@
       <div class="feat-split flip">
         <ul class="checks">
           <li><b>Group DMs</b>: pick several friends from the new-message button, or press Add people in any conversation. Adding to a 1:1 starts a new group and leaves the original untouched; groups hold up to ten people. The creator moderates a group: edit or delete any message and remove members, until two are left and it becomes a plain 1:1.</li>
+          <li><b>Profile column</b> in direct messages: banner, avatar, bio, mutual servers and member since, next to the chat.</li>
+          <li><b>Shared emoji, stickers and sounds</b>: what a site administrator uploads for all servers works everywhere, direct messages included, which also have a soundboard button.</li>
           <li><b>Voice channels, stage channels and private DM calls</b> with camera and screen share as separate tiles.</li>
           <li><b>Quality presets</b> chosen when a channel is created: Mobile, Low, Medium, High and HD Music, from 8 kHz up to 48 kHz stereo.</li>
           <li><b>Optional RNNoise</b> noise suppression, a small neural network that runs on your device.</li>
@@ -83,8 +91,13 @@
           <li><b>Mute for everyone</b> for moderators, and fullscreen for any video tile.</li>
           <li><b>A resizable call panel</b>: large, scrollable tiles above the text chat, with a divider you drag to give the room or the chat more space.</li>
           <li><b>Built-in STUN and TURN</b> so calls connect across routers and NAT with no third-party service. Off by default, set up with one script or from the Admin Panel.</li>
+          <li><b>Spatial audio</b> (optional, use headphones): drag the people in a call around a map and hear each one from that direction.</li>
         </ul>
-        <figure class="shot"><div class="window"><img src="assets/img/voice-call.jpg" alt="A voice channel with two camera tiles and one avatar tile" loading="lazy"></div><figcaption>A voice room with camera tiles and controls.</figcaption></figure>
+        <figure class="shot"><div class="window"><img src="assets/img/voice-call.jpg" alt="A voice channel with four camera tiles" loading="lazy"></div><figcaption>A voice room with camera tiles and controls.</figcaption></figure>
+      </div>
+      <div class="grid c2" style="margin-top:20px">
+        <figure class="shot"><div class="window"><img src="assets/img/spatial-map.jpg" alt="The spatial audio map with three people placed around you" loading="lazy"></div><figcaption>Place people around you and hear them from there.</figcaption></figure>
+        <figure class="shot"><div class="window"><img src="assets/img/voice-soundboard.jpg" alt="The soundboard in a voice room" loading="lazy"></div><figcaption>The server soundboard.</figcaption></figure>
       </div>
       <div class="callout"><strong>Good to know</strong><p>The administrator picks one voice engine for the whole server (Admin Panel, Calls), and it applies to every voice channel, stage and DM call.</p>
         <p><b>Peer-to-peer (the default).</b> Every participant sends to every other participant and the server only passes the signaling, so calls stay end to end between people. Calls of roughly eight or more people with video need good upload bandwidth from everyone. On one network (or one private VPN) calls just work. For people on different networks turn on the built-in STUN and TURN server (<code>setup-turn.bat</code> or the Admin Panel, Calls) and forward UDP and TCP 3478 plus UDP 49152-49999 on your router. Only the call audio and video ever use it. <a href="wiki/configuration.html#stun-and-turn">How to set it up</a>.</p>
@@ -98,10 +111,11 @@
       <div class="feat-split">
         <ul class="checks">
           <li><b>Categories</b> with drag-and-drop ordering of channels and categories.</li>
-          <li><b>Roles</b> with 17 permissions, colors and <b>icons</b> (an emoji or an image). Nobody can grant a permission they do not hold.</li>
+          <li><b>Roles</b> with 21 permissions, colors and <b>icons</b> (an emoji or an image). Nobody can grant a permission they do not hold.</li>
           <li><b>Per-role and per-user channel overrides</b>, slowmode, topics, icons and a welcome screen.</li>
           <li><b>Private Notes</b>: one encrypted notebook per user, a click away from every channel list and unreadable even by admins. Notes can hold checklists too, and Save to Notes copies any message into one.</li>
           <li><b>Notes storage limit</b>: one quota per person (2 GB by default, adjustable per user by admins), with a usage bar.</li>
+          <li><b>Ownership transfer</b>: the owner can hand a server to another member and then leave it.</li>
           <li>A personal <b>server rail</b> with folders, and a discoverable directory of public servers.</li>
         </ul>
         <figure class="shot"><div class="window"><img src="assets/img/settings-roles.jpg" alt="The Roles tab with permission switches" loading="lazy"></div><figcaption>Roles with permissions, colors and icons.</figcaption></figure>
@@ -201,13 +215,19 @@
       <p class="lead">The interface adapts to people, not the other way round.</p>
       <div class="feat-split flip">
         <ul class="checks">
-          <li><b>Themes</b> per user: presets or your own colors, fonts and a background gradient, shareable as a snippet.</li>
+          <li><b>Themes</b> per user: 18 presets, many with gradients, or your own colors, fonts and a background gradient, shareable as a snippet.</li>
           <li><b>Profiles</b> with avatar, banner, bio, custom status and presence, plus per-status sound rules.</li>
-          <li><b>Name colors and animated name effects</b> (rainbow, gradient, glow, neon, pulse, shimmer, fire, wave) with your own color stops and speed; roles can carry an effect too, and a server role always outranks your personal look there.</li>
+          <li><b>Name colors and animated name effects</b> (rainbow, gradient, glow, neon, pulse, shimmer, fire, wave) with your own color stops and speed; roles can carry an effect too, and in a server your own look shows over role colors only if you own it or hold the <b>Own Name Style</b> permission.</li>
           <li><b>Notification grid</b>: for each status (Online, Away, Busy, Invisible) and each kind of event, choose sound, desktop and phone alerts. Auto away switches your status after the idle time you set.</li>
           <li>Resizable sidebars, server folders and a <b>language switch</b> (English and Hungarian).</li>
+          <li><b>Visual theme editor</b>: a live preview of the chat that changes as you pick colors, gradients and the font. Nothing is saved until you press Apply.</li>
+          <li><b>Start screen</b>: open on your direct messages or go straight to your servers. The desktop clients can also switch off hardware acceleration for slower computers.</li>
         </ul>
         <figure class="shot"><div class="window"><img src="assets/img/theme-sunset.jpg" alt="The chat in the Sunset theme" loading="lazy"></div><figcaption>The Sunset preset.</figcaption></figure>
+      </div>
+      <div class="grid c2" style="margin-top:20px">
+        <figure class="shot"><div class="window"><img src="assets/img/theme-editor.jpg" alt="The visual theme editor with a live preview" loading="lazy"></div><figcaption>The visual theme editor.</figcaption></figure>
+        <figure class="shot"><div class="window"><img src="assets/img/profile.jpg" alt="A profile card" loading="lazy"></div><figcaption>Profile cards with name effects and bios.</figcaption></figure>
       </div>
     </section>
 
@@ -234,6 +254,7 @@
           <li>An optional <b>Launcher</b> control panel for Windows that edits every setting and starts, stops and restarts the server.</li>
           <li><b>Update check</b> in the clients, the Android app and the Launcher: it asks before installing anything and can be switched off.</li>
           <li>Plenty of automated tests (the suite currently has more than 1,700).</li>
+          <li><code>account unread &lt;user&gt;</code> in the console lists everything that keeps an account's unread badge lit.</li>
         </ul>
         <figure class="shot"><div class="window"><img src="assets/img/settings-overview.jpg" alt="Server overview settings including the verification level" loading="lazy"></div><figcaption>Server settings, including the verification level.</figcaption></figure>
       </div>

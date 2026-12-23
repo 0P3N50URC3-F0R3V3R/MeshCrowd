@@ -56,7 +56,7 @@ A **Hirdetés** (alapból ki) lehetővé teszi, hogy a szerver bejelentkezzen eg
 
 ![Az adminpanel Példány füle](../assets/img/admin-instance.jpg)
 
-![A bejelentkezési oldal a példány nevével, logójával, regisztrációs jelvényével és a nyilvános szerverlistával](../assets/img/login-instance.jpg)
+![A bejelentkezési oldal a példány nevével, leírásával és regisztrációs jelvényével](../assets/img/login-instance.jpg)
 
 ## Mellékletek
 

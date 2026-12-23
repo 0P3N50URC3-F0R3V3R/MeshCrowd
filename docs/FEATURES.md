@@ -127,6 +127,9 @@ background, with:
   `gradAngle` (0–360 degrees, default 135). The CSS variable `--bg-gradient` is set when both colors
   are present, and can be applied in the UI for a smooth directional gradient overlay.
 
+- **Visual editor**: a dummy chat window that updates while you pick colors, gradients and the font; nothing is saved
+  until you press Apply.
+
 ## Layout
 
 - The channel sidebar and the right-hand panel (member list / pinned / search / threads) each
@@ -216,6 +219,12 @@ themselves `ADMINISTRATOR`).
 - A red "lost connection, reconnecting…" banner appears if the WebSocket drops; the composer
   disables, already-loaded messages stay visible, and everything clears/re-enables automatically
   on reconnect.
+
+## Music player
+
+MP3, OGG, WAV and FLAC attachments show a player with cover art, title, artist, seek bar and volume, in channels,
+threads, forum posts and DMs, on desktop and phone. The song keeps playing in a mini player while you switch channels
+(can be turned off under Voice & Video).
 
 ## Threads & forum channels
 
@@ -330,6 +339,9 @@ themselves `ADMINISTRATOR`).
   directly (different networks/NAT), turn on the **built-in STUN/TURN server** (Admin Panel > Calls,
   or `setup-turn.bat` / `setup-turn.sh`, which also opens the firewall) or list external servers in
   `iceServers`. Off by default; only the call media ever uses it.
+
+**Spatial audio** (off by default, under Voice & Video): place the other people on a round map and hear each of them
+from that direction, on headphones. Works in direct and SFU calls. Only you hear the arrangement, and it is never saved.
 
 ## Notifications
 

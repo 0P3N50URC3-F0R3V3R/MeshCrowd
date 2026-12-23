@@ -5,7 +5,7 @@ group: A MeshCrowd használata
 order: 3
 ---
 
-![Egy csatorna képpel, kódrészlettel és szavazással](../assets/img/chat-general.jpg)
+![Egy csatorna válaszokkal, reakciókkal és ellenőrzőlistával](../assets/img/chat-general.jpg)
 
 ## Az alapok
 
@@ -67,6 +67,12 @@ Az **ellenőrzőlista** olyan tételek listája, amelyeket az emberek pipálnak 
 ## Mellékletek
 
 Üzenetenként legfeljebb öt melléklet. A képek feltöltés előtt átméretezhetők (Eredeti, 1920, 1280 vagy 800 pixel), az animált GIF-ek lejátszás- és szünetgombot kapnak, és az ékezetes fájlnevek megmaradnak. A méretkorlát a konfiguráció `maxUploadMb` értékéből és az adminpanelből jön; néhány fájltípus (futtathatók, HTML, SVG) mindig tiltott.
+
+## Zenelejátszó
+
+Az MP3, OGG, WAV és FLAC mellékletek kis lejátszót kapnak borítóval, címmel és előadóval, tekerősávval és hangerővel. Csatornákban, szálakban, fórumbejegyzésekben és privát üzenetekben is működik, asztali gépen és telefonon. Csatornaváltáskor a zene egy kis lejátszóban tovább szól; ezt a Hang és videó alatt a **Csatornaváltáskor is szóljon tovább a zene** beállítással kapcsolhatod ki. A korábbi feltöltések borítóját és címét a szerver a háttérben utólag kitölti.
+
+![Megosztott szám a lejátszóval](../assets/img/music-player.jpg)
 
 ## Hangüzenetek
 

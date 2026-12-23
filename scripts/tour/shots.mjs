@@ -1,118 +1,141 @@
-// Still screenshots of newer features for the website/wiki. Usage: node shots.mjs <outDir>
-// Needs the seeded server (world.mjs). TOUR_CAMS = dir with <user>.mjpeg fake camera feeds.
+// Desktop stills the tour video does not cover. Usage: TOUR_LANG=en|hu node shots.mjs <outDir>
+// Needs the freshly seeded server (world.mjs). It changes onboarding, so run it last.
 import fs from 'node:fs';
 import { launch } from './rec.mjs';
-import { BASE, sleep, PASSWORD } from './lib.mjs';
-const out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
-const CAMS = process.env.TOUR_CAMS;
-const W = 1280, H = 800;
-async function login(page, user) {
-  await page.goto(BASE + '/'); await page.waitForSelector('#f-username');
-  await page.fill('#f-username', user); await page.fill('#f-password', PASSWORD); await page.click('#auth-submit');
-  await page.waitForSelector('.auth-screen', { state: 'detached' }); await sleep(1500);
-}
-const open = async (page, n) => { await page.locator('#sh-channel-list').getByText(n, { exact: true }).first().click(); await sleep(1800); };
-const peers = [];
-async function peer(user, { voice = false, cam = false } = {}) {
-  const r = await launch({ width: 1000, height: 700, headless: true, video: false, cam: cam && CAMS ? `${CAMS}/${user}.mjpeg` : null });
-  peers.push(r.browser);
-  await login(r.page, user);
-  await r.page.locator('[data-server]').first().click();
-  if (voice) { await open(r.page, 'Lounge'); await r.page.click('#vc-join'); await sleep(1500); if (cam) await r.page.click('#vc-camera'); }
-}
-for (const u of ['jonas', 'lena', 'tomas']) await peer(u);
-const { browser, page } = await launch({ width: W, height: H, video: false, headless: true, cam: CAMS ? `${CAMS}/mara.mjpeg` : null });
-const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
-const step = async (n, fn) => { try { await fn(); console.log('ok  ', n); } catch (e) { console.log('FAIL', n, e.message.split('\n')[0]); await shot(`fail-${n}`); } };
-const noToast = () => page.evaluate(() => document.querySelectorAll('[class*=toast]').forEach((e) => e.remove()));
-await login(page, 'mara');
-await page.locator('[data-server]').first().click(); await sleep(1500);
+import { BASE, sleep, PASSWORD, Client, L, N, LANG } from './lib.mjs';
 
-await step('voice', async () => {
-  await open(page, 'Lounge'); await page.click('#vc-join'); await sleep(1500);
-  await peer('kai', { voice: true, cam: true }); await peer('priya', { voice: true, cam: true }); await peer('nova', { voice: true, cam: true });
-  await page.click('#vc-camera'); await sleep(3500);
-  await page.setViewportSize({ width: 1760, height: 1000 }); await sleep(1500);
-  const sp = await page.locator('#voice-splitter').boundingBox();
-  const cx = sp.x + sp.width / 2;
-  await page.mouse.move(cx, sp.y + 4); await page.mouse.down(); await page.mouse.move(cx, 690, { steps: 15 }); await page.mouse.up(); await sleep(1500);
-  await shot('voice-call');
-  await page.click('#vc-soundboard'); await sleep(1200); await shot('voice-soundboard'); await page.keyboard.press('Escape');
-  await page.setViewportSize({ width: W, height: H });
-  await page.click('#vc-leave'); await sleep(1000);
+const out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
+const { sid, general } = JSON.parse(fs.readFileSync(new URL('./world.json', import.meta.url)));
+const { browser, ctx, page } = await launch({ width: 1280, height: 720, video: false, headless: true, lang: LANG });
+
+const shot = async (n) => {
+  const hide = await page.addStyleTag({ content: '.toast-stack{visibility:hidden!important}' });
+  await page.screenshot({ path: `${out}/${n}.png` });
+  await hide.evaluate((e) => e.remove());
+};
+const step = async (n, fn) => {
+  try { await fn(); console.log('ok  ', n); }
+  catch (e) { console.log('FAIL', n, e.message.split('\n')[0]); await shot(`fail-${n}`); }
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
+  await sleep(700);
+};
+const click = async (sel, ms = 1200) => { await page.locator(sel).first().click({ timeout: 8000 }); await sleep(ms); };
+const snav = (en, hu) => click(`.snav-item >> text="${L(en, hu)}"`);
+const open = (n) => page.locator('#sh-channel-list').getByText(n, { exact: true }).first().click().then(() => sleep(1800));
+const login = async (user) => {
+  await page.goto(BASE + '/'); await page.waitForSelector('#f-username');
+  await page.fill('#f-username', user); await page.fill('#f-password', PASSWORD); await page.press('#f-password', 'Enter');
+  await page.waitForSelector('.auth-screen', { state: 'detached' }); await sleep(2000);
+};
+
+await login('mara');
+await step('instance', async () => {
+  await page.evaluate(async (body) => {
+    const r = await fetch('/api/admin/instance', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(await r.text());
+  }, { name: N.server, description: L('A cozy corner for builders, gamers and night owls.', 'Meleg kuckó építőknek, játékosoknak és éjjeli baglyoknak.') });
+  const anon = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: LANG === 'hu' ? 'hu-HU' : 'en-US' });
+  await anon.addInitScript((l) => localStorage.setItem('dismesh_lang', l), LANG);
+  await anon.goto(BASE + '/'); await anon.waitForSelector('#f-username'); await sleep(1500);
+  await anon.screenshot({ path: `${out}/login.png` }); await anon.close();
 });
-await step('chat', async () => { await open(page, 'general'); await shot('chat-general'); });
-await step('emoji', async () => {
-  await page.click('#btn-emoji'); await sleep(800);
-  for (const i of [3, 12, 20, 33]) { await page.locator('.emoji-picker button, [class*=emoji] button >> visible=true').nth(i).click().catch(() => {}); await sleep(250); }
-  await page.keyboard.press('Escape'); await sleep(400);
-  await page.click('#btn-emoji'); await sleep(900); await shot('emoji-recents'); await page.keyboard.press('Escape');
+await click('[data-server]', 1500);
+
+await step('slash-answer', async () => {
+  await open(N.general);
+  for (const cmd of ['/roll 20', '/secret']) {
+    await page.fill('#composer-input', cmd); await sleep(900);
+    await page.keyboard.press('Enter'); await sleep(900);
+    if (await page.inputValue('#composer-input')) await page.keyboard.press('Enter');
+    await sleep(3000);
+  }
+  await shot('slash-answer');
 });
-await step('profile', async () => {
-  await page.locator('.member-item', { hasText: 'Kai Tanaka' }).first().click(); await sleep(1500); await noToast(); await shot('profile-card'); await page.keyboard.press('Escape');
+await step('chat-dev', async () => { await open(N.dev); await shot('chat-dev'); });
+await step('emoji-recents', async () => {
+  await open(N.general);
+  for (const i of [3, 12, 20, 33, 7]) { await click('#btn-emoji', 700); await page.locator('.emoji-picker button, [class*=emoji] button >> visible=true').nth(i + 12).click().catch(() => {}); await sleep(300); await page.keyboard.press('Escape'); }
+  await click('#btn-emoji', 900); await shot('emoji-recents');
+  await page.fill('#composer-input', '');
 });
-await step('notes', async () => {
-  await open(page, 'general');
-  await page.locator('#msg-list > * >> nth=-2').click({ button: 'right' }); await sleep(900); await shot('msg-menu-notes');
-  await page.getByText('Save to Notes').click(); await sleep(1500);
-  await page.locator('[data-notes]').click(); await sleep(1500); await shot('notes-saved'); await open(page, 'general');
+await step('chatfont', async () => {
+  await click('#ub-settings'); await snav('Appearance', 'Megjelenés');
+  await page.locator('#f-chat-font').scrollIntoViewIfNeeded(); await sleep(500);
+  await shot('appearance-chatfont');
+});
+await step('restrictions', async () => {
+  await open(N.general);
+  await click('#sh-header', 800);
+  await click(`text=${L('Server Settings', 'Szerver beállításai')}`, 1500);
+  await click('.snav-item >> nth=14', 1500);
+  await page.locator('.list-row', { hasText: 'Jonas' }).locator('[data-menu]').click(); await sleep(900);
+  const item = page.locator(`text=${L('Restrictions', 'Korlátozások')}`).first();
+  await item.hover(); await item.click().catch(() => {}); await sleep(900);
+  await shot('restrictions');
+});
+await step('account', async () => {
+  await click('#ub-settings');
+  await shot('account');
+  await snav('Status', 'Állapot').catch(() => click('.snav-item >> nth=1'));
+  await shot('status');
+  await click('.snav-item >> nth=2', 1800);
+  await shot('notif-grid');
+});
+await step('admin', async () => {
+  await click('#ub-settings');
+  await click(`.snav-item >> text=${L('Admin Panel', 'Admin felület')}`, 1500);
+  await shot('admin-overview');
+  await click('[data-tab=instance]', 1500);
+  await shot('admin-instance');
 });
 await step('schedule', async () => {
-  await page.click('#composer-input'); await page.keyboard.type('Friday reminder: game night at 20:00');
-  await page.locator('#btn-schedule').click(); await sleep(1200); await shot('schedule'); await page.keyboard.press('Escape');
+  await open(N.general);
+  await page.fill('#composer-input', L('See you all on Friday!', 'Pénteken találkozunk!'));
+  await click('#btn-schedule', 1500);
+  await shot('schedule');
+  await page.fill('#composer-input', '').catch(() => {});
 });
-await step('slash', async () => {
-  await open(page, 'general');
-  await page.click('#composer-input'); await page.keyboard.type('/', { delay: 100 }); await sleep(2000); await shot('slash-popup');
-  await page.keyboard.type('roll 20', { delay: 90 }); await sleep(900); await page.keyboard.press('Enter'); await sleep(3500); await shot('slash-answer');
+await step('msgmenu', async () => {
+  await open(N.general);
+  await page.locator('#msg-list > * >> nth=-3').click({ button: 'right' }); await sleep(1000);
+  await shot('msg-menu');
 });
-await step('dm', async () => { await page.mouse.click(36, 75); await sleep(1200); await page.click('#nav-friends'); await sleep(1500); await page.locator('#hs-dm-list').getByText('Kai Tanaka').click(); await sleep(2000); await shot('dm'); await page.locator('[data-server]').first().click(); await sleep(1200); });
-await step('forum', async () => { await open(page, 'ideas'); await shot('forum'); });
-await step('thread', async () => { await open(page, 'dev-talk'); await page.click('#threads-btn'); await sleep(1500); await page.locator('#s-members').getByText('Voice layout feedback').click(); await sleep(2500); await shot('thread-open'); });
-await step('search', async () => { await open(page, 'announcements'); await page.click('#search-btn'); await sleep(800); await page.keyboard.type('game night', { delay: 80 }); await page.keyboard.press('Enter'); await sleep(2500); await shot('search'); await page.click('#search-btn'); });
-await step('agegate', async () => { await open(page, 'after-dark'); await sleep(1500); await shot('age-gate'); });
-await step('stage', async () => { await open(page, 'Town hall'); await sleep(1000); await shot('stage'); });
-await step('poll', async () => { await open(page, 'music'); await shot('poll'); });
-await page.click('#ub-settings'); await sleep(1500);
-const nav = (t) => page.locator('.snav-item', { hasText: t }).first().click().then(() => sleep(1200));
-await step('account', async () => { await nav('My Account'); await page.getByText('Customize the effect').click(); await sleep(800); await noToast(); await shot('my-account'); });
-await step('status', async () => { await nav('Status'); await page.locator('input[type=number]').first().fill('300'); await sleep(500); await shot('status-autoaway'); });
-await step('notif', async () => {
-  await nav('Notifications'); await page.getByText('Idle', { exact: true }).first().click(); await sleep(600);
-  await page.evaluate(() => document.querySelector('main, .settings-content, #settings-content')?.scrollBy(0, 250));
-  await sleep(500); await shot('notif-grid');
+await step('notes-storage', async () => {
+  await click('[data-notes]', 1800);
+  await click('#notes-quota', 1500);
+  await shot('notes-storage');
 });
-await step('appearance', async () => {
-  await nav('Appearance');
-  for (let i = 0; i < 4; i++) { await page.mouse.move(700, 400); await page.mouse.wheel(0, 650); await sleep(500); }
-  const sels = page.locator('select');
-  const n = await sels.count();
-  for (let i = n - 1; i >= 0; i--) { const o = await sels.nth(i).locator('option').allInnerTexts(); if (o.length > 3 && o[0] === 'Default') { await sels.nth(i).selectOption({ index: 3 }); break; } }
-  await sleep(600); await shot('appearance-2');
-  for (let i = n - 1; i >= 0; i--) { const o = await sels.nth(i).locator('option').allInnerTexts(); if (o.length > 3 && o[0] === 'Default') { await sels.nth(i).selectOption({ index: 0 }); break; } }
+await step('protection', async () => {
+  await open(N.general);
+  await click('#sh-header', 800);
+  await click(`text=${L('Server Settings', 'Szerver beállításai')}`, 1500);
+  await click('.snav-item >> nth=13', 1500);
+  await click(`[data-edit="${general}"]`, 1500);
+  await page.locator('#c-protect-field').scrollIntoViewIfNeeded();
+  await sleep(600);
+  await shot('channel-protection');
 });
-await step('voice-settings', async () => { await nav('Voice & Video'); await page.mouse.move(700, 400); await page.mouse.wheel(0, 700); await sleep(600); await shot('voice-settings'); });
-await page.keyboard.press('Escape'); await sleep(800);
-await step('ss', async () => {
-  await open(page, 'general'); await page.click('#sh-header'); await sleep(600);
-  await page.getByText('Server Settings').first().click(); await sleep(1500);
-  const items = await page.locator('.snav-item').allInnerTexts(); console.log(items.join(' | '));
-  await page.locator('.snav-item', { hasText: /^Roles/ }).first().click(); await sleep(1200);
-  await page.getByText('Builder', { exact: true }).first().click(); await sleep(900);
-  const sel = page.locator('select').filter({ hasText: 'No effect' }).first();
-  await sel.selectOption({ label: 'Neon' }).catch(async () => { await sel.selectOption({ index: 4 }); });
-  await sleep(1200); await shot('ss-roles-effect');
-  await page.locator('.snav-item', { hasText: /^Members/ }).first().click(); await sleep(1200);
-  await page.mouse.click(896, 210); await sleep(900); await shot('ss-members-menu');
-  await page.getByText('Restrictions').first().click(); await sleep(1200); await shot('ss-restrictions');
+await step('onboarding', async () => {
+  const mara = new Client('mara');
+  await mara.post('/api/auth/login', { username: 'mara', password: PASSWORD }).catch(() => {});
+  await page.evaluate(async ([s, body]) => {
+    const r = await fetch(`/api/servers/${s}/onboarding`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(await r.text());
+  }, [sid, {
+    enabled: true,
+    rules: L('1. Be kind.\n2. No spam.\n3. Voice channels are for chatting, not shouting.', '1. Légy kedves.\n2. Nincs spam.\n3. A hangcsatorna beszélgetésre való, nem ordítozásra.'),
+    questions: [{ title: L('What brings you here?', 'Mi hozott ide?'), multi: true, options: [{ label: L('Games', 'Játék') }, { label: L('Building things', 'Alkotás') }, { label: L('Music', 'Zene') }] }],
+  }]);
+  const invite = JSON.parse(fs.readFileSync(new URL('./world.json', import.meta.url))).inviteCode;
+  const newbie = new Client('robin');
+  await newbie.register('robin', 'Robin Hale');
+  await newbie.post('/api/servers/join', { inviteCode: invite });
+  await ctx.clearCookies();
+  await page.evaluate(() => { localStorage.clear(); indexedDB.databases().then((d) => d.forEach((x) => indexedDB.deleteDatabase(x.name))); });
+  await page.evaluate((l) => localStorage.setItem('dismesh_lang', l), LANG);
+  await login('robin');
+  await click('[data-server]', 2500);
+  await shot('onboarding');
 });
-await page.keyboard.press('Escape'); await sleep(800);
-await step('themes', async () => {
-  for (const [label, name] of [['Midnight Purple', 'theme-purple'], ['Forest', 'theme-forest'], ['Sunset', 'theme-sunset'], ['MeshCrowd Light', 'theme-light'], ['MeshCrowd Dark', null]]) {
-    await page.click('#ub-settings'); await sleep(1200); await nav('Appearance');
-    await page.getByText(label, { exact: true }).first().click(); await sleep(900);
-    await page.keyboard.press('Escape'); await sleep(900);
-    if (name) { await open(page, 'general'); await sleep(800); await shot(name); }
-  }
-});
-await browser.close(); for (const b of peers) await b.close().catch(() => {});
+await browser.close();
+process.exit(0);

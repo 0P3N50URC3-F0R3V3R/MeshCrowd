@@ -5,7 +5,7 @@ group: Using MeshCrowd
 order: 3
 ---
 
-![A channel with an image, a code block and a poll](../assets/img/chat-general.jpg)
+![A channel with replies, reactions and a checklist](../assets/img/chat-general.jpg)
 
 ## The basics
 
@@ -67,6 +67,12 @@ A **checklist** is a list of items that people tick off, such as a shopping list
 ## Attachments
 
 Up to five attachments per message. Still images can be resized before upload (Original, 1920, 1280 or 800 pixels), animated GIFs get a play and pause button, and non-ASCII file names are kept. The size limit comes from `maxUploadMb` and the admin panel; some file types (executables, HTML, SVG) are always refused.
+
+## Music player
+
+MP3, OGG, WAV and FLAC attachments show a small player with the cover art, title and artist, a seek bar and volume. It works in channels, threads, forum posts and direct messages, on desktop and phone. The song keeps playing in a mini player while you switch channels; turn that off with **Keep music playing when I switch channels** under Voice & Video. Older uploads get their covers and titles too, filled in by the server in the background.
+
+![A shared song with its player](../assets/img/music-player.jpg)
 
 ## Voice messages
 

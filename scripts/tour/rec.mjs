@@ -32,7 +32,7 @@ const CURSOR_JS = `
 })();`;
 
 export async function launch({ width, height, videoDir, mobile = false, headless = false, lang = 'en', video = true, cam = null }) {
-  const browser = await chromium.launch({ executablePath: CHROME, headless, args: cam ? [...MEDIA_ARGS, `--use-file-for-fake-video-capture=${cam}`] : MEDIA_ARGS });
+  const browser = await chromium.launch({ executablePath: CHROME, headless, args: [...MEDIA_ARGS, `--lang=${lang === 'hu' ? 'hu-HU' : 'en-US'}`, ...(cam ? [`--use-file-for-fake-video-capture=${cam}`] : [])] });
   const ctx = await browser.newContext({
     viewport: { width, height },
     permissions: ['microphone', 'camera'],

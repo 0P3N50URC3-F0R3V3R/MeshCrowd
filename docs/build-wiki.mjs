@@ -151,7 +151,7 @@ function buildLanguage(L) {
     const meta = {};
     for (const l of fm[1].split('\n')) { const k = l.match(/^(\w+):\s*(.*)$/); if (k) meta[k[1]] = k[2].trim(); }
     let body = raw.slice(fm[0].length);
-    if (L.code === 'hu') body = body.replace(/\]\(\.\.\/assets\//g, '](../../assets/');
+    if (L.code === 'hu') body = body.replace(/\]\(\.\.\/assets\/img\//g, '](../../assets/img/hu/');
     const headings = [];
     const html = markdown(body, headings);
     const text = body.replace(/```[\s\S]*?```/g, ' ').replace(/[#*`|>\[\]()!:_-]+/g, ' ').replace(/\s+/g, ' ').slice(0, 7000);

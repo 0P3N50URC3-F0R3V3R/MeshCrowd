@@ -24,7 +24,10 @@ Válaszd az **Online**, **Tétlen**, **Ne zavarjanak** vagy **Láthatatlan** leh
 Minden tag a saját kinézetét választja a **Beállítások, Megjelenés** alatt. Indulj egy előbeállításból és igazítsd a színeket (minden színfeliratnak van súgója, amely megmondja, mit színez), vagy építs sajátot:
 
 - **Vizuális szerkesztő**: a **Vizuális szerkesztő megnyitása** gomb egy mintacsevegő-ablakot mutat (sáv, oldalsáv, üzenetek, felugró panel, üzenetmező), amely közben frissül, ahogy színeket, átmenetet és betűtípust választasz. Az előnézet egy részére kattintva annak a színéhez ugrasz. Semmi sem mentődik, amíg a **Téma alkalmazása** gombot meg nem nyomod; az alatta lévő egyszerű színválasztók a régi módon működnek.
-- **Előbeállítások**: MeshCrowd Dark, MeshCrowd Light, Midnight Purple, Forest, Sunset és High Contrast.
+
+![A vizuális témaszerkesztő](../assets/img/theme-editor.jpg)
+
+- **Előbeállítások**: MeshCrowd Dark, MeshCrowd Light, Midnight Purple, Forest, Sunset, High Contrast, Aurora, Ocean Deep, Ember, Rose Dusk, Dusk Horizon, Synthwave, Graphite, Nord Frost, Matrix, Mint Light, Sky Light és Parchment.
 - **Színek** a márkaszínhez, a sávhoz, az oldalsávhoz, a csevegés hátteréhez és a szöveghez.
 - **Betűtípusok**: alapértelmezett, talpas, egytávolságos és még néhány.
 - **Csevegés betűtípusa és szövegmérete** (akadálymentesítés): külön betűtípus (rendszerbetűk, pl. Arial, Tahoma, Calibri, Times New Roman) és 12–28 px közötti méret, amely csak az üzenetek szövegét és az üzenetmezőt változtatja, a felület többi részét soha.

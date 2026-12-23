@@ -60,8 +60,14 @@
           <li><b>Keresés</b> az üzenetszövegben (SQLite FTS5), a felhasználónevekben, a csatornanevekben és a mellékletnevekben.</li>
           <li>Üzenetenként legfeljebb öt melléklet, opcionális képátméretezés feltöltés előtt és lejátszás/szünet gomb a GIF-eken.</li>
           <li><b>Automatikus kiegészítés</b> @megemlítésekhez, #csatornákhoz, emoji-rövidkódokhoz és perjeles parancsokhoz.</li>
+          <li><b>Beépített zenelejátszó</b>: az MP3, OGG, WAV és FLAC fájlok borítóval, címmel, tekerősávval és hangerővel jelennek meg. A zene csatornaváltás közben is szól egy kis lejátszóban.</li>
+          <li><b>Barátjelölés-számláló</b>: a megválaszolatlan jelöléseket piros szám mutatja, amíg el nem fogadod vagy el nem utasítod őket.</li>
         </ul>
-        <figure class="shot"><div class="window"><img src="../assets/img/chat-dev.jpg" alt="A dev-talk csatorna szerepkör-ikonokkal és színes nevekkel" loading="lazy"></div><figcaption>A szerepkörszínek és ikonok olvashatóvá teszik a forgalmas csatornát.</figcaption></figure>
+        <figure class="shot"><div class="window"><img src="../assets/img/hu/chat-dev.jpg" alt="A dev-talk csatorna szerepkör-ikonokkal és színes nevekkel" loading="lazy"></div><figcaption>A szerepkörszínek és ikonok olvashatóvá teszik a forgalmas csatornát.</figcaption></figure>
+      </div>
+      <div class="grid c2" style="margin-top:20px">
+        <figure class="shot"><div class="window"><img src="../assets/img/hu/music-player.jpg" alt="A zenelejátszó egy csatornában" loading="lazy"></div><figcaption>A megosztott zene ott helyben lejátszható.</figcaption></figure>
+        <figure class="shot"><div class="window"><img src="../assets/img/hu/checklist.jpg" alt="Ellenőrzőlista kipipált és nyitott tételekkel" loading="lazy"></div><figcaption>Közös ellenőrzőlista egy csatornában.</figcaption></figure>
       </div>
     </section>
 
@@ -71,6 +77,8 @@
       <div class="feat-split flip">
         <ul class="checks">
           <li><b>Csoportos privát üzenetek</b>: válassz több barátot az új üzenet gombbal, vagy nyomd meg az Emberek hozzáadása gombot bármely beszélgetésben. Kettesben új csoport jön létre, az eredeti változatlan marad; a csoportok legfeljebb tíz emberesek. A csoportot a létrehozója moderálja: bármely üzenetet szerkeszthet vagy törölhet és tagokat távolíthat el, amíg ketten maradnak, és sima kettesbeszélgetés lesz belőle.</li>
+          <li><b>Profiloszlop</b> a privát üzenetekben: borítókép, avatar, bemutatkozás, közös szerverek és tagság kezdete a csevegés mellett.</li>
+          <li><b>Közös emojik, matricák és hangok</b>: amit egy rendszergazda minden szerverre tölt fel, az mindenhol működik, a privát üzenetekben is, ahol hangpult gomb is van.</li>
           <li><b>Hangcsatornák, színpadcsatornák és privát hívások</b> kamerával és képernyőmegosztással, külön csempékként.</li>
           <li><b>Minőség-előbeállítások</b> a csatorna létrehozásakor: Mobil, Alacsony, Közepes, Magas és HD Zene, 8 kHz-től egészen 48 kHz sztereóig.</li>
           <li><b>Opcionális RNNoise</b> zajszűrés, egy kis neurális hálózat, ami a te eszközödön fut.</li>
@@ -83,8 +91,13 @@
           <li><b>Mindenki némítása</b> a moderátoroknak, és teljes képernyő bármely videócsempéhez.</li>
           <li><b>Átméretezhető hívási panel</b>: nagy, görgethető csempék a szöveges csevegés fölött, és egy húzható elválasztó, amivel a szobának vagy a csevegésnek adhatsz több helyet.</li>
           <li><b>Beépített STUN és TURN</b>, hogy a hívások routereken és NAT-on át is létrejöjjenek külső szolgáltatás nélkül. Alapból kikapcsolva, egyetlen szkripttel vagy az Adminpanelből állítható be.</li>
+          <li><b>Térbeli hang</b> (kikapcsolható, fejhallgatóval): húzd a hívás résztvevőit egy térképen magad köré, és mindenkit a saját irányából hallasz.</li>
         </ul>
-        <figure class="shot"><div class="window"><img src="../assets/img/voice-call.jpg" alt="Egy hangcsatorna két kamerás és egy avatárcsempével" loading="lazy"></div><figcaption>Egy hangszoba kamerás csempékkel és vezérlőkkel.</figcaption></figure>
+        <figure class="shot"><div class="window"><img src="../assets/img/hu/voice-call.jpg" alt="Egy hangcsatorna két kamerás és egy avatárcsempével" loading="lazy"></div><figcaption>Egy hangszoba kamerás csempékkel és vezérlőkkel.</figcaption></figure>
+      </div>
+      <div class="grid c2" style="margin-top:20px">
+        <figure class="shot"><div class="window"><img src="../assets/img/hu/spatial-map.jpg" alt="A térbeli hang térképe három résztvevővel" loading="lazy"></div><figcaption>Helyezd el magad körül a többieket, és onnan hallod őket.</figcaption></figure>
+        <figure class="shot"><div class="window"><img src="../assets/img/hu/voice-soundboard.jpg" alt="A hangpult egy hangszobában" loading="lazy"></div><figcaption>A szerver hangpultja.</figcaption></figure>
       </div>
       <div class="callout"><strong>Jó tudni</strong><p>Az adminisztrátor egy hangmotort választ az egész szervernek (Adminpanel, Hívások), és az minden hangcsatornára, színpadra és privát hívásra vonatkozik.</p>
         <p><b>Közvetlen, résztvevők közötti (alapértelmezett).</b> Minden résztvevő mindenki másnak küld, a szerver csak a jelzéseket továbbítja, így a hívások végpontig titkosak maradnak az emberek között. A nagyjából nyolc vagy több fős, videós hívásokhoz mindenkitől jó feltöltési sávszélesség kell. Egy hálózaton (vagy egy privát VPN-en) a hívás magától működik. Különböző hálózatokon lévőknek kapcsold be a beépített STUN- és TURN-szervert (<code>setup-turn.bat</code> vagy Adminpanel, Hívások), és a routeren irányítsd át a 3478 UDP és TCP, valamint a 49152-49999 UDP portokat. Csak a hívások hangja és képe használja. <a href="wiki/configuration.html#stun-s-turn">Hogyan állítsd be</a>.</p>
@@ -98,13 +111,14 @@
       <div class="feat-split">
         <ul class="checks">
           <li><b>Kategóriák</b>, a csatornák és kategóriák húzással rendezhetők.</li>
-          <li><b>Szerepkörök</b> 17 jogosultsággal, színekkel és <b>ikonokkal</b> (emoji vagy kép). Senki nem adhat olyan jogot, ami neki magának nincs meg.</li>
+          <li><b>Szerepkörök</b> 21 jogosultsággal, színekkel és <b>ikonokkal</b> (emoji vagy kép). Senki nem adhat olyan jogot, ami neki magának nincs meg.</li>
           <li><b>Szerepkörönkénti és felhasználónkénti csatorna-felülbírálások</b>, lassított mód, témák, ikonok és üdvözlőképernyő.</li>
           <li><b>Privát Jegyzetek</b>: felhasználónként egy titkosított jegyzetfüzet, minden csatornalistából elérhető, és még az adminok sem olvashatják. A jegyzetek ellenőrzőlistát is tartalmazhatnak.</li>
           <li><b>Jegyzettárhely-korlát</b>: személyenként egyetlen kvóta (alapból 2 GB, az adminok felhasználónként módosíthatják), foglaltságsávval.</li>
+          <li><b>Tulajdonjog átadása</b>: a tulajdonos átadhatja a szervert egy másik tagnak, majd kiléphet.</li>
           <li>Személyes <b>szerversáv</b> mappákkal, és nyilvános szerverek felfedezhető könyvtára.</li>
         </ul>
-        <figure class="shot"><div class="window"><img src="../assets/img/settings-roles.jpg" alt="A Szerepkörök fül jogosultsági kapcsolókkal" loading="lazy"></div><figcaption>Szerepkörök jogosultságokkal, színekkel és ikonokkal.</figcaption></figure>
+        <figure class="shot"><div class="window"><img src="../assets/img/hu/settings-roles.jpg" alt="A Szerepkörök fül jogosultsági kapcsolókkal" loading="lazy"></div><figcaption>Szerepkörök jogosultságokkal, színekkel és ikonokkal.</figcaption></figure>
       </div>
     </section>
 
@@ -121,7 +135,7 @@
           <li><b>Statisztika</b> növekedési és aktivitási diagramokkal 7-től 90 napig.</li>
           <li><b>Időzített események</b> jelentkezéssel, és üdvözlőképernyő kiemelt csatornákkal.</li>
         </ul>
-        <figure class="shot"><div class="window"><img src="../assets/img/onboarding.jpg" alt="Az üdvözlőablak, amit egy új tag lát, szabályokkal és egy kérdéssel" loading="lazy"></div><figcaption>Amit egy új tag lát, mielőtt írhatna.</figcaption></figure>
+        <figure class="shot"><div class="window"><img src="../assets/img/hu/onboarding.jpg" alt="Az üdvözlőablak, amit egy új tag lát, szabályokkal és egy kérdéssel" loading="lazy"></div><figcaption>Amit egy új tag lát, mielőtt írhatna.</figcaption></figure>
       </div>
     </section>
 
@@ -139,7 +153,7 @@
           <li><b>Tagi korlátozások</b> szerverenként: egy tag névszínét, néveffektjeit, matricáit vagy bió-formázását letilthatod anélkül, hogy némítanád.</li>
           <li><b>Adattisztítás</b>: egy adott dátumnál régebbi előzmények törlése előnézettel és opcionális 24 órás előzetes értesítéssel.</li>
         </ul>
-        <figure class="shot"><div class="window"><img src="../assets/img/age-gate.jpg" alt="Korhatáros csatorna, amely megerősítést kér, hogy a tag elmúlt 18 éves" loading="lazy"></div><figcaption>Egyszeri megerősítés, harmadik felek nélkül.</figcaption></figure>
+        <figure class="shot"><div class="window"><img src="../assets/img/hu/age-gate.jpg" alt="Korhatáros csatorna, amely megerősítést kér, hogy a tag elmúlt 18 éves" loading="lazy"></div><figcaption>Egyszeri megerősítés, harmadik felek nélkül.</figcaption></figure>
       </div>
     </section>
 
@@ -154,7 +168,7 @@
           <li><b>Átmeneti válaszok</b>, amelyeket csak a parancsot kiadó személy lát, és soha nem tárolódnak.</li>
           <li><b>Bejövő webhookok</b> csatornánként olyan szkriptekhez, amelyeknek csak posztolni kell.</li>
         </ul>
-        <figure class="shot"><div class="window"><img src="../assets/img/slash-answer.jpg" alt="Egy bot által küldött kockadobás és egy privát válasz, amit csak a küldő lát" loading="lazy"></div><figcaption>Egy nyilvános és egy privát válasz ugyanattól a bottól.</figcaption></figure>
+        <figure class="shot"><div class="window"><img src="../assets/img/hu/slash-answer.jpg" alt="Egy bot által küldött kockadobás és egy privát válasz, amit csak a küldő lát" loading="lazy"></div><figcaption>Egy nyilvános és egy privát válasz ugyanattól a bottól.</figcaption></figure>
       </div>
       <div class="callout warn"><strong>Adatvédelmi megjegyzés</strong><p>Mindent, amit egy MI-botnak elküldenek, a szolgáltatója kap meg. A botok sosem olvasnak csoportos privát üzeneteket vagy Jegyzeteket, és csak azokat a csatornákat látják, amelyeket a szerepkörük láthat.</p></div>
     </section>
@@ -201,13 +215,19 @@
       <p class="lead">A felület az emberekhez igazodik, nem fordítva.</p>
       <div class="feat-split flip">
         <ul class="checks">
-          <li><b>Felhasználónkénti témák</b>: előbeállítások vagy saját színek, betűtípusok és háttérátmenet, kivágatként megosztható.</li>
+          <li><b>Témák</b> felhasználónként: 18 kész téma, sok közülük színátmenettel, vagy saját színek, betűtípusok és háttér-átmenet, egy kódrészlettel megoszthatóan.</li>
           <li><b>Profilok</b> avatárral, bannerrel, bemutatkozással, egyéni státusszal és jelenléttel, plusz státuszonkénti hangszabályok.</li>
-          <li><b>Névszínek és animált néveffektek</b> (szivárvány, színátmenet, ragyogás, neon, pulzálás, csillogás, tűz, hullám) saját színekkel és sebességgel; a szerepkörök is kaphatnak effektet, és szerveren a szerepkör mindig erősebb a személyes megjelenésnél.</li>
+          <li><b>Névszínek és animált néveffektek</b> (szivárvány, színátmenet, ragyogás, neon, pulzálás, csillogás, tűz, hullám) saját színekkel és sebességgel; a szerepkörök is kaphatnak effektet, egy szerveren pedig a saját megjelenésed csak akkor írja felül a szerepkör színét, ha a tiéd a szerver, vagy van <b>Saját névstílus</b> jogosultságod.</li>
           <li><b>Értesítési rács</b>: minden állapothoz (Elérhető, Távol, Elfoglalt, Láthatatlan) és eseménytípushoz külön választhatsz hangot, asztali és telefonos értesítést. Az Automatikus távollét a megadott tétlenség után átállítja az állapotodat.</li>
           <li>Átméretezhető oldalsávok, szervermappák és <b>nyelvváltó</b> (angol és magyar).</li>
+          <li><b>Vizuális témaszerkesztő</b>: élő előnézet a csevegésről, amely színek, átmenetek és betűtípus választásakor azonnal változik. Az Alkalmaz gombig semmi nem mentődik.</li>
+          <li><b>Kezdőképernyő</b>: indulhat a privát üzenetekkel vagy egyből a szerverekkel. Az asztali kliensekben lassabb gépekhez a hardveres gyorsítás is kikapcsolható.</li>
         </ul>
-        <figure class="shot"><div class="window"><img src="../assets/img/theme-sunset.jpg" alt="A csevegés a Sunset témában" loading="lazy"></div><figcaption>A Sunset előbeállítás.</figcaption></figure>
+        <figure class="shot"><div class="window"><img src="../assets/img/hu/theme-sunset.jpg" alt="A csevegés a Sunset témában" loading="lazy"></div><figcaption>A Sunset előbeállítás.</figcaption></figure>
+      </div>
+      <div class="grid c2" style="margin-top:20px">
+        <figure class="shot"><div class="window"><img src="../assets/img/hu/theme-editor.jpg" alt="A vizuális témaszerkesztő élő előnézettel" loading="lazy"></div><figcaption>A vizuális témaszerkesztő.</figcaption></figure>
+        <figure class="shot"><div class="window"><img src="../assets/img/hu/profile.jpg" alt="Egy profilkártya" loading="lazy"></div><figcaption>Profilkártyák névhatásokkal és bemutatkozással.</figcaption></figure>
       </div>
     </section>
 
@@ -234,8 +254,9 @@
           <li>Opcionális <b>Launcher</b> vezérlőpult Windowsra: szerkeszti az összes beállítást, és elindítja, leállítja, újraindítja a szervert.</li>
           <li><b>Frissítés-ellenőrzés</b> a kliensekben, az Android-alkalmazásban és a Launcherben: semmit sem telepít rákérdezés nélkül, és kikapcsolható.</li>
           <li>Sok automatizált teszt (a készlet jelenleg több mint 1700-at tartalmaz).</li>
+          <li>A konzol <code>account unread &lt;felhasználó&gt;</code> parancsa felsorolja, mitől olvasatlan még egy fiók.</li>
         </ul>
-        <figure class="shot"><div class="window"><img src="../assets/img/settings-overview.jpg" alt="Szerver áttekintő beállításai az ellenőrzési szinttel" loading="lazy"></div><figcaption>Szerverbeállítások, az ellenőrzési szinttel együtt.</figcaption></figure>
+        <figure class="shot"><div class="window"><img src="../assets/img/hu/settings-overview.jpg" alt="Szerver áttekintő beállításai az ellenőrzési szinttel" loading="lazy"></div><figcaption>Szerverbeállítások, az ellenőrzési szinttel együtt.</figcaption></figure>
       </div>
     </section>
   </div>

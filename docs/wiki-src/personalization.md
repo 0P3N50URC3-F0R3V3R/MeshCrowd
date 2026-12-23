@@ -24,7 +24,10 @@ Choose **Online**, **Idle**, **Do not disturb** or **Invisible**, and add a cust
 Every member picks their own look under **Settings, Appearance**. Start with a preset and adjust the colors (every color label has a tooltip that says what it colors), or build your own:
 
 - **Visual editor**: the **Open visual editor** button shows a dummy chat window (rail, sidebar, messages, popover, message box) that updates while you pick colors, gradients and the font. Click a part of the preview to jump to its color. Nothing is saved until you press **Apply theme**; the plain pickers below still work as before.
-- **Presets**: MeshCrowd Dark, MeshCrowd Light, Midnight Purple, Forest, Sunset and High Contrast.
+
+![The visual theme editor](../assets/img/theme-editor.jpg)
+
+- **Presets**: MeshCrowd Dark, MeshCrowd Light, Midnight Purple, Forest, Sunset, High Contrast, Aurora, Ocean Deep, Ember, Rose Dusk, Dusk Horizon, Synthwave, Graphite, Nord Frost, Matrix, Mint Light, Sky Light and Parchment.
 - **Colors** for the brand, the rail, the sidebar, the chat background and the text.
 - **Fonts**: default, serif, monospace and a few more.
 - **Chat font and text size** (accessibility): a separate font (system fonts such as Arial, Tahoma, Calibri, Times New Roman) and a size from 12 to 28 px that change only the message text and the message box, never the rest of the interface.

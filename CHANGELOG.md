@@ -7,6 +7,10 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 #### Fixed: desktop tray "Offline" colour was never used
 - The colour picked for the Offline state now applies to the unread tray icon while you are invisible. The settings hint also says when the status colours show.
 
+#### Changed: project website and wiki refreshed
+- New screenshots and tour videos (desktop and phone, English and Hungarian) with captions and background music, recorded with a made-up demo community; faces are AI-generated, media credits in `docs/assets/CREDITS.md`.
+- Features, home and gallery pages now cover the music player, spatial audio, the visual theme editor and the friend request counter; the wiki got a music player section. Hungarian pages show the Hungarian interface.
+
 #### Fixed: update check says when GitHub's limit reopens
 - When GitHub limits update checks from your network (60 per hour), the Launcher now says "try again after HH:mm" instead of "Could not check for updates". Every updater also stops asking until then. Only the Launcher shows the message; the clients keep their short generic one.
 

@@ -58,7 +58,7 @@ The **Instance** tab of the Admin Panel gives your server an identity: a **name*
 
 ![The Instance tab of the Admin Panel](../assets/img/admin-instance.jpg)
 
-![The login page with the instance name, logo, registration badge and public server list](../assets/img/login-instance.jpg)
+![The login page with the instance name, description and registration badge](../assets/img/login-instance.jpg)
 
 ## Attachments
 
