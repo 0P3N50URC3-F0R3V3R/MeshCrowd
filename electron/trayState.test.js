@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { scopeKey, pruneRecent, clearRecentOnFocus } = require('./trayState');
+const { scopeKey, pruneRecent, clearRecentOnFocus, quickMenuItems } = require('./trayState');
 const { unreadBadgeLayout, buildTrayIconPNG, ICON_SIZE } = require('./trayIcon');
 
 test('pruneRecent drops entries whose scope was read', () => {
@@ -33,4 +33,23 @@ test('normal icon is untouched by the badge and unread icon differs', () => {
   const unread = buildTrayIconPNG({ status: 'online', count: 5 });
   assert.equal(plain.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
   assert.notDeepEqual(plain, unread);
+});
+
+const LABELS = { status: 'Status', statusOnline: 'Online', statusIdle: 'Idle', statusDnd: 'Do Not Disturb', statusInvisible: 'Invisible', mute: 'Mute', deafen: 'Deafen', settings: 'Settings' };
+
+test('quick entries need a page that sent their labels and reported a status', () => {
+  assert.deepEqual(quickMenuItems(LABELS, null, null), []);
+  assert.deepEqual(quickMenuItems({ status: 'Status' }, 'online', { muted: false, deafened: false }), []);
+  assert.deepEqual(quickMenuItems(LABELS, 'dnd', null).map((i) => i.label), ['Status', 'Settings']);
+});
+
+test('the status submenu ticks the current status; the badge reports invisible as offline', () => {
+  const ticked = (status) => quickMenuItems(LABELS, status, null)[0].submenu.filter((i) => i.checked).map((i) => i.action);
+  assert.deepEqual(ticked('dnd'), ['status:dnd']);
+  assert.deepEqual(ticked('offline'), ['status:invisible']);
+});
+
+test('mute and deafen show only during a call, ticked when on', () => {
+  const items = quickMenuItems(LABELS, 'online', { muted: true, deafened: false });
+  assert.deepEqual(items.slice(1).map((i) => [i.action, i.checked]), [['mute', true], ['deafen', false], ['settings', undefined]]);
 });

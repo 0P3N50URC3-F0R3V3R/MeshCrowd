@@ -2,6 +2,11 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-25
+
+#### Új: gyorsműveletek az asztali tálcamenüben
+- Jobb kattintás a tálcaikonon (Windows kliensek): Állapot (Elérhető, Távol, Ne zavarjanak, Láthatatlan; az aktuális be van pipálva), hívás közben némítás és süketítés, valamint a felhasználói beállítások. Frissített kliens és szerver kell hozzá.
+
 ### 2026-12-23
 
 #### Javítás: a vizuális témaszerkesztő gombja megjelent telefonon

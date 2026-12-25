@@ -21,6 +21,30 @@ function statusOptions() {
   ];
 }
 
+export async function applyStatus(status) {
+  try {
+    await api.setStatus({ status });
+    if (status === 'invisible') leaveActiveCall();
+    state.me.status = status;
+    bus.emit('status:manual');
+    bus.emit('state:me');
+  } catch (err) { toast(apiErrorMessage(err), { type: 'error' }); }
+}
+
+export const toggleMute = () => setVoiceState({ muted: !state.voice.muted });
+
+export function toggleDeafen() {
+  const deafening = !state.voice.deafened;
+  setVoiceState({ deafened: deafening, muted: deafening ? true : state.voice.muted });
+}
+
+export function runTrayAction(action) {
+  if (action.startsWith('status:')) applyStatus(action.slice(7));
+  else if (action === 'mute') toggleMute();
+  else if (action === 'deafen') toggleDeafen();
+  else if (action === 'settings' && !document.querySelector('.settings-overlay')) openUserSettings();
+}
+
 export function mountUserBar(container) {
   render();
   const off = bus.on('state:me', render);
@@ -51,13 +75,8 @@ export function mountUserBar(container) {
     container.querySelector('#ub-avatar').addEventListener('click', (e) => openStatusMenu(e.currentTarget));
     container.querySelector('#ub-info').addEventListener('click', () => openUserSettings());
     container.querySelector('#ub-settings').addEventListener('click', () => openUserSettings());
-    container.querySelector('#ub-mute').addEventListener('click', () => {
-      setVoiceState({ muted: !state.voice.muted });
-    });
-    container.querySelector('#ub-deafen').addEventListener('click', () => {
-      const deafening = !state.voice.deafened;
-      setVoiceState({ deafened: deafening, muted: deafening ? true : state.voice.muted });
-    });
+    container.querySelector('#ub-mute').addEventListener('click', toggleMute);
+    container.querySelector('#ub-deafen').addEventListener('click', toggleDeafen);
   }
 
   function openStatusMenu(anchor) {
@@ -65,14 +84,7 @@ export function mountUserBar(container) {
     const items = statusOptions().map((opt) => ({
       label: opt.label,
       icon: () => `<span class="dot-lg" style="width:10px;height:10px;border-radius:50%;background:${opt.color};display:inline-block"></span>`,
-      onClick: async () => {
-        try {
-          await api.setStatus({ status: opt.value });
-          if (opt.value === 'invisible') leaveActiveCall();
-          state.me.status = opt.value;
-          bus.emit('state:me');
-        } catch { /* toast handled globally if needed */ }
-      },
+      onClick: () => applyStatus(opt.value),
     }));
     items.push('sep', { label: t('userBar.customStatusMenuItem'), icon: icons.smile, onClick: openCustomStatusModal });
     if (state.me.customStatusEmoji || state.me.customStatusText) {

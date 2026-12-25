@@ -2,6 +2,11 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-25
+
+#### Added: quick actions in the desktop tray menu
+- Right-click the tray icon (Windows clients): Status (Online, Idle, Do Not Disturb, Invisible; the current one is ticked), Mute and Deafen while in a call, and User Settings. Needs the updated client and server.
+
 ### 2026-12-23
 
 #### Fixed: visual theme editor button shown on phones

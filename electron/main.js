@@ -5,7 +5,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const { buildTrayIconPNG, buildBlinkFrames, buildErrorFrames } = require('./trayIcon');
-const { pruneRecent, clearRecentOnFocus } = require('./trayState');
+const { pruneRecent, clearRecentOnFocus, quickMenuItems } = require('./trayState');
 const { findMcrLink, inviteTarget } = require('./inviteUrl');
 const { externalUrl } = require('./externalUrl');
 const { isPermissionAllowed, isServerOrigin, isLocalAppPage } = require('./permissions');
@@ -64,7 +64,7 @@ let tray = null;
 const recentNotifications = []; // most-recent-first, capped — feeds the tray menu's "Recent" section
 let connectionLost = false; // renderer's socket to the server is down: tray + window icon flash the red forbidden sign
 let trayBadge = { status: 'online', count: 0 }; // last badge state pushed from the renderer
-let trayLabels = { open: 'Open MeshCrowd', recent: 'Recent', none: 'No recent notifications', logout: 'Log Out', quit: 'Quit MeshCrowd', unread: '{count} unread', undo: 'Undo', redo: 'Redo', cut: 'Cut', copy: 'Copy', paste: 'Paste', selectAll: 'Select All' };
+let trayLabels = { open: 'Open MeshCrowd', recent: 'Recent', none: 'No recent notifications', logout: 'Log Out', quit: 'Quit MeshCrowd', unread: '{count} unread', undo: 'Undo', redo: 'Redo', cut: 'Cut', copy: 'Copy', paste: 'Paste', selectAll: 'Select All', status: 'Status', statusOnline: '', statusIdle: '', statusDnd: '', statusInvisible: '', mute: '', deafen: '', settings: '' };
 app.isQuitting = false;
 
 const TRAY_RECENT_DEFAULT = 5;
@@ -86,6 +86,33 @@ function sendWindowState() {
   });
 }
 
+// Null until the logged-in page reports them; forgotten on every page load.
+let userStatus = null;
+let userCall = null;
+const PAGE_LABELS = ['statusOnline', 'statusIdle', 'statusDnd', 'statusInvisible', 'mute', 'deafen', 'settings'];
+
+function trayEntry(item) {
+  if (item.submenu) return { label: item.label, enabled: !connectionLost, submenu: item.submenu.map(trayEntry) };
+  return {
+    label: item.label,
+    enabled: !connectionLost || item.action !== 'settings' && !item.action.startsWith('status:'),
+    ...(item.checked === undefined ? {} : { type: 'checkbox', checked: item.checked }),
+    click: () => {
+      if (item.action === 'settings') { mainWindow.show(); mainWindow.focus(); }
+      mainWindow.webContents.send('dismesh:tray-action', item.action);
+      // The tick moves only once the page reports the new state, so a failed change does not stick.
+      rebuildTrayMenu();
+    },
+  };
+}
+
+function resetTrayPageState() {
+  userStatus = null;
+  userCall = null;
+  for (const k of PAGE_LABELS) trayLabels[k] = '';
+  rebuildTrayMenu();
+}
+
 function rebuildTrayMenu() {
   if (!tray) return;
   const recentItems = recentNotifications.length
@@ -104,6 +131,7 @@ function rebuildTrayMenu() {
 
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: trayLabels.open, click: () => { mainWindow.show(); mainWindow.focus(); } },
+    ...quickMenuItems(trayLabels, userStatus, userCall).map(trayEntry),
     { type: 'separator' },
     { label: trayLabels.recent, enabled: false },
     ...recentItems,
@@ -433,6 +461,7 @@ function createWindow() {
     // A new document starts unprotected and asks again. Only committed navigations: a download or a
     // refused link must not uncover the page that stays on screen.
     mainWindow.setContentProtection(false);
+    resetTrayPageState();
     if (!url.startsWith('file:')) clearTimeout(connectTimer);
   });
   mainWindow.webContents.on('did-fail-load', (event, errorCode, description, validatedURL, isMainFrame) => {
@@ -819,13 +848,20 @@ ipcMain.on('dismesh:set-tray-labels', (event, labels) => {
   applyTrayBadge();
 });
 
-ipcMain.on('dismesh:set-tray-badge', (event, { status, count } = {}) => {
+ipcMain.on('dismesh:set-tray-badge', (event, { status, count, call } = {}) => {
   trayBadge = { status: status || 'online', count: Number(count) || 0 };
+  const nextCall = call ? { muted: !!call.muted, deafened: !!call.deafened } : null;
+  if (userStatus !== trayBadge.status || JSON.stringify(userCall) !== JSON.stringify(nextCall)) {
+    userStatus = trayBadge.status;
+    userCall = nextCall;
+    rebuildTrayMenu();
+  }
   applyTrayBadge();
 });
 
 ipcMain.on('dismesh:set-connection-lost', (event, lost) => {
   connectionLost = !!lost;
+  rebuildTrayMenu();
   applyTrayBadge();
 });
 

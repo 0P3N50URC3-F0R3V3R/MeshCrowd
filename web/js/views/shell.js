@@ -24,7 +24,7 @@ import { openDmPruneModal, openInviteMemberModal, openAboutModal } from './dialo
 import { mountChannelSidebar, mountHomeSidebar, openNewDmModal } from './sidebar.js';
 import { openDmPicker, addPeople } from '../dmPicker.js';
 import { mountMemberList } from './memberList.js';
-import { mountUserBar } from './userBar.js';
+import { mountUserBar, runTrayAction } from './userBar.js';
 import { mountCallBar } from './callBar.js';
 import { mountChat } from './chat.js';
 import { mountRemoteServer, refreshRemoteServers, getRemoteInfo } from './remoteServer.js';
@@ -148,6 +148,7 @@ export async function mountShell(root) {
   bus.on('state:friends', scheduleUnreadBadge);
   bus.on('state:serverDetail', scheduleUnreadBadge);
   bus.on('state:me', scheduleUnreadBadge);
+  bus.on('state:voice', scheduleUnreadBadge);
   bus.on('state:view', scheduleUnreadBadge);
   window.addEventListener('focus', scheduleUnreadBadge);
   document.addEventListener('visibilitychange', scheduleUnreadBadge);
@@ -385,6 +386,9 @@ export async function mountShell(root) {
       open: t('trayMenu.open'), recent: t('trayMenu.recent'), none: t('trayMenu.none'),
       logout: t('trayMenu.logout'), quit: t('trayMenu.quit'), unread: t('trayMenu.unread', { count: '{count}' }),
       undo: t('trayMenu.undo'), redo: t('trayMenu.redo'), cut: t('trayMenu.cut'), copy: t('trayMenu.copy'), paste: t('trayMenu.paste'), selectAll: t('trayMenu.selectAll'),
+      status: t('trayMenu.status'), statusOnline: t('common.statusOnline'), statusIdle: t('common.statusIdle'),
+      statusDnd: t('common.statusDnd'), statusInvisible: t('common.statusInvisible'),
+      mute: t('userBar.mute'), deafen: t('userBar.deafen'), settings: t('userBar.userSettings'),
     });
   }
 
@@ -440,7 +444,9 @@ export async function mountShell(root) {
     const status = state.me?.status || 'online';
     updateFaviconBadge({ count, status });
     // The tray colour settings (both desktop clients) store the invisible colour as "offline".
-    window.dismeshClient?.setTrayBadge({ count, status: status === 'invisible' ? 'offline' : status });
+    const v = state.voice;
+    const call = v.channelId || v.dmId ? { muted: v.muted, deafened: v.deafened } : null;
+    window.dismeshClient?.setTrayBadge({ count, status: status === 'invisible' ? 'offline' : status, call });
     dismissSeenNotifications(count);
   }
 
@@ -1464,6 +1470,7 @@ export async function mountShell(root) {
     window.dismeshClient.onNavigateTo((n) => {
       bus.emit('ui:navigate', entryTarget(n));
     });
+    window.dismeshClient.onTrayAction?.(runTrayAction);
     window.dismeshClient.onRequestLogout(async () => {
       try { await api.logout(); } catch { /* ignore */ }
       unprotectPrefix('');

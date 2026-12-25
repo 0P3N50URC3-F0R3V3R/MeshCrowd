@@ -2379,7 +2379,8 @@
     "cut": "Cut",
     "copy": "Copy",
     "paste": "Paste",
-    "selectAll": "Select All"
+    "selectAll": "Select All",
+    "status": "Status"
   },
   "notes": {
     "placeholder": "Write a note",

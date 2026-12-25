@@ -29,6 +29,8 @@ export function startAutoAway() {
       if (state.me?.status === 'idle') await setStatus('online');
     }
   }
+  // A choice made from the tray comes without page activity: it must be neither undone nor turned idle at once.
+  bus.on('status:manual', () => { autoSet = false; lastActive = Date.now(); });
   for (const ev of ACTIVITY) window.addEventListener(ev, onActivity, { passive: true, capture: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) onActivity(); });
 

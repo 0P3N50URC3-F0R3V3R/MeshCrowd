@@ -91,6 +91,7 @@
       setCallActive: (on) => send('dismesh:set-call-active', !!on),
       onNavigateTo: (cb) => on('dismesh:navigate-to', cb),
       onRequestLogout: (cb) => on('dismesh:request-logout', cb),
+      onTrayAction: (cb) => on('dismesh:tray-action', cb),
     }),
   });
 })();

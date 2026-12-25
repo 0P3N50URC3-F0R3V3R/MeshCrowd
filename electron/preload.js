@@ -42,4 +42,5 @@ contextBridge.exposeInMainWorld('dismeshClient', {
   setCallActive: (on) => ipcRenderer.send('dismesh:set-call-active', !!on),
   onNavigateTo: (cb) => ipcRenderer.on('dismesh:navigate-to', (event, n) => cb(n)),
   onRequestLogout: (cb) => ipcRenderer.on('dismesh:request-logout', () => cb()),
+  onTrayAction: (cb) => ipcRenderer.on('dismesh:tray-action', (event, action) => cb(action)),
 });

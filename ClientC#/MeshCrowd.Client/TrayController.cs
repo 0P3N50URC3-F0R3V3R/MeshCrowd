@@ -24,8 +24,21 @@ public sealed class TrayController : IDisposable
     private readonly Dictionary<string, string> _labels = new()
     {
         ["open"] = "Open MeshCrowd", ["recent"] = "Recent", ["none"] = "No recent notifications", ["logout"] = "Log Out",
-        ["quit"] = "Quit MeshCrowd", ["unread"] = "{count} unread",
+        ["quit"] = "Quit MeshCrowd", ["unread"] = "{count} unread", ["status"] = "Status",
+        ["statusOnline"] = "", ["statusIdle"] = "", ["statusDnd"] = "", ["statusInvisible"] = "",
+        ["mute"] = "", ["deafen"] = "", ["settings"] = "",
     };
+
+    // Label keys double as the sign that the loaded page can act on an entry: older servers never send them.
+    private static readonly (string Value, string Label)[] Statuses =
+        [("online", "statusOnline"), ("idle", "statusIdle"), ("dnd", "statusDnd"), ("invisible", "statusInvisible")];
+
+    private static readonly string[] PageLabels = ["statusOnline", "statusIdle", "statusDnd", "statusInvisible", "mute", "deafen", "settings"];
+
+    // Null until the logged-in page reports them; forgotten on every page load.
+    private string? _userStatus;
+    private (bool Muted, bool Deafened)? _call;
+    private readonly Action<string> _trayAction;
 
     private List<TrayIconHandle> _frames = new();
     private TrayIconHandle? _plain;
@@ -35,7 +48,7 @@ public sealed class TrayController : IDisposable
     private long _blinkStart;
     private int _shown = -1;
 
-    public TrayController(AppConfig cfg, Action open, Action logout, Action quit, Action<JsonObject> navigate, Action<bool> flashWindowIcon)
+    public TrayController(AppConfig cfg, Action open, Action logout, Action quit, Action<JsonObject> navigate, Action<bool> flashWindowIcon, Action<string> trayAction)
     {
         _cfg = cfg;
         _open = open;
@@ -43,6 +56,7 @@ public sealed class TrayController : IDisposable
         _quit = quit;
         _navigate = navigate;
         _flashWindowIcon = flashWindowIcon;
+        _trayAction = trayAction;
 
         _icon.Text = "MeshCrowd";
         _icon.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) _open(); };
@@ -87,6 +101,7 @@ public sealed class TrayController : IDisposable
         var old = _icon.ContextMenuStrip;
         var menu = new ContextMenuStrip();
         menu.Items.Add(MenuText(_labels["open"]), null, (_, _) => _open());
+        foreach (var item in QuickItems()) menu.Items.Add(item);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem(MenuText(_labels["recent"])) { Enabled = false });
         if (_recent.Count == 0) menu.Items.Add(new ToolStripMenuItem(MenuText(_labels["none"])) { Enabled = false });
@@ -108,6 +123,46 @@ public sealed class TrayController : IDisposable
         menu.Items.Add(MenuText(_labels["quit"]), null, (_, _) => _quit());
         _icon.ContextMenuStrip = menu;
         old?.Dispose();
+    }
+
+    // The entries that act on the logged-in page; mute and deafen exist only during a call.
+    private IEnumerable<ToolStripMenuItem> QuickItems()
+    {
+        if (_userStatus is null) yield break;
+        if (Statuses.All(s => _labels[s.Label].Length > 0))
+        {
+            string active = _userStatus == "offline" ? "invisible" : _userStatus;
+            var status = new ToolStripMenuItem(MenuText(_labels["status"])) { Enabled = !_connectionLost };
+            foreach (var (value, label) in Statuses)
+                status.DropDownItems.Add(Entry(label, "status:" + value, value == active));
+            yield return status;
+        }
+        if (_call is { } call && _labels["mute"].Length > 0 && _labels["deafen"].Length > 0)
+        {
+            yield return Entry("mute", "mute", call.Muted);
+            yield return Entry("deafen", "deafen", call.Deafened);
+        }
+        if (_labels["settings"].Length > 0)
+        {
+            var settings = Entry("settings", "settings", false);
+            settings.Enabled = !_connectionLost;
+            yield return settings;
+        }
+    }
+
+    private ToolStripMenuItem Entry(string label, string action, bool isChecked) =>
+        new(MenuText(_labels[label]), null, (_, _) =>
+        {
+            if (action == "settings") _open();
+            _trayAction(action);
+        }) { Checked = isChecked };
+
+    public void ResetPageState()
+    {
+        _userStatus = null;
+        _call = null;
+        foreach (var k in PageLabels) _labels[k] = "";
+        RebuildMenu();
     }
 
     public void Push(JsonObject n)
@@ -152,6 +207,7 @@ public sealed class TrayController : IDisposable
     {
         if (_connectionLost == lost) return;
         _connectionLost = lost;
+        RebuildMenu();
         ApplyBadge();
     }
 
@@ -162,9 +218,10 @@ public sealed class TrayController : IDisposable
         _flashWindowIcon(on);
     }
 
-    public void SetBadge(string? status, int count)
+    public void SetBadge(string? status, int count, (bool Muted, bool Deafened)? call)
     {
         _badge = new TrayBadge(string.IsNullOrEmpty(status) ? "online" : status, count);
+        if (_userStatus != _badge.Status || _call != call) { _userStatus = _badge.Status; _call = call; RebuildMenu(); }
         ApplyBadge();
     }
 

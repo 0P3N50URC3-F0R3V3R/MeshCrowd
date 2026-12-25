@@ -202,7 +202,7 @@ public sealed class MainForm : Form
         {
             ShowAndFocus();
             PostEvent("dismesh:navigate-to", n);
-        }, FlashWindowIcon);
+        }, FlashWindowIcon, action => PostEvent("dismesh:tray-action", JsonValue.Create(action)));
         _downloads = new DownloadManager(_cfg, PostEvent, () => Handle);
         _updates = new UpdateGlue(this, _cfg);
         _updates.Start();
@@ -246,6 +246,7 @@ public sealed class MainForm : Form
         core.NavigationStarting += OnNavigationStarting;
         core.FrameNavigationStarting += OnFrameNavigationStarting;
         core.NavigationCompleted += OnNavigationCompleted;
+        core.ContentLoading += (_, _) => _tray?.ResetPageState();
         core.ContentLoading += (_, _) =>
         {
             // A new document starts unprotected and asks again. Not raised for in-page navigation, downloads or refused links.
@@ -671,6 +672,8 @@ public sealed class MainForm : Form
 
     // ---- IPC bridge ------------------------------------------------------------------------------
 
+    private static bool IsTrue(JsonNode? n) => n is JsonValue v && v.TryGetValue<bool>(out var b) && b;
+
     private void PostEvent(string name, JsonNode? data)
     {
         if (_web.CoreWebView2 is null) return;
@@ -750,7 +753,8 @@ public sealed class MainForm : Form
             {
                 string? status = arg?["status"] is JsonValue sv && sv.TryGetValue<string>(out var s) ? s : null;
                 int count = arg?["count"] is JsonValue cv && cv.TryGetValue<double>(out var c) ? (int)c : 0;
-                _tray?.SetBadge(status, count);
+                (bool, bool)? call = arg?["call"] is JsonObject co ? (IsTrue(co["muted"]), IsTrue(co["deafened"])) : null;
+                _tray?.SetBadge(status, count, call);
                 break;
             }
         }
