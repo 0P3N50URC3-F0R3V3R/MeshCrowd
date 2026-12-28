@@ -322,6 +322,12 @@ export function isChannelMuted(serverId, channelId) {
   return (own || serverPrefFor(serverId).notifLevel) === 'mute';
 }
 
+// A desktop window that was never shown keeps document.hidden false, and an unfocused one may count
+// as not looking (Settings > Desktop App). hasFocus covers the window state arriving after the focus event.
+export function userIsLooking() {
+  return !document.hidden && (document.hasFocus() || (window.dismeshClient?.isUserLooking?.() ?? true));
+}
+
 // Unlike setReadState this may move the pointer backwards ("mark as unread from here").
 // Unread-thread dot: a thread stops counting once the user's read pointer reaches its newest message.
 export function threadUnread(threadId) { return state.threadsUnread.has(threadId); }
@@ -353,7 +359,7 @@ function settleThread(scopeType, scopeId, messageId) {
 
 bus.on('ws:message_create', ({ message, channelId }) => {
   if (message?.scopeType !== 'thread' || !state.me || message.author?.id === state.me.id || !channelId) return;
-  if ((state.view.threadId === message.scopeId || state.openForumPostId === message.scopeId) && !document.hidden) return; // being read right now
+  if ((state.view.threadId === message.scopeId || state.openForumPostId === message.scopeId) && userIsLooking()) return; // being read right now
   if ((state.readState.get(`thread:${message.scopeId}`) || 0) >= message.id) return;
   state.threadsUnread.set(message.scopeId, { channelId, lastId: message.id, forum: isForumChannel(channelId) });
   bus.emit('state:threads', message.scopeId);

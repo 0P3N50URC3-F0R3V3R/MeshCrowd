@@ -4,6 +4,9 @@ All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https
 
 ### 2026-12-28
 
+#### Fixed: desktop apps missed unread marks
+- A message in the open channel or DM no longer counts as read while the window has never been shown (start minimised to tray) or is unfocused with "notify when unfocused" on: the channel keeps its dot and the tray its number until you return. Needs the updated server.
+
 #### Fixed: Android app
 - Several files can be picked at once (photos, videos, documents), and "Photo or video" offers videos too. Needs the new APK.
 - Tapping a notification after sharing something into MeshCrowd no longer opens a second copy in the app switcher. Needs the new APK.

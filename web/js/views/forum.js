@@ -8,7 +8,7 @@ import { mountChat } from './chat.js';
 import { forumCardHtml, matchesPost, sortPosts } from '../forumCard.js';
 import { t } from '../i18n.js';
 import { memberNameColor } from '../permissions.js';
-import { state, threadUnread, getServerDetail, setReadState, isUnread, pinUnseen } from '../state.js';
+import { state, threadUnread, getServerDetail, setReadState, isUnread, pinUnseen, userIsLooking } from '../state.js';
 import { markPinsSeen } from '../pinSeen.js';
 import { mountPinnedPanel } from './pinnedPanel.js';
 import { canEditPost, canDeletePost } from '../threadPerms.mjs';
@@ -67,7 +67,7 @@ export function mountForum(container, { serverId, channelId, channelName, canSen
   // would otherwise stay unread forever.
   function markChannelRead() {
     const ch = getServerDetail(serverId)?.channels.find((c) => c.id === channelId);
-    if (!ch?.last_message_id || !isUnread('channel', channelId, ch.last_message_id)) return;
+    if (!userIsLooking() || !ch?.last_message_id || !isUnread('channel', channelId, ch.last_message_id)) return;
     const id = ch.last_message_id;
     api.markRead('channel', channelId, id).then(() => setReadState('channel', channelId, id)).catch(() => {});
   }
@@ -75,6 +75,8 @@ export function mountForum(container, { serverId, channelId, channelName, canSen
   const offChannelMsg = bus.on('ws:message_create', ({ message }) => {
     if (message.scopeType === 'channel' && message.scopeId === channelId) queueMicrotask(markChannelRead);
   });
+  window.addEventListener('focus', markChannelRead);
+  document.addEventListener('visibilitychange', markChannelRead);
   const offThreadsUnread = bus.on('state:threads', () => { if (!loading) render(); });
 
   const carried = takeCarried(`forum:${channelId}`);
@@ -252,6 +254,8 @@ export function mountForum(container, { serverId, channelId, channelName, canSen
   function destroy() {
     carryOver(`forum:${channelId}`, { posts, query, sort, openId });
     offCreate(); offUpdate(); offDelete(); offMessage(); offThreadsUnread(); offChannelMsg();
+    window.removeEventListener('focus', markChannelRead);
+    document.removeEventListener('visibilitychange', markChannelRead);
     openChat?.destroy?.();
     pinsPanel?.destroy?.();
     if (state.openForumPostId === openId) state.openForumPostId = null;

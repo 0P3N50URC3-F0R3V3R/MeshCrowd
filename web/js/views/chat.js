@@ -2,7 +2,7 @@ import { api } from '../api.js';
 import { bus } from '../bus.js';
 import { ws } from '../ws.js';
 import { icons } from '../icons.js';
-import { state, isSelf, getKnownUser, getServerDetail, setReadState, isIgnored, setView } from '../state.js';
+import { state, isSelf, getKnownUser, getServerDetail, setReadState, isIgnored, setView, userIsLooking } from '../state.js';
 import {
   avatarHtml, formatTimestamp, formatShortTime, formatBytes, renderMessageContent,
   isEmojiOnly, isImageMime, isVideoMime, debounce, toast, apiErrorMessage, escapeHtml, refocusInput,
@@ -265,11 +265,13 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   }) : null;
   setComposerConnected(state.wsConnected);
   const onVisible = () => {
-    if (document.hidden || !unseenReadId) return;
-    markRead(unseenReadId);
+    if (!unseenReadId || !userIsLooking()) return;
+    const id = unseenReadId;
     unseenReadId = 0;
+    markRead(id);
   };
   document.addEventListener('visibilitychange', onVisible);
+  window.addEventListener('focus', onVisible);
   const onScroll = debounce(checkEdges, 150);
   scrollEl.addEventListener('scroll', onScroll);
   scrollEl.addEventListener('scroll', paintJumpLatest, { passive: true });
@@ -432,8 +434,8 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
   // of the app already opens a conversation (no separate "acknowledge" step).
   let unseenReadId = 0;
   async function markRead(messageId) {
-    // A minimised or tray-hidden window has read nothing, and saying otherwise silences the phone.
-    if (document.hidden) { unseenReadId = messageId; return; }
+    // A window nobody is looking at has read nothing, and saying otherwise silences the phone.
+    if (!userIsLooking()) { unseenReadId = messageId; return; }
     try {
       await api.markRead(scopeType, scopeId, messageId);
       setReadState(scopeType, scopeId, messageId);
@@ -2179,6 +2181,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     if (keep) carryOver(carryKey, snapshot());
     closeLightbox?.();
     document.removeEventListener('visibilitychange', onVisible);
+    window.removeEventListener('focus', onVisible);
     offUploadProgress(); offUploadDone();
     offEphemeral(); offShared(); offCreate(); offUpdate(); offDelete(); offTyping(); offConnection(); offWsClose(); offWsOpen(); offProfile(); offDms?.();
     scrollEl.removeEventListener('scroll', onScroll);

@@ -1,7 +1,7 @@
 import { bus } from '../bus.js';
 import { holdWhilePressed } from '../pressGuard.mjs';
 import { api } from '../api.js';
-import { channelIsUnread, state, presenceFor, isUnread, removeDm, serverPrefFor, isChannelMuted, dmPrefFor, setDmPref, nameFor, isScopeMuted, setReadState, getKnownUser } from '../state.js';
+import { channelIsUnread, state, presenceFor, isUnread, removeDm, serverPrefFor, isChannelMuted, dmPrefFor, setDmPref, nameFor, isScopeMuted, setReadState, getKnownUser, userIsLooking } from '../state.js';
 import { icons } from '../icons.js';
 import { avatarHtml, statusEmojiBadge, escapeHtml, toast, apiErrorMessage } from '../utils.js';
 import { has, PERMISSIONS, memberPermissionBits } from '../permissions.js';
@@ -349,7 +349,7 @@ export function mountChannelSidebar(container, detail) {
   }
 
   function channelUnread(ch) {
-    if (state.view.type === 'server' && state.view.channelId === ch.id) return false;
+    if (state.view.type === 'server' && state.view.channelId === ch.id && userIsLooking()) return false;
     return channelIsUnread(ch);
   }
 
@@ -625,7 +625,7 @@ export function mountHomeSidebar(container) {
       ? previewText({ text: dm.lastMessage.content || dm.lastMessage.forwardedFrom?.content, sticker: dm.lastMessage.sticker, hasAttachments: !!dm.lastMessage.attachments?.length }, { sticker: t('sidebar.sentASticker'), attachment: t('sidebar.sentAnAttachment') })
       : t('sidebar.noMessagesYetPreview');
     const status = avatarUser?.status === 'invisible' ? 'offline' : (avatarUser?.status || 'offline');
-    const unread = !active && isUnread('dm', dm.id, dm.lastMessage?.id);
+    const unread = !(active && userIsLooking()) && isUnread('dm', dm.id, dm.lastMessage?.id);
     return `
       <div class="nav-item dm-item ${active ? 'active' : ''} ${unread ? 'unread' : ''}" data-dm="${dm.id}">
         <div class="avatar-wrap">
