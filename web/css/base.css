@@ -58,7 +58,7 @@
   --dur-med: 200ms;
   --dur-slow: 320ms;
 
-  --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", sans-serif;
+  --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", "MC Emoji", sans-serif;
   --font-mono: "Cascadia Code", "Consolas", "SF Mono", monospace;
 }
 

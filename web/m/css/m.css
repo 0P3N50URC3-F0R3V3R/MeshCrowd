@@ -110,7 +110,9 @@ img, video { max-width: 100%; }
 .m-ignored { background: none; border: 0; width: 100%; font-style: italic; }
 .m-fwd-source { display: flex; gap: 6px; color: var(--text-muted); font-size: 0.8rem; border-left: 3px solid var(--text-faint); padding-left: 8px; overflow: hidden; white-space: nowrap; }
 .m-seen { display: flex; justify-content: flex-end; align-items: center; gap: 4px; color: var(--text-muted); font-size: 0.75rem; padding: 2px var(--m-pad); }
-.m-file-chip select { background: var(--bg-active); color: inherit; border: 0; border-radius: 6px; font-size: 0.75rem; }
+.m-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-file-chip button { flex: none; }
+.m-file-chip select { flex: none; max-width: 8rem; background: var(--bg-active); color: inherit; border: 0; border-radius: 6px; font-size: 0.75rem; }
 .m-edited { font-size: 0.7rem; color: var(--text-faint); margin-left: 4px; }
 .m-event { text-align: center; color: var(--text-muted); font-size: 0.8rem; padding: 8px var(--m-pad); }
 .m-reply { display: flex; gap: 6px; align-items: center; color: var(--text-muted); font-size: 0.8rem; overflow: hidden; white-space: nowrap; }
@@ -138,7 +140,7 @@ img, video { max-width: 100%; }
 .m-send { width: var(--m-tap); height: var(--m-tap); flex-shrink: 0; border: 0; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; }
 .m-send:disabled { background: var(--bg-active); color: var(--text-faint); }
 .m-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px; background: var(--bg-sidebar); font-size: 0.8rem; color: var(--text-muted); }
-.m-files { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 12px 0; }
+.m-files { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 12px 0; max-height: 30vh; overflow-y: auto; }
 .m-file-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-input); border-radius: 12px; padding: 4px 8px; font-size: 0.8rem; max-width: 100%; }
 .m-file-chip button { background: none; border: 0; color: inherit; padding: 4px; }
 .m-readonly { padding: 14px var(--m-pad); text-align: center; color: var(--text-muted); border-top: 1px solid var(--border-subtle); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }

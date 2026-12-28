@@ -4,6 +4,9 @@ const BLOCKED = new Set([
   'html', 'htm', 'xhtml', 'svg', 'shtml',
 ]);
 
+// The server takes this many files per message (upload.array('files', 5)).
+export const MAX_FILES = 5;
+
 export function fileExtension(name) {
   const base = String(name || '').replace(/[. ]+$/, '');
   const i = base.lastIndexOf('.');

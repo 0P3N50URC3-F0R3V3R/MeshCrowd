@@ -22,6 +22,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getString("updateInstalledSha256", null)
         set(value) = prefs.edit().putString("updateInstalledSha256", value).apply()
 
+    // "<sha256> <lastUpdateTime>" of a build handed to Android's installer, which may still be cancelled.
+    var updateInstalling: String?
+        get() = prefs.getString("updateInstalling", null)
+        set(value) = prefs.edit().putString("updateInstalling", value).apply()
+
     var updateInstalledAt: String?
         get() = prefs.getString("updateInstalledAt", null)
         set(value) = prefs.edit().putString("updateInstalledAt", value).apply()

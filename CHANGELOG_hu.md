@@ -2,6 +2,20 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-28
+
+#### Javítás: Android app
+- Egyszerre több fájl is kiválasztható (képek, videók, dokumentumok), és a „Fénykép vagy videó” már videót is kínál. Az új APK kell hozzá.
+- Ha megosztottál valamit a MeshCrowdba, utána egy értesítésre koppintva már nem nyílik meg egy második példány az alkalmazásváltóban. Az új APK kell hozzá.
+- A frissítés nem vész el, ha az Android előbb a telepítés engedélyezését kéri, vagy ha megszakítod a telepítőt; az app azt a letöltést is elutasítja, amely mellé települne frissítés helyett. Az új APK kell hozzá.
+
+#### Javítás: telefonos felület
+- A hosszú fájlnevek már nem tolják ki a képméret-választót a képernyőről.
+- Legfeljebb 5 fájl csatolható, ahogy a szerver engedi; sikertelen küldés helyett üzenet jelenik meg (akkor is, ha a hosszú üzenetből fájl lesz).
+
+#### Javítás: az új emojik üres téglalapként jelentek meg
+- A telefon billentyűzetén beírt emoji a PC-n üres téglalapként jelenhetett meg. A túl régi emoji-betűkészletű PC-k most egy mellékelt Noto Color Emoji betűkészletet töltenek be (2 MB, csak ha szükséges) a saját betűkészletükből hiányzó jelekhez. Frissített szerver kell hozzá.
+
 ### 2026-12-25
 
 #### Új: gyorsműveletek az asztali tálcamenüben

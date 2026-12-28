@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -52,8 +53,19 @@ object UpdateManager {
         return conn
     }
 
+    private fun lastInstall(context: Context) = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+
+    // The handed-over build counts as installed only once the package has actually changed.
+    private fun settle(context: Context, settings: SettingsStore) {
+        val (sha, before) = settings.updateInstalling?.split(' ') ?: return
+        if (before == lastInstall(context).toString()) return
+        settings.updateInstalledSha256 = sha
+        settings.updateInstalling = null
+    }
+
     fun check(context: Context, manual: Boolean): CheckResult {
         val settings = SettingsStore(context)
+        settle(context, settings)
         return try {
             val conn = open(context, "${apiBase(context)}/repos/$repo/releases?per_page=30", 10_000)
             conn.setRequestProperty("Accept", "application/vnd.github+json")
@@ -100,6 +112,8 @@ object UpdateManager {
         val c = pending(activity) ?: return
         val settings = SettingsStore(activity)
         NotificationManagerCompat.from(activity).cancel(NOTIF_ID)
+        settle(activity, settings)
+        if (!UpdateCheck.stillOffered(c, BuildConfig.VERSION_NAME, settings.updateInstalledSha256)) { settings.updatePending = null; return }
         AlertDialog.Builder(activity).setTitle(activity.getString(R.string.update_title, c.version + if (c.prerelease) " (pre-release)" else ""))
             .setMessage(activity.getString(R.string.update_message))
             .setPositiveButton(R.string.update_yes) { _, _ -> install(activity, c) }
@@ -110,6 +124,11 @@ object UpdateManager {
 
     private fun install(activity: MainActivity, c: UpdateCheck.Candidate) {
         if (c.asset.sha256 == null) { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(c.pageUrl))); return }
+        // Without this permission Android drops the install after its settings page; ask first, the offer returns with the app.
+        if (!activity.packageManager.canRequestPackageInstalls()) {
+            activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")))
+            return
+        }
         if (busy) return
         busy = true
         Toast.makeText(activity, R.string.update_downloading, Toast.LENGTH_LONG).show()
@@ -118,9 +137,7 @@ object UpdateManager {
             busy = false
             activity.runOnUiThread {
                 if (file == null) { Toast.makeText(activity, R.string.update_failed, Toast.LENGTH_LONG).show(); return@runOnUiThread }
-                val settings = SettingsStore(activity)
-                settings.updateInstalledSha256 = c.asset.sha256
-                settings.updatePending = null
+                SettingsStore(activity).updateInstalling = "${c.asset.sha256} ${lastInstall(activity)}"
                 val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.files", file)
                 activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
             }
@@ -145,7 +162,8 @@ object UpdateManager {
                     while (true) { val n = input.read(buf); if (n < 0) break; md.update(buf, 0, n); o.write(buf, 0, n) }
                 } }
                 val hex = md.digest().joinToString("") { "%02x".format(it) }
-                if (hex != c.asset.sha256) { out.delete(); return null }
+                // Another package (the other build variant) would install beside this app instead of updating it.
+                if (hex != c.asset.sha256 || context.packageManager.getPackageArchiveInfo(out.path, 0)?.packageName != context.packageName) { out.delete(); return null }
                 return out
             } finally { conn.disconnect() }
         }

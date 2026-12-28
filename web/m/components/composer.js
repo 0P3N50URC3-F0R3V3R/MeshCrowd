@@ -1,5 +1,5 @@
 import { icons } from '../../js/icons.js';
-import { checkUploadFile } from '../../js/uploadGuard.mjs';
+import { checkUploadFile, MAX_FILES } from '../../js/uploadGuard.mjs';
 import { t } from '../../js/i18n.js';
 import { escapeHtml, toast } from '../../js/utils.js';
 import { state, nameFor } from '../../js/state.js';
@@ -55,11 +55,12 @@ export function mountComposer(host, opts) {
     if (editing) banner.innerHTML = `<span>${t('m.editingMessage')}</span><button class="m-icon-btn" data-clear>${icons.x(16)}</button>`;
     else if (reply) banner.innerHTML = `<span>${escapeHtml(t('m.replyingTo', { name: nameFor(reply.author) }))}</span><button class="m-icon-btn" data-clear>${icons.x(16)}</button>`;
     tray.hidden = !files.length;
-    tray.innerHTML = files.map((f, i) => `<span class="m-file-chip">${escapeHtml(f.name)}${canResize(f) ? `<select data-size="${i}" aria-label="${t('chat.resizeBeforeSendingTitle')}">${['original', ...Object.keys(RESIZE_PRESETS)].map((k) => `<option value="${k}"${(sizes.get(f) || 'original') === k ? ' selected' : ''}>${t(`chat.${k}Option`)}</option>`).join('')}</select>` : ''}<button data-rm="${i}" aria-label="${t('m.cancel')}">${icons.x(12)}</button></span>`).join('');
+    tray.innerHTML = files.map((f, i) => `<span class="m-file-chip"><span class="m-file-name">${escapeHtml(f.name)}</span>${canResize(f) ? `<select data-size="${i}" aria-label="${t('chat.resizeBeforeSendingTitle')}">${['original', ...Object.keys(RESIZE_PRESETS)].map((k) => `<option value="${k}"${(sizes.get(f) || 'original') === k ? ' selected' : ''}>${t(`chat.${k}Option`)}</option>`).join('')}</select>` : ''}<button data-rm="${i}" aria-label="${t('m.cancel')}">${icons.x(12)}</button></span>`).join('');
   };
 
   function addFiles(list) {
     for (const f of list) {
+      if (files.length >= MAX_FILES) { toast(t('chat.maxFilesToast'), { type: 'error' }); break; }
       const check = checkUploadFile(f, state.config.maxUploadMb || 25);
       if (!check.ok) { toast(check.reason === 'blocked' ? t('m.fileBlockedType', { name: f.name }) : t('m.fileTooBig', { mb: state.config.maxUploadMb || 25 }), { type: 'error', ttl: 8000 }); continue; }
       files.push(f);

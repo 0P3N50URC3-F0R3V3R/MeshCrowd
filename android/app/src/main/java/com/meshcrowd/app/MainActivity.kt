@@ -520,12 +520,22 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // createIntent() drops both the page's "multiple" and every accept type after the first.
+    private fun chooserIntent(params: WebChromeClient.FileChooserParams): Intent = params.createIntent().apply {
+        if (params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        val types = params.acceptTypes.flatMap { it.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }
+        if (types.size > 1 && types.all { '/' in it }) {
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray())
+        }
+    }
+
     private inner class ShellChrome : WebChromeClient() {
         override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
             fileCallback?.onReceiveValue(null)
             fileCallback = callback
             return try {
-                pickFiles.launch(params.createIntent())
+                pickFiles.launch(chooserIntent(params))
                 true
             } catch (_: Exception) {
                 fileCallback = null

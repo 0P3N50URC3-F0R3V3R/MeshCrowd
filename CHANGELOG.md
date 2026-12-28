@@ -2,6 +2,20 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-28
+
+#### Fixed: Android app
+- Several files can be picked at once (photos, videos, documents), and "Photo or video" offers videos too. Needs the new APK.
+- Tapping a notification after sharing something into MeshCrowd no longer opens a second copy in the app switcher. Needs the new APK.
+- An update is no longer lost when Android first asks to allow installs, or when you cancel the installer; the app also refuses a download that would install beside it instead of updating it. Needs the new APK.
+
+#### Fixed: phone interface
+- Long file names no longer push the image size selector off the screen.
+- At most 5 files can be attached, as the server allows, with a message instead of a failed send (also when a long message is turned into a file).
+
+#### Fixed: new emoji shown as empty boxes
+- Emoji typed on a phone keyboard could show as empty rectangles on a PC. PCs whose emoji font is too old now load a bundled Noto Color Emoji (2 MB, only when needed) for the glyphs their own font lacks. Needs the updated server.
+
 ### 2026-12-25
 
 #### Added: quick actions in the desktop tray menu

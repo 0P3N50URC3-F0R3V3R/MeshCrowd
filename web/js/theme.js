@@ -5,6 +5,8 @@
 // sync by hand on field names and the font-key allowlist, same split as icons.js/serverLayout.js
 // already have between the browser (ESM) and server (CJS) sides.
 
+import { withEmojiFallback } from './emojiStack.mjs';
+
 export const FONT_STACKS = {
   default: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", sans-serif',
   serif: 'Georgia, Cambria, "Times New Roman", Times, serif',
@@ -189,5 +191,5 @@ export function applyTheme(theme) {
     styleEl.id = 'user-theme';
     document.head.appendChild(styleEl);
   }
-  styleEl.textContent = generateCss(theme);
+  styleEl.textContent = withEmojiFallback(generateCss(theme));
 }

@@ -5,6 +5,7 @@ import { escapeHtml, toast, formatBytes, apiErrorMessage, avatarHtml, serverIcon
 import { PERMISSIONS, has, memberPermissionBits, channelPermissionBits } from '../../js/permissions.js';
 import { ensureServerDetail } from '../data.js';
 import { openSheet, closeTopSheet } from './bottomSheet.js';
+import { MAX_FILES } from '../../js/uploadGuard.mjs';
 import { androidBridge } from '../lib/androidBridge.js';
 import { getPref, setPref } from '../lib/prefs.js';
 import { dmTitle } from '../lib/dmPreview.mjs';
@@ -44,13 +45,14 @@ function previewHtml(share) {
   if (share.files.length) {
     parts.push(`<div class="m-share-files">${share.files.map((f) => (/^image\//i.test(f.mime)
       ? `<img class="m-share-thumb" src="/__mcshare/${encodeURIComponent(f.id)}" alt="">`
-      : `<span class="m-file-chip">${escapeHtml(f.name)}${f.size >= 0 ? ` · ${escapeHtml(formatBytes(f.size))}` : ''}</span>`)).join('')}</div>`);
+      : `<span class="m-file-chip"><span class="m-file-name">${escapeHtml(f.name)}</span>${f.size >= 0 ? ` · ${escapeHtml(formatBytes(f.size))}` : ''}</span>`)).join('')}</div>`);
   }
   return `<div class="m-share-preview">${parts.join('')}</div>`;
 }
 
 async function fetchFiles(share) {
   const limit = (state.config.maxUploadMb || 25) * 1024 * 1024;
+  if (share.files.length > MAX_FILES) throw new Error(t('chat.maxFilesToast'));
   for (const f of share.files) if (f.size > limit) throw new Error(t('m.shareFileTooLarge', { name: f.name, mb: state.config.maxUploadMb || 25 }));
   const out = [];
   for (const f of share.files) {

@@ -35,6 +35,7 @@ import { canEditPost, canDeletePost } from '../../js/threadPerms.mjs';
 import { mentionNamesFor, mentionedUser } from '../../js/mentionNames.mjs';
 import { setHtmlKeepingMedia } from '../../js/keepMedia.mjs';
 import { MAX_TEXT_FILE_BYTES, textByteLength, textToFile, isMessageTooLong, adoptServerLimit } from '../../js/longText.js';
+import { MAX_FILES } from '../../js/uploadGuard.mjs';
 import { openProfileSheet } from './profileSheet.js';
 import { openScheduleModal } from '../../js/views/scheduled.js';
 import { wireVoicePlayers } from '../../js/voiceMessage.js';
@@ -606,6 +607,7 @@ export function mountChat(el, params) {
         }
         if (text.length > (state.config.maxMessageChars || 15000)) {
           if (textByteLength(text) > MAX_TEXT_FILE_BYTES) { toast(t('chat.tooLargeForFile', { kb: Math.round(MAX_TEXT_FILE_BYTES / 1024) }), { type: 'error' }); return false; }
+          if (files.length >= MAX_FILES) { toast(t('chat.maxFilesToast'), { type: 'error' }); return false; }
           const name = await promptSheet({ title: t('chat.longAsFileTitle'), placeholder: t('chat.longAsFilePlaceholder'), okLabel: t('chat.longAsFileConfirm'), allowEmpty: true });
           if (name === null) return false;
           files = [...files, textToFile(text, name)];

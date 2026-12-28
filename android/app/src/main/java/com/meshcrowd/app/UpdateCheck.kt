@@ -86,6 +86,12 @@ object UpdateCheck {
         return Decision("prompt", if (cmp > 0) "newer" else "rebuilt")
     }
 
+    // An offer outlives the installer being opened (the user may cancel it), and ends once that build is the running one.
+    fun stillOffered(c: Candidate, installedVersion: String, installedSha256: String?): Boolean {
+        val cmp = compareVersions(c.version, installedVersion)
+        return cmp > 0 || (cmp == 0 && c.asset.sha256 != installedSha256)
+    }
+
     fun nextDelayMs(random: () -> Double): Long = Math.round(2 * 3_600_000 + random() * 3_600_000)
     fun nextDelayMs(random: Random): Long = nextDelayMs { random.nextDouble() }
 }

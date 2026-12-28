@@ -31,7 +31,7 @@ import { serverEventText } from '../eventText.js';
 import { unreadPrefs, firstUnreadIndex, anchorIndex, unreadEligible, unreadCount } from '../unreadLine.mjs';
 import { offlineWindows } from '../offlineTracker.js';
 import { uploads } from '../uploadTracker.js';
-import { checkUploadFile } from '../uploadGuard.mjs';
+import { checkUploadFile, MAX_FILES } from '../uploadGuard.mjs';
 import { openScheduleModal } from './scheduled.js';
 import { openSoundboardPicker } from './soundboardPicker.js';
 import { playSoundboardAudio } from '../soundboardPrefs.js';
@@ -1940,6 +1940,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
 
     if (!voice && content.length > maxChars()) {
       if (textByteLength(content) > MAX_TEXT_FILE_BYTES) { toast(t('chat.tooLargeForFile', { kb: Math.round(MAX_TEXT_FILE_BYTES / 1024) }), { type: 'error' }); return; }
+      if (uploadFiles.length >= MAX_FILES) { toast(t('chat.maxFilesToast')); return; }
       const name = await promptModal({ title: t('chat.longAsFileTitle'), label: t('chat.longAsFileLabel'), placeholder: t('chat.longAsFilePlaceholder'), confirmLabel: t('chat.longAsFileConfirm'), allowEmpty: true });
       if (name === null) return;
       uploadFiles = [...uploadFiles, textToFile(content, name)];

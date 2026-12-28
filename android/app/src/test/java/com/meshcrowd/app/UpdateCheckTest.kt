@@ -88,4 +88,12 @@ class UpdateCheckTest {
             .put("assets", JSONArray().put(JSONObject().put("name", "MeshCrowd-3-33-private.apk").put("browser_download_url", "u").put("size", 1).put("digest", JSONObject.NULL)))).toString())
         assertNull(UpdateCheck.pickCandidate(releases, UpdateCheck.UNIVERSAL_APK))
     }
+
+    @Test fun anOfferLastsUntilThatBuildIsRunning() {
+        val c = UpdateCheck.Candidate("3.35", "v3.35", false, UpdateCheck.AssetInfo("a", "u", 1, "new"), "p")
+        assertTrue(UpdateCheck.stillOffered(c, "3.34", "new"))
+        assertTrue(UpdateCheck.stillOffered(c, "3.35", "old"))
+        assertTrue(!UpdateCheck.stillOffered(c, "3.35", "new"))
+        assertTrue(!UpdateCheck.stillOffered(c, "3.36", "old"))
+    }
 }
