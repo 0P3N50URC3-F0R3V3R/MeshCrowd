@@ -1095,6 +1095,8 @@ export async function mountShell(root) {
         membersEl.classList.toggle('collapsed');
       });
 
+      import('../assetPrecache.mjs').then((m) => m.precacheAssets(detail));
+
       if (channel.type === 'forum') {
         // Forum posts are threads of their own, listed in the forum itself: the text-channel thread list
         // would duplicate them, and pins live inside each post.

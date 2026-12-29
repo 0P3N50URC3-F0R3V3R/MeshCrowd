@@ -34,7 +34,7 @@ export function renderStickerEditor(container, { stickers, upload, remove, renam
   gridEl.innerHTML = stickers.length
     ? stickers.map((s) => `
         <div style="width:120px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px;text-align:center;border-radius:var(--radius-sm)" class="list-row">
-          <img class="anim-hover" src="${escapeHtml(s.image_path)}" alt="${escapeHtml(s.name)}" style="width:64px;height:64px;object-fit:contain">
+          <img class="anim-hover" loading="lazy" decoding="async" src="${escapeHtml(s.image_path)}" alt="${escapeHtml(s.name)}" style="width:64px;height:64px;object-fit:contain">
           <div style="font-size:12px;font-weight:500;word-break:break-all" ${rename ? `data-rename-id="${s.id}" data-rename-name="${escapeHtml(s.name)}"` : ''}>${escapeHtml(s.name)}</div>
           ${s.description ? `<div style="font-size:11px;color:var(--text-muted)">${escapeHtml(s.description)}</div>` : ''}
           <button class="btn-icon" data-sticker-delete="${s.id}" title="${t('stickerEditor.removeTitle')}">${icons.trash(14)}</button>

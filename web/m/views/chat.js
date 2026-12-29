@@ -158,10 +158,12 @@ export function mountChat(el, params) {
       const title = dmTitle(d, nameFor);
       el.querySelector('#m-title').textContent = title;
       paintClosed();
+      import('../../js/assetPrecache.mjs').then((m) => m.precacheDm(api, params.dmId));
       api.listDmEmoji(params.dmId).then((r) => { dmEmoji = r.emoji; if (!destroyed && messages.length) paint({ anchor: true }); }).catch(() => {});
       return { placeholder: t('m.composerPhDm', { name: title }) };
     }
     detail = await ensureServerDetail(params.serverId, params.channelId);
+    import('../../js/assetPrecache.mjs').then((m) => m.precacheAssets(detail));
     channel = detail.channels.find((c) => c.id === params.channelId);
     applyPermissions();
     if (kind === 'thread') {

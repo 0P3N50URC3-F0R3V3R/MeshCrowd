@@ -17,7 +17,7 @@ export function openStickerPicker(anchorEl, stickers, onPick, onClose) {
     const matches = q ? stickers.filter((s) => s.name.toLowerCase().includes(q) || (s.description || '').toLowerCase().includes(q)) : stickers;
     const stickerBtnHtml = (s) => `
            <button class="sticker-item" type="button" data-sticker-id="${s.id}" title="${escapeHtml(s.name)}${s.description ? ` — ${escapeHtml(s.description)}` : ''}">
-             <img class="anim-hover" src="${escapeHtml(s.image_path)}" alt="${escapeHtml(s.name)}">
+             <img class="anim-hover" loading="lazy" decoding="async" src="${escapeHtml(s.image_path)}" alt="${escapeHtml(s.name)}">
              <span>${escapeHtml(s.name)}</span>
            </button>`;
     // A DM has no server of its own: the list spans every server the user is in, grouped by name.

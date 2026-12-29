@@ -83,6 +83,8 @@ app.use(guard.floodGuard);
 // Only the upload subfolders are served publicly, never the whole data/ dir (db, certs, config live there too).
 app.use('/instance', require('./routes/instancePublic'));
 app.use('/api/swarm', require('./routes/swarm'));
+// Random file names, never rewritten: without this every picker or message asks the server again.
+const IMMUTABLE = { maxAge: '1y', immutable: true };
 app.use('/uploads/avatars', express.static(path.join(DATA_DIR, 'avatars')));
 app.use('/uploads/servericons', express.static(path.join(DATA_DIR, 'servericons')));
 app.use('/uploads/channelicons', express.static(path.join(DATA_DIR, 'channelicons')));
@@ -90,8 +92,8 @@ app.use('/uploads/roleicons', express.static(path.join(DATA_DIR, 'roleicons')));
 app.use('/uploads/foldericons', express.static(path.join(DATA_DIR, 'foldericons')));
 app.use('/uploads/banners', express.static(path.join(DATA_DIR, 'banners')));
 app.use('/uploads/cards', express.static(path.join(DATA_DIR, 'cards')));
-app.use('/uploads/emoji', express.static(path.join(DATA_DIR, 'emoji')));
-app.use('/uploads/stickers', express.static(path.join(DATA_DIR, 'stickers')));
+app.use('/uploads/emoji', express.static(path.join(DATA_DIR, 'emoji'), IMMUTABLE));
+app.use('/uploads/stickers', express.static(path.join(DATA_DIR, 'stickers'), IMMUTABLE));
 app.use('/uploads/sounds', express.static(path.join(DATA_DIR, 'sounds')));
 app.use('/uploads/webhookicons', express.static(path.join(DATA_DIR, 'webhookicons')));
 app.use('/uploads/threadicons', express.static(path.join(DATA_DIR, 'threadicons')));

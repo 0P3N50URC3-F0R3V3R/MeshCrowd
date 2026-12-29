@@ -292,6 +292,7 @@ export function mountChat(container, scope, { emptyTitle, emptyBody } = {}) {
     }
   }).catch(() => {});
   if (scope.kind === 'dm') loadDmEmoji();
+  if (scope.kind === 'dm') import('../assetPrecache.mjs').then((m) => m.precacheDm(api, scope.dmId));
 
   function fetchMessages(opts) {
     if (scope.kind === 'dm') return api.listDmMessages(scope.dmId, opts);

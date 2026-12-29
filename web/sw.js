@@ -7,6 +7,10 @@
 // never touched.
 const CACHE = 'mc-static-v36';
 const MAX_ENTRIES = 700;
+// Apart from the app files, so a server with many emoji does not push avatars and icons out.
+const ASSETS = 'mc-emoji-v1';
+const MAX_ASSETS = 1000;
+const ASSET_PATH = /^\/uploads\/(emoji|stickers)\//;
 const CACHEABLE = [
   /^\/m\/(?!.*\/api\/)/, /^\/css\//, /^\/js\//, /^\/vendor\//, /^\/lang\//, /^\/assets\//,
   /^\/uploads\/(avatars|servericons|channelicons|roleicons|foldericons|emoji|stickers|sounds)\//,
@@ -21,17 +25,19 @@ function cacheable(url) {
   return url.origin === self.location.origin && CACHEABLE.some((re) => re.test(url.pathname));
 }
 
-async function trim(cache) {
+async function trim(cache, max) {
   const keys = await cache.keys();
   const uploads = keys.filter((k) => new URL(k.url).pathname.startsWith('/uploads/'));
-  for (let i = 0; i < Math.min(keys.length - MAX_ENTRIES, uploads.length); i++) await cache.delete(uploads[i]);
+  for (let i = 0; i < Math.min(keys.length - max, uploads.length); i++) await cache.delete(uploads[i]);
 }
 
-async function refresh(request, cache) {
+const cacheFor = (url) => (ASSET_PATH.test(url.pathname) ? [ASSETS, MAX_ASSETS] : [CACHE, MAX_ENTRIES]);
+
+async function refresh(request, cache, max = MAX_ENTRIES) {
   const res = await fetch(request);
   if (res.ok && res.type === 'basic') {
     await cache.put(request, res.clone());
-    trim(cache);
+    trim(cache, max);
   }
   return res;
 }
@@ -103,7 +109,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((names) => Promise.all(names.filter((n) => n !== CACHE && !n.startsWith(NEXT)).map((n) => caches.delete(n)))).then(() => self.clients.claim()),
+    caches.keys().then((names) => Promise.all(names.filter((n) => n !== CACHE && n !== ASSETS && !n.startsWith(NEXT)).map((n) => caches.delete(n)))).then(() => self.clients.claim()),
   );
 });
 
@@ -118,9 +124,10 @@ self.addEventListener('fetch', (event) => {
   const answer = (async () => {
     if (page) await promote().catch(() => {});
     if (desktop) return fetch(request);
-    const cache = await caches.open(CACHE);
+    const [name, max] = cacheFor(url);
+    const cache = await caches.open(name);
     const hit = await cache.match(request, { ignoreSearch: false });
-    if (!hit) return refresh(request, cache);
+    if (!hit) return refresh(request, cache, max);
     if (RECHECKED.test(url.pathname)) event.waitUntil(refresh(request, cache).catch(() => {}));
     return hit;
   })();
@@ -134,11 +141,13 @@ self.addEventListener('message', (event) => {
   const urls = event.data && event.data.precache;
   if (!Array.isArray(urls)) return;
   event.waitUntil((async () => {
-    const cache = await caches.open(CACHE);
     for (const u of urls) {
       const url = new URL(u, self.location.origin);
-      if (!cacheable(url) || await cache.match(url.href)) continue;
-      await refresh(new Request(url.href), cache).catch(() => {});
+      if (!cacheable(url)) continue;
+      const [name, max] = cacheFor(url);
+      const cache = await caches.open(name);
+      if (await cache.match(url.href)) continue;
+      await refresh(new Request(url.href), cache, max).catch(() => {});
     }
   })());
 });

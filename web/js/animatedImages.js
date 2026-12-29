@@ -91,9 +91,18 @@ const io = typeof IntersectionObserver === 'undefined' ? null : new Intersection
   scheduleReconcile();
 });
 
-async function setup(img) {
+// Telling whether a file is animated reads all of it, so wait until the image is about to be seen.
+const nearby = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((entries) => {
+  for (const e of entries) if (e.isIntersecting) { nearby.unobserve(e.target); activate(e.target); }
+}, { rootMargin: '200px' });
+
+function setup(img) {
   if (img.dataset.animReady) return;
   img.dataset.animReady = '1';
+  if (nearby) nearby.observe(img); else activate(img);
+}
+
+async function activate(img) {
   const url = img.getAttribute('src');
   if (!url || url.startsWith('data:') || !ANIMATABLE.test(url)) return;
   const { animated, still } = await analyze(url);

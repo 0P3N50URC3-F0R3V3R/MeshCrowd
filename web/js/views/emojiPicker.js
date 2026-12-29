@@ -45,7 +45,7 @@ export function openEmojiPicker(anchorEl, onPick, customEmoji = [], onClose, cus
         <div class="ep-cat-label">${cat.label}</div>
         <div class="ep-grid">${cat.emoji.map((e) => `
           <button class="ep-emoji" type="button" data-custom-name="${escapeHtml(e.name)}" title=":${escapeHtml(e.name)}:">
-            <img src="${escapeHtml(e.image_path)}" alt=":${escapeHtml(e.name)}:" style="width:22px;height:22px;object-fit:contain">
+            <img loading="lazy" decoding="async" src="${escapeHtml(e.image_path)}" alt=":${escapeHtml(e.name)}:" style="width:22px;height:22px;object-fit:contain">
           </button>`).join('')}</div>`;
     }
     return `
@@ -76,7 +76,7 @@ export function openEmojiPicker(anchorEl, onPick, customEmoji = [], onClose, cus
       const m = /^:(.+):$/.exec(v);
       if (!m) return `<button class="ep-emoji" type="button">${v}</button>`;
       const c = customEmoji.find((x) => x.name === m[1]);
-      return `<button class="ep-emoji" type="button" data-custom-name="${escapeHtml(c.name)}" title=":${escapeHtml(c.name)}:"><img src="${escapeHtml(c.image_path)}" alt=":${escapeHtml(c.name)}:" style="width:22px;height:22px;object-fit:contain"></button>`;
+      return `<button class="ep-emoji" type="button" data-custom-name="${escapeHtml(c.name)}" title=":${escapeHtml(c.name)}:"><img loading="lazy" decoding="async" src="${escapeHtml(c.image_path)}" alt=":${escapeHtml(c.name)}:" style="width:22px;height:22px;object-fit:contain"></button>`;
     }).join('');
     wireEmojiButtons(row);
   }

@@ -33,7 +33,7 @@ export function openEmojiSheet(customEmoji = [], onPick = null, customLabel = t(
       ...EMOJI_CATEGORIES.filter((c) => c.id !== 'all').map((c) => ({ ...c, emoji: c.emoji.filter(isEmojiSupported) })).filter((c) => c.emoji.length),
     ].filter(Boolean);
     const cell = (e) => (e.image_path
-      ? `<button class="m-emoji-btn" data-e=":${escapeHtml(e.name)}:" title=":${escapeHtml(e.name)}:"><img class="custom-emoji" src="${escapeHtml(e.image_path)}" alt=":${escapeHtml(e.name)}:"></button>`
+      ? `<button class="m-emoji-btn" data-e=":${escapeHtml(e.name)}:" title=":${escapeHtml(e.name)}:"><img class="custom-emoji" loading="lazy" decoding="async" src="${escapeHtml(e.image_path)}" alt=":${escapeHtml(e.name)}:"></button>`
       : `<button class="m-emoji-btn" data-e="${escapeHtml(e)}">${e}</button>`);
     openSheet({
       html: `<input class="m-input" id="e-search" placeholder="${escapeHtml(t('m.emojiSearch'))}" autocomplete="off">
@@ -92,7 +92,7 @@ export function openStickerSheet(ctx) {
           q = q.trim().toLowerCase();
           const shown = q ? stickers.filter((s) => s.name.toLowerCase().includes(q) || (s.description || '').toLowerCase().includes(q)) : stickers;
           grid.innerHTML = shown.length
-            ? `<div class="m-sticker-grid">${shown.map((s) => `<button class="m-sticker-btn" data-s="${s.id}"><img class="anim-hover" src="${escapeHtml(s.image_path)}" alt="${escapeHtml(s.name)}"><small>${escapeHtml(s.name)}${s.serverName ? ` · ${escapeHtml(s.serverName)}` : ''}</small></button>`).join('')}</div>`
+            ? `<div class="m-sticker-grid">${shown.map((s) => `<button class="m-sticker-btn" data-s="${s.id}"><img class="anim-hover" loading="lazy" decoding="async" src="${escapeHtml(s.image_path)}" alt="${escapeHtml(s.name)}"><small>${escapeHtml(s.name)}${s.serverName ? ` · ${escapeHtml(s.serverName)}` : ''}</small></button>`).join('')}</div>`
             : `<div class="m-empty">${t('stickerPicker.noMatching')}</div>`;
         };
         paint('');

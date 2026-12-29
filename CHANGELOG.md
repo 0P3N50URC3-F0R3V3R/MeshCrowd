@@ -2,6 +2,11 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2026-12-29
+
+#### Fixed: slow custom emoji and stickers
+- With many custom emoji or stickers, pickers and messages showed names or blank spaces for a long time. Browsers now keep these files for good instead of asking the server about each one every time, the current server's (in a DM, all usable) emoji and stickers are fetched in the background shortly after the chat opens, and a sticker's animation is examined only when it is about to be seen. Needs the updated server.
+
 ### 2026-12-28
 
 #### Fixed: desktop apps missed unread marks

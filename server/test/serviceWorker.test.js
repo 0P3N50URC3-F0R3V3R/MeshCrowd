@@ -50,7 +50,8 @@ function worker() {
     await Promise.all(waits);
     return text;
   };
-  return { files, calls, get, stores };
+  const activate = async () => { let done; handlers.activate({ waitUntil: (x) => { done = x; } }); await done; };
+  return { files, calls, get, stores, activate };
 }
 
 test('cached app files are served without asking the network again', async () => {
@@ -147,4 +148,17 @@ test('only the files that changed are put aside and swapped in', async () => {
   assert.deepEqual(staged.sort(), ['/__build', '/js/api.js']);
   await sw.get('/m/', 'navigate');
   assert.equal(await sw.get('/js/api.js'), 'v2');
+});
+
+test('emoji and stickers have a cache of their own, which activation keeps', async () => {
+  const sw = worker();
+  sw.files['/uploads/emoji/a.png'] = 'emoji';
+  await sw.get('/uploads/emoji/a.png');
+  await sw.get('/js/api.js');
+  assert.deepEqual([...sw.stores.get('mc-emoji-v1').keys()].map((u) => new URL(u).pathname), ['/uploads/emoji/a.png']);
+  await sw.activate();
+  assert.ok(sw.stores.has('mc-emoji-v1'));
+  sw.calls.length = 0;
+  assert.equal(await sw.get('/uploads/emoji/a.png'), 'emoji');
+  assert.deepEqual(sw.calls, []);
 });

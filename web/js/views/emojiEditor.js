@@ -28,7 +28,7 @@ export function renderEmojiEditor(container, { emoji, upload, remove, rename, on
   gridEl.innerHTML = emoji.length
     ? emoji.map((e) => `
         <div style="width:88px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px;text-align:center;border-radius:var(--radius-sm)" class="list-row">
-          <img src="${escapeHtml(e.image_path)}" alt=":${escapeHtml(e.name)}:" style="width:40px;height:40px;object-fit:contain">
+          <img loading="lazy" decoding="async" src="${escapeHtml(e.image_path)}" alt=":${escapeHtml(e.name)}:" style="width:40px;height:40px;object-fit:contain">
           <div style="font-size:12px;color:var(--text-muted);word-break:break-all" ${rename ? `data-rename-id="${e.id}" data-rename-name="${escapeHtml(e.name)}"` : ''}>:${escapeHtml(e.name)}:</div>
           <button class="btn-icon" data-emoji-delete="${e.id}" title="${t('stickerEditor.removeTitle')}">${icons.trash(14)}</button>
         </div>`).join('')
