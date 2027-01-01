@@ -149,7 +149,7 @@ function instantiate(user, code, { name, description, visibility = 'private' } =
   const serverName = singleLine(String(name ?? row.name), 100).trim();
   if (!serverName) throw new TemplateError(400, 'server name required');
 
-  db.exec('BEGIN');
+  db.exec('BEGIN IMMEDIATE');
   try {
     const serverId = Number(db.prepare('INSERT INTO servers (name, description, owner_id, invite_code, visibility, auto_join, rules_text) VALUES (?, ?, ?, ?, ?, 0, ?)')
       .run(serverName, String(description ?? '').slice(0, 500), user.id, crypto.randomBytes(6).toString('hex'), visibility, snap.rulesText).lastInsertRowid);

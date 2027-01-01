@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { version: APP_VERSION } = require('../package.json');
-const { db, DATA_DIR } = require('./db');
+const { db, DATA_DIR, DB_PATH } = require('./db');
 const { load: loadConfig, sweepTempFiles } = require('./lib/config');
 const { ensureCert } = require('./lib/certs');
 const { attachUser } = require('./middleware/auth');
@@ -17,6 +17,7 @@ const { startPruneWorker } = require('./lib/prune');
 const socket = require('./socket');
 const logger = require('./lib/logger');
 const { buildCsp } = require('./lib/csp');
+require('./lib/slowSql').watch(db, (sql, ms) => logger.warn(`[perf] database statement took ${Math.round(ms)} ms: ${sql}`));
 const guard = require('./lib/security/guard');
 const lifecycle = require('./lib/lifecycle');
 const metrics = require('./lib/metrics');
@@ -295,6 +296,10 @@ if (config.useHttps) {
   });
 }
 
+// Node drops an idle connection after 5 s, which would make most sends open a new TCP and TLS session first.
+server.keepAliveTimeout = 65_000;
+server.headersTimeout = 66_000;
+
 const wss = socket.attach(server);
 logger.scoped('app').info(`MeshCrowd ${require('../package.json').version} starting: ${config.useHttps ? `https ${config.httpsPort}, http redirect ${config.port}` : `http ${config.port}`}, log level ${logger.getLevel()}, ssh ${config.ssh && config.ssh.enabled ? 'on' : 'off'}`);
 turnManager.start(logger);
@@ -305,6 +310,16 @@ turnManager.onIpChange(() => sfuSocket.restartForAnnouncedChange());
 
 const closeServer = (s) => new Promise((resolve) => { s.close(() => resolve()); s.closeAllConnections?.(); });
 require('./lib/swarmWorker').worker.start();
+const checkpointer = require('./lib/checkpointer');
+const startCheckpointer = () => checkpointer.start(DB_PATH, {
+  onReport: ({ ms, error }) => {
+    if (error) logger.warn(`[db] checkpoint failed: ${error}`);
+    else if (ms > 1000) logger.warn(`[db] slow disk: checkpoint took ${Math.round(ms)} ms`);
+  },
+});
+startCheckpointer();
+// Registered first so it stops last, once nothing writes any more.
+lifecycle.registerCloser('checkpointer', () => checkpointer.stop(), { resume: startCheckpointer });
 lifecycle.registerCloser('http', () => closeServer(server), { resume: () => server.listen(config.useHttps ? config.httpsPort : config.port) });
 if (redirectServer) lifecycle.registerCloser('http-redirect', () => closeServer(redirectServer), { resume: () => redirectServer.listen(config.port) });
 // Upgraded sockets are detached from the HTTP server, so server.close() alone would wait on them forever.

@@ -45,7 +45,7 @@ function deleteBackup(userId) {
 
 // node:sqlite has no db.transaction(); a throw inside fn rolls everything back.
 function inTransaction(fn) {
-  db.exec('BEGIN');
+  db.exec('BEGIN IMMEDIATE');
   try {
     const result = fn();
     db.exec('COMMIT');

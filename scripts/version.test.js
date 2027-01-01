@@ -7,7 +7,7 @@ const path = require('node:path');
 const { readVersion } = require('./version');
 
 test('readVersion returns the repo VERSION', () => {
-  assert.equal(readVersion(), '3.35');
+  assert.equal(readVersion(), '3.36');
 });
 
 test('readVersion rejects a malformed VERSION', () => {

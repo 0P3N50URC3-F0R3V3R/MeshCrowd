@@ -69,7 +69,7 @@ function saveConfig(serverId, body) {
     return { title, multi: q.multi ? 1 : 0, options };
   });
 
-  db.exec('BEGIN');
+  db.exec('BEGIN IMMEDIATE');
   try {
     const wasEnabled = !!db.prepare('SELECT screening_enabled FROM servers WHERE id = ?').get(serverId)?.screening_enabled;
     db.prepare('UPDATE servers SET screening_enabled = ?, rules_text = ? WHERE id = ?').run(enabled ? 1 : 0, rules, serverId);

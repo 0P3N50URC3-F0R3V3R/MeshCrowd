@@ -94,7 +94,7 @@ function applyOps(siteId, userId, ops) {
       if (!validCookieName(o.n)) throw new StorageError(400, 'bad cookie');
     } else if (o.t !== 'clear') throw new StorageError(400, 'bad op');
   }
-  db.exec('BEGIN');
+  db.exec('BEGIN IMMEDIATE');
   try {
     sweepCookies(siteId, userId);
     for (const o of ops) {

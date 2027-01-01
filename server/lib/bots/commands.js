@@ -49,7 +49,7 @@ function normalizeCommands(list) {
 
 function setCommands(botId, list) {
   const commands = normalizeCommands(list);
-  db.exec('BEGIN');
+  db.exec('BEGIN IMMEDIATE');
   try {
     db.prepare('DELETE FROM bot_commands WHERE bot_id = ?').run(botId);
     const ins = db.prepare('INSERT INTO bot_commands (bot_id, name, description, options) VALUES (?, ?, ?, ?)');

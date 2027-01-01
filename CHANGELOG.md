@@ -2,6 +2,13 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2027-01-01
+
+#### Fix: the server froze briefly every 30 seconds while saving the database
+- Saving the database to disk (every 30 seconds) no longer runs on the thread that serves requests, so sends, reads and sockets do not wait for it, most noticeably on a hard disk. Needs the updated server.
+- Idle connections are kept for 65 seconds instead of 5, so a send does not have to open a new encrypted connection first.
+- The server log now says when a text send took over a second, when the server was frozen for over half a second, and when a database checkpoint took over a second.
+
 ### 2026-12-29
 
 #### Fixed: slow custom emoji and stickers

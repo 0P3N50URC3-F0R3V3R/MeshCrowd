@@ -10,6 +10,8 @@ const presence = require('./presence');
 const { DATA_DIR } = require('../db');
 
 const SAMPLE_MS = 5000;
+const STALL_LOG_MS = 500;
+const SLOW_SEND_MS = 1000;
 const MB = 1024 * 1024;
 
 function makeWindow(bucketMs, buckets) {
@@ -56,7 +58,12 @@ function start() {
   started = true;
   loop.enable();
   sampleCpu();
-  setInterval(() => { sampleCpu(); loop.reset(); }, SAMPLE_MS).unref();
+  setInterval(() => {
+    sampleCpu();
+    const stall = loop.max / 1e6;
+    if (stall > STALL_LOG_MS && process.uptime() > 30) logger.warn(`[perf] the server was frozen for ${Math.round(stall)} ms`);
+    loop.reset();
+  }, SAMPLE_MS).unref();
   logger.subscribe((entry) => {
     if (entry.level === 'warn') warns.add();
     else if (entry.level === 'error') errs.add();
@@ -64,7 +71,12 @@ function start() {
 }
 
 function middleware(req, res, next) {
+  const started = performance.now();
+  const send = req.method === 'POST' && /\/messages\/?$/.test(req.path);
   res.on('finish', () => {
+    const ms = performance.now() - started;
+    // Text sends only (clients post them as multipart too): an upload takes as long as the sender's line does.
+    if (send && !req.files?.length && ms > SLOW_SEND_MS) logger.warn(`[perf] sending a message took ${Math.round(ms)} ms (${req.originalUrl.split('?')[0]})`);
     requests.add();
     if (res.statusCode >= 500) errors5xx.add();
   });

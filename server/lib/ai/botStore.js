@@ -162,7 +162,7 @@ function createBot({ serverId, actorId, body, siteAuthority }) {
   const f = parseFields(body, { current: null, siteAuthority });
 
   const created = (() => {
-    db.exec('BEGIN');
+    db.exec('BEGIN IMMEDIATE');
     try {
       const username = usernameFor(f.displayName);
       const userInfo = db.prepare(

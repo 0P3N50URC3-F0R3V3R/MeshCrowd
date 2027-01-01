@@ -2,6 +2,13 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2027-01-01
+
+#### Javítás: az adatbázis mentésekor a szerver 30 másodpercenként egy pillanatra lefagyott
+- Az adatbázis lemezre mentése (30 másodpercenként) már nem a kéréseket kiszolgáló szálon fut, így az üzenetküldés, az olvasás és a socketek nem várnak rá; merevlemezen ez a leginkább érezhető. Frissített szerver kell hozzá.
+- A tétlen kapcsolatok 5 helyett 65 másodpercig élnek, így küldéskor nem kell először új titkosított kapcsolatot nyitni.
+- A szervernapló jelzi, ha egy szöveges üzenet küldése egy másodpercnél tovább tartott, ha a szerver fél másodpercnél hosszabb időre lefagyott, és ha az adatbázis-mentés egy másodpercnél tovább tartott.
+
 ### 2026-12-28
 
 #### Javítás: Android app

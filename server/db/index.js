@@ -23,10 +23,9 @@ db.exec('PRAGMA synchronous = NORMAL;');
 db.exec('PRAGMA busy_timeout = 5000;');
 db.exec('PRAGMA temp_store = MEMORY;');
 db.exec('PRAGMA cache_size = -32768;');
-// Checkpoints sync the files, which is slow on a spinning disk. Raise the automatic threshold so a message
-// send is rarely the commit that pays for one, and run the routine one on a timer instead.
+// Checkpoints sync the files, which is slow on a spinning disk. The server runs them on a worker thread
+// (lib/checkpointer.js); the raised automatic threshold is only the backstop.
 db.exec('PRAGMA wal_autocheckpoint = 8000;');
-setInterval(() => { try { db.exec('PRAGMA wal_checkpoint(PASSIVE)'); } catch { /* database closed or busy */ } }, 30_000).unref();
 
 const schema = fs.readFileSync(SCHEMA_PATH, 'utf8');
 db.exec(schema);
@@ -179,7 +178,7 @@ for (const { table, column, ddl } of COLUMN_MIGRATIONS) {
 function migrateGlobalNotes() {
   if (db.prepare('PRAGMA foreign_key_list(note_entries)').all().some((f) => f.table === 'channels')) {
     db.exec('PRAGMA foreign_keys = OFF');
-    db.exec('BEGIN');
+    db.exec('BEGIN IMMEDIATE');
     try {
       db.exec(`
         CREATE TABLE note_entries_new (
@@ -224,7 +223,7 @@ function migrateSharedAssets() {
       const createSql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(table).sql;
       const indexes = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL").all(table);
       db.exec('PRAGMA foreign_keys = OFF');
-      db.exec('BEGIN');
+      db.exec('BEGIN IMMEDIATE');
       try {
         db.exec(createSql
           .replace(new RegExp(`CREATE TABLE "?${table}"?`), `CREATE TABLE ${table}_new`)
@@ -253,7 +252,7 @@ migrateSharedAssets();
   if (botCols.some((c) => c.name === 'provider_id' && c.notnull === 1)) {
     const shared = botCols.map((c) => c.name).join(', ');
     db.exec('PRAGMA foreign_keys = OFF');
-    db.exec('BEGIN');
+    db.exec('BEGIN IMMEDIATE');
     try {
       const createSql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'bots'").get().sql;
       const fresh = createSql
@@ -361,7 +360,7 @@ if (!db.prepare("SELECT 1 FROM meta WHERE key = 'dm_at_rest_v1'").get()) {
   }
   const rows = db.prepare("SELECT id, content, embed FROM messages WHERE scope_type = 'dm'").all();
   const sched = db.prepare("SELECT id, content FROM scheduled_messages WHERE scope_type = 'dm'").all();
-  db.exec('BEGIN');
+  db.exec('BEGIN IMMEDIATE');
   try {
     const unindex = db.prepare("INSERT INTO messages_fts(messages_fts, rowid, content) VALUES('delete', ?, ?)");
     const update = db.prepare('UPDATE messages SET content = ?, embed = ? WHERE id = ?');
@@ -504,8 +503,8 @@ if (isNewDb) {
 // One commit (one write-ahead-log sync) for a batch of writes instead of one per statement. Joins an open transaction.
 function inTransaction(fn) {
   if (db.isTransaction) return fn();
-  db.exec('BEGIN');
+  db.exec('BEGIN IMMEDIATE');
   try { const out = fn(); db.exec('COMMIT'); return out; } catch (err) { try { db.exec('ROLLBACK'); } catch { /* already rolled back */ } throw err; }
 }
 
-module.exports = { db, inTransaction, isNewDb, DATA_DIR, WEBHOOK_SYSTEM_USER_ID, migrateOwnerConsoleBit, migrateNotifyGrid, migrateSiteMembers, migrateGlobalNotes, migrateSharedAssets };
+module.exports = { db, inTransaction, isNewDb, DATA_DIR, DB_PATH, WEBHOOK_SYSTEM_USER_ID, migrateOwnerConsoleBit, migrateNotifyGrid, migrateSiteMembers, migrateGlobalNotes, migrateSharedAssets };

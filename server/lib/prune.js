@@ -84,7 +84,7 @@ function deletePrune(pairs, cutoffAt, purgeAttachments) {
       WHERE (${pairsWhereClause(pairs)}) AND m.created_at < ? ${attachmentFilter}`
   ).all(...pairsParams(pairs), cutoffAt);
 
-  db.exec('BEGIN');
+  db.exec('BEGIN IMMEDIATE');
   try {
     db.prepare(
       `DELETE FROM messages AS m WHERE (${pairsWhereClause(pairs)}) AND m.created_at < ? ${attachmentFilter}`
