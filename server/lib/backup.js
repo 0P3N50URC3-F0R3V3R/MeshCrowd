@@ -4,21 +4,19 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
-const { DatabaseSync } = require('node:sqlite');
+const { Worker } = require('node:worker_threads');
 const { db, DATA_DIR } = require('../db');
 const config = require('./config');
 const schema = require('./configSchema');
 const logger = require('./logger');
+const { MEDIA_DIRS, DB_ENTRY, sha256, safeEntryName } = require('./backupArchive');
 
 const log = logger.scoped('backup');
 
 const REASONS = ['manual', 'scheduled', 'pre-restore'];
 const NAME_RE = /^backup-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-(\d{3})-(manual|scheduled|pre-restore)\.zip$/;
-const MEDIA_DIRS = ['avatars', 'banners', 'cards', 'emoji', 'stickers', 'sounds', 'servericons', 'channelicons', 'foldericons', 'roleicons', 'threadicons', 'webhookicons'];
-const DB_ENTRY = 'db/dismesh.db';
 const REDACTED = '[redacted]';
 const MAX_ENTRIES = 200000;
-const MAX_ENTRY_BYTES = 0x7fffffff;
 
 function backupsDirOf(opts) { return (opts && opts.backupsDir) || path.join(DATA_DIR, 'backups'); }
 function dataDirOf(opts) { return (opts && opts.dataDir) || DATA_DIR; }
@@ -45,8 +43,6 @@ function makeName(reason, dir) {
     t++;
   }
 }
-
-function sha256(buf) { return crypto.createHash('sha256').update(buf).digest('hex'); }
 
 function secretPaths() {
   return Object.entries(schema.describe()).filter(([, s]) => s.secret).map(([k]) => k.split('.'));
@@ -94,78 +90,6 @@ function mergeConfig(archived, live) {
 
 function readJsonIfExists(file) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
-}
-
-function dosDateTime(d) {
-  return {
-    time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
-    date: (Math.max(d.getFullYear() - 1980, 0) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(),
-  };
-}
-
-function writeZip(file, entries, when) {
-  const { time, date } = dosDateTime(when);
-  const fd = fs.openSync(file, 'wx');
-  const centrals = [];
-  let offset = 0;
-  const write = (buf) => { fs.writeSync(fd, buf); offset += buf.length; };
-  try {
-    for (const { name, data } of entries) {
-      if (data.length > MAX_ENTRY_BYTES) throw new Error(`${name} is too large to archive`);
-      const nameBuf = Buffer.from(name, 'utf8');
-      const deflated = zlib.deflateRawSync(data);
-      const store = deflated.length >= data.length;
-      const body = store ? data : deflated;
-      const method = store ? 0 : 8;
-      const crc = zlib.crc32(data);
-      const lh = Buffer.alloc(30);
-      lh.writeUInt32LE(0x04034b50, 0);
-      lh.writeUInt16LE(20, 4);
-      lh.writeUInt16LE(0x0800, 6);
-      lh.writeUInt16LE(method, 8);
-      lh.writeUInt16LE(time, 10);
-      lh.writeUInt16LE(date, 12);
-      lh.writeUInt32LE(crc, 14);
-      lh.writeUInt32LE(body.length, 18);
-      lh.writeUInt32LE(data.length, 22);
-      lh.writeUInt16LE(nameBuf.length, 26);
-      const ch = Buffer.alloc(46);
-      ch.writeUInt32LE(0x02014b50, 0);
-      ch.writeUInt16LE(20, 4);
-      ch.writeUInt16LE(20, 6);
-      ch.writeUInt16LE(0x0800, 8);
-      ch.writeUInt16LE(method, 10);
-      ch.writeUInt16LE(time, 12);
-      ch.writeUInt16LE(date, 14);
-      ch.writeUInt32LE(crc, 16);
-      ch.writeUInt32LE(body.length, 20);
-      ch.writeUInt32LE(data.length, 24);
-      ch.writeUInt16LE(nameBuf.length, 28);
-      ch.writeUInt32LE(offset, 42);
-      centrals.push(ch, nameBuf);
-      write(lh);
-      write(nameBuf);
-      write(body);
-    }
-    const cd = Buffer.concat(centrals);
-    const end = Buffer.alloc(22);
-    end.writeUInt32LE(0x06054b50, 0);
-    end.writeUInt16LE(entries.length, 8);
-    end.writeUInt16LE(entries.length, 10);
-    end.writeUInt32LE(cd.length, 12);
-    end.writeUInt32LE(offset, 16);
-    write(cd);
-    write(end);
-    fs.fsyncSync(fd);
-  } finally {
-    fs.closeSync(fd);
-  }
-}
-
-function safeEntryName(name) {
-  if (typeof name !== 'string' || !name || name.length > 512) return false;
-  if (/[\0\\:]/.test(name) || name.startsWith('/')) return false;
-  return name.split('/').every((s) => s !== '' && s !== '.' && s !== '..');
 }
 
 function knownEntry(name) {
@@ -278,77 +202,61 @@ function inspect(file, visit) {
   }
 }
 
-function collectMedia(dataDir, maxBytes) {
-  const out = [];
-  const walk = (abs, rel) => {
-    for (const ent of fs.readdirSync(abs, { withFileTypes: true })) {
-      const a = path.join(abs, ent.name);
-      const r = `${rel}/${ent.name}`;
-      if (ent.isDirectory()) walk(a, r);
-      else if (ent.isFile() && safeEntryName(r) && fs.statSync(a).size <= maxBytes) out.push({ name: r, file: a });
-    }
-  };
-  for (const dir of MEDIA_DIRS) {
-    const abs = path.join(dataDir, dir);
-    if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) walk(abs, `media/${dir}`);
-  }
-  return out;
+// Copying, hashing and compressing everything takes seconds to minutes on a slow disk: it runs on a worker thread.
+function writeArchive(job) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(path.join(__dirname, 'backupArchive.js'), { workerData: { backup: job } });
+    let result = null;
+    worker.once('message', (message) => { result = message; });
+    worker.once('error', reject);
+    worker.once('exit', () => {
+      if (result?.error) reject(new Error(result.error));
+      else if (result) resolve(result);
+      else reject(new Error('the backup thread stopped unexpectedly'));
+    });
+  });
 }
 
-function snapshotDb(dataDir, target) {
-  if (isLive(dataDir)) {
-    db.prepare('VACUUM INTO ?').run(target);
-    return true;
-  }
-  const dbFile = path.join(dataDir, 'dismesh.db');
-  if (!fs.existsSync(dbFile)) return false;
-  const src = new DatabaseSync(dbFile);
-  try { src.prepare('VACUUM INTO ?').run(target); } finally { src.close(); }
-  return true;
+// One at a time: a second run would remove the first one's work files.
+let queue = Promise.resolve();
+const idle = () => queue;
+
+function createBackup(opts = {}) {
+  const run = queue.then(() => runBackup(opts));
+  queue = run.then(() => {}, () => {});
+  return run;
 }
 
-async function createBackup({ reason = 'manual', dataDir, backupsDir } = {}) {
+async function runBackup({ reason = 'manual', dataDir, backupsDir } = {}) {
   if (!REASONS.includes(reason)) throw new Error(`invalid backup reason: ${reason}`);
   const opts = { dataDir, backupsDir };
   const src = dataDirOf(opts);
   const dir = backupsDirOf(opts);
   const settings = config.load().backup;
   fs.mkdirSync(dir, { recursive: true });
+  // Work files of a run that the process did not live to finish: the snapshot is a full copy of the database.
+  for (const n of fs.readdirSync(dir)) {
+    if (/^\.snapshot-[0-9a-f]+\.db$|^backup-.*\.zip\.tmp$/.test(n)) fs.rmSync(path.join(dir, n), { force: true });
+  }
   const snap = path.join(dir, `.snapshot-${crypto.randomBytes(6).toString('hex')}.db`);
-  let tmp;
+  const name = makeName(reason, dir);
+  const finalPath = path.join(dir, name);
+  const tmp = `${finalPath}.tmp`;
   try {
-    if (!snapshotDb(src, snap)) throw new Error('no database to back up');
-    await new Promise((r) => setImmediate(r));
-    const items = [{ name: DB_ENTRY, data: fs.readFileSync(snap) }];
     const cfg = readJsonIfExists(path.join(src, 'config.json'));
-    if (cfg) {
-      const out = settings.includeSecrets ? cfg : redactConfig(cfg);
-      items.push({ name: 'config.json', data: Buffer.from(JSON.stringify(out, null, 2)) });
-    }
-    for (const m of collectMedia(src, settings.maxFileMb * 1024 * 1024)) {
-      try { items.push({ name: m.name, data: fs.readFileSync(m.file) }); } catch { /* file vanished mid-backup */ }
-    }
-    const createdAt = new Date();
-    const manifest = {
-      version: 1,
-      createdAt: createdAt.toISOString(),
-      files: items.map((i) => ({ name: i.name, size: i.data.length, sha256: sha256(i.data) })),
-    };
-    const name = makeName(reason, dir);
-    const finalPath = path.join(dir, name);
-    tmp = `${finalPath}.tmp`;
-    writeZip(tmp, [...items, { name: 'manifest.json', data: Buffer.from(JSON.stringify(manifest, null, 2)) }], createdAt);
-    fs.renameSync(tmp, finalPath);
-    tmp = null;
-    const sizeBytes = fs.statSync(finalPath).size;
-    log.info(`created ${name} (${items.length + 1} files, ${sizeBytes} bytes, ${reason})`);
-    return { name, path: finalPath, sizeBytes, files: items.length + 1 };
+    const { files, sizeBytes } = await writeArchive({
+      dataDir: src, snap, tmp, finalPath,
+      config: cfg && (settings.includeSecrets ? cfg : redactConfig(cfg)),
+      maxBytes: settings.maxFileMb * 1024 * 1024,
+    });
+    log.info(`created ${name} (${files} files, ${sizeBytes} bytes, ${reason})`);
+    return { name, path: finalPath, sizeBytes, files };
   } catch (e) {
     log.error(`backup failed: ${e.message}`);
     throw e;
   } finally {
     fs.rmSync(snap, { force: true });
-    if (tmp) fs.rmSync(tmp, { force: true });
+    fs.rmSync(tmp, { force: true });
   }
 }
 
@@ -491,5 +399,5 @@ function schedulerActive() { return timer !== null; }
 
 module.exports = {
   checkName, createBackup, listBackups, deleteBackup, pruneBackups, verifyBackup, restoreBackup,
-  startScheduler, schedulerActive, nextRunDelay, MEDIA_DIRS, _test: { redactConfig, mergeConfig },
+  startScheduler, schedulerActive, idle, nextRunDelay, MEDIA_DIRS, _test: { redactConfig, mergeConfig },
 };

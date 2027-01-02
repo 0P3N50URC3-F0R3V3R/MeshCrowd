@@ -4,9 +4,8 @@
 // on the event loop and freeze every request and socket, so it runs here, on a thread with its own connection.
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 
-const INTERVAL_MS = 30_000;
-// Below this the WAL holds little more than the previous restart write, so an idle server leaves the disk alone.
-const RESTART_MIN_PAGES = 4;
+// Not more often: the first commit after a complete checkpoint restarts the WAL and syncs it on the event loop.
+const INTERVAL_MS = 5 * 60_000;
 
 function run() {
   const { DatabaseSync } = require('node:sqlite');
@@ -16,9 +15,8 @@ function run() {
   const timer = setInterval(() => {
     try {
       const started = performance.now();
-      const { log, checkpointed } = db.prepare('PRAGMA wal_checkpoint(PASSIVE)').get();
-      // The first commit after a complete checkpoint restarts the WAL and syncs its header: pay that here too.
-      if (log > RESTART_MIN_PAGES && log === checkpointed) db.exec("INSERT INTO meta (key, value) VALUES ('wal_restart', 1) ON CONFLICT(key) DO UPDATE SET value = 1 - value");
+      // Never write through this connection: a commit from another one empties the server's whole page cache.
+      const { checkpointed } = db.prepare('PRAGMA wal_checkpoint(PASSIVE)').get();
       parentPort.postMessage({ ms: performance.now() - started, pages: checkpointed });
     } catch (err) {
       parentPort.postMessage({ error: err.message });

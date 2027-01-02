@@ -12,7 +12,7 @@ process.env.DISMESH_DATA_DIR = dir;
 const { db, DB_PATH, inTransaction } = require('../db');
 const checkpointer = require('../lib/checkpointer');
 
-test('the worker checkpoints the WAL into the database file and restarts the WAL', async () => {
+test('the worker checkpoints the WAL into the database file without committing anything', async () => {
   db.exec('PRAGMA wal_autocheckpoint = 0');
   db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
   const before = fs.statSync(DB_PATH).size;
@@ -20,6 +20,8 @@ test('the worker checkpoints the WAL into the database file and restarts the WAL
   const insert = db.prepare('INSERT INTO bulk (t) VALUES (?)');
   for (let i = 0; i < 200; i++) insert.run('x'.repeat(1000));
 
+  const version = () => db.prepare('PRAGMA data_version').get().data_version;
+  const seen = version();
   const worker = checkpointer.start(DB_PATH, { intervalMs: 20 });
   const report = await new Promise((resolve) => worker.once('message', resolve));
   await checkpointer.stop();
@@ -27,9 +29,8 @@ test('the worker checkpoints the WAL into the database file and restarts the WAL
   assert.strictEqual(report.error, undefined);
   assert.ok(report.ms >= 0);
   assert.ok(fs.statSync(DB_PATH).size > before + 200_000, 'rows reached the database file');
-  // The worker's own write restarted the WAL, so only that one page is outstanding.
-  const after = db.prepare('PRAGMA wal_checkpoint(PASSIVE)').get();
-  assert.ok(after.log <= 2, JSON.stringify({ report, ...after }));
+  // A changed data_version would mean the server's page cache was thrown away.
+  assert.strictEqual(version(), seen);
 });
 
 test('a transaction that reads before writing is not broken by another connection', () => {

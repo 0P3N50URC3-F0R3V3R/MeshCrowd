@@ -328,7 +328,8 @@ lifecycle.registerCloser('turn', () => { turnManager.stopIpWatcher(); return tur
 lifecycle.registerCloser('sfu', () => sfuSocket.stop(), { resume: () => sfuSocket.start(logger) });
 lifecycle.registerCloser('sites', () => require('./lib/siteProcesses').stopAll());
 let stopBackupScheduler = require('./lib/backup').startScheduler();
-lifecycle.registerCloser('backup-scheduler', () => stopBackupScheduler(), { resume: () => { stopBackupScheduler = require('./lib/backup').startScheduler(); } });
+// A backup being written gets a moment to finish rather than being cut off by the exit.
+lifecycle.registerCloser('backup-scheduler', () => { stopBackupScheduler(); return require('./lib/backup').idle(); }, { resume: () => { stopBackupScheduler = require('./lib/backup').startScheduler(); } });
 
 if (config.federation && config.federation.enabled) {
   require('./lib/federationOutboxWorker').startOutboxWorker();

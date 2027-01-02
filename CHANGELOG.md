@@ -2,6 +2,13 @@
 
 All notable changes to MeshCrowd. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2027-01-02
+
+#### Fix: the server froze during backups and notification checks
+- Backups (scheduled, manual and the one made before a restore) now run on a separate thread, so writing them no longer blocks requests, which on a hard disk could freeze the server for many seconds (the disk is still busy while a backup is written). Needs the updated server.
+- Reading a chat or deleting a message no longer reads stored notifications from disk to find who was notified, which could freeze the server for a second or two. The database gets one new index at the first start.
+- The database checkpoint no longer empties the server's cache of the database, and runs every 5 minutes instead of every 30 seconds.
+
 ### 2027-01-01
 
 #### Fix: the server froze briefly every 30 seconds while saving the database

@@ -2,6 +2,13 @@
 
 A MeshCrowd minden jelentős változása. A legújabb elöl. Formátum: [Keep a Changelog](https://keepachangelog.com/).
 
+### 2027-01-02
+
+#### Javítás: a szerver lefagyott mentés és értesítés-ellenőrzés közben
+- A biztonsági mentések (ütemezett, kézi és a visszaállítás előtti) külön szálon futnak, így az írásuk már nem tartja fel a kéréseket, ami merevlemezen sok másodperces fagyást okozhatott (a lemez a mentés alatt továbbra is terhelt). Frissített szerver kell hozzá.
+- Egy csevegés elolvasása vagy egy üzenet törlése már nem olvassa be a lemezről a tárolt értesítéseket, hogy kiderüljön, ki kapott értesítést; ez egy-két másodpercre lefagyaszthatta a szervert. Az adatbázis az első indításkor egy új indexet kap.
+- Az adatbázis lemezre mentése már nem üríti ki a szerver adatbázis-gyorsítótárát, és 30 másodperc helyett 5 percenként fut.
+
 ### 2027-01-01
 
 #### Javítás: az adatbázis mentésekor a szerver 30 másodpercenként egy pillanatra lefagyott

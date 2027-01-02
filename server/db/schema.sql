@@ -687,6 +687,8 @@ CREATE TABLE IF NOT EXISTS notifications_outbox (
   created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_outbox_user ON notifications_outbox (user_id, id);
+-- The rows hold whole messages, scattered on disk: this answers the read and delete checks without touching them.
+CREATE INDEX IF NOT EXISTS idx_notifications_outbox_scope ON notifications_outbox (scope_type, scope_id, user_id);
 
 -- Full-text search over message content. External-content FTS5 table (messages stays the
 -- source of truth; this just indexes it) kept in sync via triggers below, so every insert/edit/
